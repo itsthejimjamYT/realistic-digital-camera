@@ -375,12 +375,15 @@ public final class SettingsPanelScreen extends Screen {
 		return p.length() > 15 ? "..." + p.substring(p.length() - 12) : p;
 	}
 
+	public static void testPickSaveDir() {
+		pickSaveDir();
+	}
+
 	private static void pickSaveDir() {
-		try {
-			Dialogs.folder("Save photos to", PhotoCapture.saveDir(), PhotoCapture::setSaveDir);
-		} catch (Throwable t) {
-			PhotoControls.LOGGER.warn("[Photo Mode] folder picker failed: {}", t.toString());
-		}
+		// the game's own picker: the system's one crashed the game (see FolderPickScreen)
+		Minecraft mc = Minecraft.getInstance();
+		mc.gui.setScreen(new com.itsthejimjam.realcamera.client.menu.FolderPickScreen(mc.gui.screen(), PhotoCapture.saveDir(),
+				PhotoCapture::setSaveDir));
 	}
 
 	private static Cell action(String label, Supplier<String> value, Runnable run, BooleanSupplier locked) {

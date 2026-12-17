@@ -1185,7 +1185,7 @@ public final class PhotoCapture {
 	}
 
 	public static File defaultDir() {
-		return new File(Minecraft.getInstance().gameDirectory, "photos");
+		return new File(Minecraft.getInstance().gameDirectory, "screenshots");   // James 2026-12-17; "photos" before
 	}
 
 	public static void setSaveDir(File dir) {

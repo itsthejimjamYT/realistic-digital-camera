@@ -32,7 +32,8 @@ public final class CardFiles {
 	public static File find(String name) {
 		File own = new File(dir(), name);
 		if (!own.isFile()) {
-			for (File folder : new File[] {PhotoCapture.saveDir(), PhotoCapture.defaultDir()}) {
+			for (File folder : new File[] {PhotoCapture.saveDir(), PhotoCapture.defaultDir(),
+					new File(Minecraft.getInstance().gameDirectory, "photos")}) {
 				File there = new File(folder, name);
 				if (there.isFile()) {
 					return there;

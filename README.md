@@ -25,7 +25,7 @@ renders real optical depth of field. Every photo is written out as a PNG on your
   made from the one before it and keeps its photos. The photos stay on the card (kept with
   the world) until you save them to your PC at the Editing Station; delete them there to make room.
 - **Editing Station** (glass panes, iron, redstone, planks) — put in a card, pick a photo and grade it with the full
-  editor (Ctrl+Z undoes, Ctrl+Y redoes), then save it to your PC. The original on the card is always kept.
+  editor (Ctrl+Z undoes, Ctrl+Y redoes), then save it to your PC (the game's `screenshots` folder, or one you pick there). The original on the card is always kept.
 - **Prints** — the station also turns photos into prints, 1 to 4 blocks long, for paper and dye. Right-click a wall to hang one.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on
   a point you pick from the scene. Works with vanilla rendering and with shader packs.

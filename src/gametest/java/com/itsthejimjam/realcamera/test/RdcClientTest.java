@@ -126,6 +126,18 @@ public class RdcClientTest implements FabricClientGameTest {
 			shot("tab_" + tab.replaceAll("[^A-Za-z]", ""));
 			note(tab + ": " + get(() -> com.itsthejimjam.realcamera.client.SettingsOverlay.readoutLine()));
 		}
+		// Save To on the Shot tab: the folder list inside the game, and the camera stays up behind it
+		note((get(() -> PhotoCapture.defaultDir().getName()).equals("screenshots") ? "ok    " : "WRONG ") + "photos go to the screenshots folder unless told otherwise");
+		run(() -> SettingsPanelScreen.testOpenTab("Shot"));
+		ctx.waitTicks(3);
+		run(() -> SettingsPanelScreen.testPickSaveDir());
+		ctx.waitTicks(5);
+		check("Save To opens the folder list", () -> folders() != null && folders().testHere().equals(outDir.toFile().getAbsolutePath()));
+		shot("folder_shot_tab");
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		ctx.waitTicks(5);
+		check("escape: back in the camera's menu", () -> net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof SettingsPanelScreen
+				&& PhotoModeSession.isActive() && FilterSession.isActive());
 		run(() -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(null));
 		ctx.waitTicks(3);
 
@@ -487,6 +499,11 @@ public class RdcClientTest implements FabricClientGameTest {
 		ctx.waitTicks(2);
 	}
 
+	private static com.itsthejimjam.realcamera.client.menu.FolderPickScreen folders() {
+		return net.minecraft.client.Minecraft.getInstance().gui.screen()
+				instanceof com.itsthejimjam.realcamera.client.menu.FolderPickScreen s ? s : null;
+	}
+
 	private void saveEdit() {
 		run(() -> editScreen().testSave());
 		for (int i = 0; i < 300 && get(() -> station() == null); i++) {
@@ -632,6 +649,29 @@ public class RdcClientTest implements FabricClientGameTest {
 			ctx.waitTicks(2);
 		}
 		check("not on the PC before it is saved", () -> !own[1].exists());
+		// another folder to save to, picked at the station
+		File sub = outDir.resolve("picked here").toFile();
+		sub.mkdirs();
+		run(() -> station().testPickFolder());
+		ctx.waitTicks(5);
+		check("the station opens the folder list", () -> folders() != null);
+		check("a folder in the list opens", () -> folders().testClick("picked here") && folders().testHere().equals(sub.getAbsolutePath()));
+		check("and .. goes back up", () -> folders().testClick("..") && folders().testHere().equals(outDir.toFile().getAbsolutePath()));
+		run(() -> folders().testClick("picked here"));
+		ctx.waitTicks(3);
+		shot("folder_station");
+		run(() -> folders().testUse());
+		ctx.waitTicks(10);
+		check("back at the station with that folder set", () -> station() != null && PhotoCapture.saveDir().equals(sub));
+		for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		run(() -> station().testPick("own_photo"));
+		run(() -> station().testSave());
+		ctx.waitTicks(20);
+		note((new File(sub, "own_photo.png").isFile() ? "ok    " : "WRONG ") + "save to PC goes to the picked folder");
+		run(() -> PhotoCapture.setSaveDir(outDir.toFile()));
+		ctx.waitTicks(3);
 		run(() -> station().testSave());
 		ctx.waitTicks(20);
 		shot("station_saved");

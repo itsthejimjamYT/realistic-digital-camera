@@ -12,6 +12,7 @@ import java.util.concurrent.Executors;
 import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.card.CardPayloads;
 import com.itsthejimjam.realcamera.card.MemoryCard;
+import com.itsthejimjam.realcamera.client.PhotoCapture;
 import com.itsthejimjam.realcamera.client.print.CardFiles;
 import com.itsthejimjam.realcamera.client.print.PhotoEdit;
 import com.itsthejimjam.realcamera.client.print.PhotoImages;
@@ -44,6 +45,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private static final int CARD_X = SIDE + 4, CARD_Y = EditingStationMenu.INV_Y + 36, REMOVE_Y = CARD_Y + 22;
 	private static final int SAVE_W = 64, DELETE_W = 40, DELETE_X = SIDE + SIDE_W - DELETE_W;
 	private static final int SAID_MS = 2500;
+	private static final int FOLDER_Y = REMOVE_Y + BUTTON_H + 2, FOLDER_H = 9;
 	private static final String[] SIZE_NAMES = {"S", "M", "L", "XL"};
 	/** Long edge in pixels of a print, for every block it is long. */
 	private static final int PIXELS_PER_BLOCK = 384;
@@ -132,6 +134,13 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		Thumb t = picked == null ? null : thumb(picked);
 		if (t != null && t.w > 0 && !busy && picked.isFile()) {
 			this.minecraft.gui.setScreen(new PhotoEditScreen(this, picked));
+		}
+	}
+
+	/** Choose where Save to PC puts photos. */
+	private void pickFolder() {
+		if (!busy) {
+			this.minecraft.gui.setScreen(new FolderPickScreen(this, PhotoCapture.saveDir(), PhotoCapture::setSaveDir));
 		}
 	}
 
@@ -326,6 +335,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 				edit();
 				return true;
 			}
+			if (over(event.x(), event.y(), SIDE, FOLDER_Y, SIDE_W, FOLDER_H)) {
+				pickFolder();
+				return true;
+			}
 			if (over(event.x(), event.y(), SIDE, REMOVE_Y, SAVE_W, BUTTON_H)) {
 				saveToPc();
 				return true;
@@ -422,6 +435,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 					.getString(), sureToRemove, picked != null, mx, my);
 		}
 
+		String to = Component.translatable("gui.realcamera.save_to").getString() + " ";
+		g.text(this.font, to + FolderPickScreen.tail(this.font, PhotoCapture.saveDir().getAbsolutePath(), SIDE_W - this.font.width(to)),
+				sx, y + FOLDER_Y, over(mx, my, SIDE, FOLDER_Y, SIDE_W, FOLDER_H) ? PICKED : LABEL, false);
+
 		String[] names = {"gui.realcamera.slot_paper", "gui.realcamera.slot_dye", "gui.realcamera.slot_print"};
 		for (int i = 0; i < names.length; i++) {
 			int at = x + EditingStationMenu.SLOT_X[i];
@@ -476,6 +493,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 
 	public void testEdit() {
 		edit();
+	}
+
+	public void testPickFolder() {
+		pickFolder();
 	}
 
 	public void testSave() {
