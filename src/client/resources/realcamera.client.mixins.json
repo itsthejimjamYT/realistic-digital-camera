@@ -26,10 +26,12 @@
 		"PostChainFormatMixin",
 		"PostPassAccessor",
 		"PostPassInputMixin",
+		"PrintPreviewMixin",
 		"ShaderClockMixin",
 		"ShaderPackEffectMixin",
 		"ShutterMixin",
 		"SnowWeatherMixin",
+		"SpecialModelRenderersAccessor",
 		"TripodCameraMixin",
 		"WindowSizeMixin",
 		"WorldFreezeMixin"

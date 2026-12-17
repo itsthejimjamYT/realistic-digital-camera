@@ -48,6 +48,9 @@ public final class PrintPhotos {
 	public static Identifier texture(UUID photo) {
 		Entry e = photos.get(photo);
 		if (e == null) {
+			if (Minecraft.getInstance().getConnection() == null) {
+				return null;
+			}
 			e = new Entry();
 			photos.put(photo, e);
 			ClientPlayNetworking.send(new PrintPayloads.Ask(photo));

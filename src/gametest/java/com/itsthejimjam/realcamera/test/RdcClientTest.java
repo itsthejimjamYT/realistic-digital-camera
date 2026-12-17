@@ -191,6 +191,9 @@ public class RdcClientTest implements FabricClientGameTest {
 		waitSaved(n1);
 		copyLast("photo_long");
 		note("long: world moved " + (span[1] - span[0]) + " ticks for a 40 tick shutter (and the few around it); " + get(() -> PhotoCapture.lastNote()));
+		for (int i = 0; i < 20 && get(() -> frozenOnServer()); i++) {   // the server thread lets go a moment later
+			ctx.waitTicks(1);
+		}
 		check("long: world runs again after", () -> !frozenOnServer());
 
 		// Freeze Time stays on over a photo
@@ -241,7 +244,7 @@ public class RdcClientTest implements FabricClientGameTest {
 
 		ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
 		body.set(PhotoMode.LOADOUT, ItemContainerContents.fromItems(
-				List.of(new ItemStack(PhotoMode.LENS_100_400MM), new ItemStack(PhotoMode.FILTER_ND8))));
+				List.of(new ItemStack(PhotoMode.LENS_100_400MM), new ItemStack(PhotoMode.FILTER_ND8), new ItemStack(PhotoMode.CARD_BASIC))));
 		hold(body);
 		click(RIGHT);
 		check("body with 100-400 + ND", () -> PhotoModeSession.isActive() && !PhotoModeSession.noLensAttached());
@@ -278,6 +281,7 @@ public class RdcClientTest implements FabricClientGameTest {
 	}
 
 	private void drone() {
+		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().setItem(20, new ItemStack(PhotoMode.CARD_BASIC)));
 		hold(new ItemStack(PhotoMode.DRONE));
 		click(RIGHT);
 		check("drone flies", () -> PhotoModeSession.isDrone());
@@ -333,6 +337,11 @@ public class RdcClientTest implements FabricClientGameTest {
 		hold(body(ItemStack.EMPTY));
 		click(RIGHT);
 		refused("no card, no photo");
+		server.runCommand("gamemode creative @p");
+		ctx.waitTicks(5);
+		refused("creative mode without a card");
+		server.runCommand("gamemode survival @p");
+		ctx.waitTicks(5);
 		shot("card_none");
 		click(RIGHT);
 
@@ -343,6 +352,11 @@ public class RdcClientTest implements FabricClientGameTest {
 		photo("photo_card");
 		ctx.waitTicks(10);
 		took("body with a card", onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem())), 1);
+		check("the photo is on the card, not in the photo folder", () -> {
+			File f = PhotoCapture.lastSavedFile();
+			return f.getParentFile().equals(com.itsthejimjam.realcamera.client.print.CardFiles.dir()) && f.isFile()
+					&& !Files.exists(outDir.resolve(f.getName()));
+		});
 		check("the finder counts it", () -> PhotoModeSession.isActive() && PhotoModeSession.cardLabel().equals("CARD 1/12"));
 		shot("card_finder");
 		click(RIGHT);
@@ -466,6 +480,13 @@ public class RdcClientTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 	}
 
+	private void ctrl(int key) {
+		ctx.getInput().holdKey(GLFW.GLFW_KEY_LEFT_CONTROL);
+		ctx.getInput().pressKey(key);
+		ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_CONTROL);
+		ctx.waitTicks(2);
+	}
+
 	private void saveEdit() {
 		run(() -> editScreen().testSave());
 		for (int i = 0; i < 300 && get(() -> station() == null); i++) {
@@ -565,6 +586,63 @@ public class RdcClientTest implements FabricClientGameTest {
 		} catch (Exception e) {
 			throw new RuntimeException(e);
 		}
+
+		// undo and redo
+		openEdit();
+		String start = get(() -> com.itsthejimjam.realcamera.client.Editor.write(false));
+		run(() -> com.itsthejimjam.realcamera.client.Editor.testSet(0, 2, 30));
+		ctx.waitTicks(15);
+		run(() -> com.itsthejimjam.realcamera.client.Editor.testSet(0, 3, 25));
+		ctx.waitTicks(15);
+		String two = get(() -> com.itsthejimjam.realcamera.client.Editor.write(false));
+		run(() -> com.itsthejimjam.realcamera.client.Editor.resetAll());
+		ctrl(GLFW.GLFW_KEY_Z);
+		check("ctrl+Z brings back what Reset All took", () -> com.itsthejimjam.realcamera.client.Editor.write(false).equals(two));
+		ctrl(GLFW.GLFW_KEY_Z);
+		check("ctrl+Z again: the last slider", () -> com.itsthejimjam.realcamera.client.Editor.full(3) != 25
+				&& com.itsthejimjam.realcamera.client.Editor.full(2) == 30);
+		ctrl(GLFW.GLFW_KEY_Z);
+		check("and the one before", () -> com.itsthejimjam.realcamera.client.Editor.write(false).equals(start));
+		ctrl(GLFW.GLFW_KEY_Z);
+		check("nothing left to undo", () -> com.itsthejimjam.realcamera.client.Editor.write(false).equals(start));
+		ctrl(GLFW.GLFW_KEY_Y);
+		ctrl(GLFW.GLFW_KEY_Y);
+		check("ctrl+Y redoes both", () -> com.itsthejimjam.realcamera.client.Editor.write(false).equals(two));
+		ctrl(GLFW.GLFW_KEY_Z);
+		ctrl(GLFW.GLFW_KEY_Z);
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		ctx.waitTicks(5);
+		check("undone to the start: escape does not ask", () -> station() != null);
+
+		// save to PC, delete: a photo that lives on the card
+		File[] own = {null, null};
+		run(() -> {
+			own[0] = new File(com.itsthejimjam.realcamera.client.print.CardFiles.dir(), "own_photo.png");
+			own[1] = outDir.resolve("own_photo.png").toFile();
+		});
+		try {
+			Files.createDirectories(own[0].getParentFile().toPath());
+			Files.write(own[0].toPath(), original);
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+		menu(m -> m.getSlot(3).set(card(PhotoMode.CARD_STANDARD, "upright.png", "photo_f22.png", "own_photo.png")));
+		run(() -> station().testPick("own_photo"));
+		for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		check("not on the PC before it is saved", () -> !own[1].exists());
+		run(() -> station().testSave());
+		ctx.waitTicks(20);
+		shot("station_saved");
+		note((own[1].isFile() && own[1].length() == original.length ? "ok    " : "WRONG ") + "save to PC");
+		run(() -> station().testSave());
+		ctx.waitTicks(20);
+		note((!outDir.resolve("own_photo_2.png").toFile().exists() ? "ok    " : "WRONG ") + "saving twice makes one file");
+		run(() -> station().testRemove());
+		ctx.waitTicks(20);
+		note((!own[0].exists() && own[1].isFile() ? "ok    " : "WRONG ") + "deleted from the card, the copy on the PC stays");
+		run(() -> station().testPick("photo_f22"));
 
 		// escape: asks once, then leaves without saving
 		openEdit();
@@ -703,6 +781,11 @@ public class RdcClientTest implements FabricClientGameTest {
 		for (int i = 0; i < made.size(); i++) {
 			server.runCommand("tp @p " + spots[i]);
 			hold(made.get(i));
+			ctx.waitTicks(40);
+			check("the preview shows where it goes", () -> Boolean.TRUE.equals(com.itsthejimjam.realcamera.client.print.PrintPreview.testShown()));
+			if (i < 2) {
+				shot("print_preview" + i);
+			}
 			click(RIGHT);
 			ctx.waitTicks(10);
 		}
@@ -744,6 +827,9 @@ public class RdcClientTest implements FabricClientGameTest {
 		// too little wall
 		server.runCommand("tp @p 12.5 200 37.5 0 0");
 		hold(made.getFirst());
+		ctx.waitTicks(20);
+		check("the preview says there is no room", () -> Boolean.FALSE.equals(com.itsthejimjam.realcamera.client.print.PrintPreview.testShown()));
+		shot("print_preview_no_room");
 		click(RIGHT);
 		ctx.waitTicks(10);
 		check("no room at the wall's end: refused", () -> printsShown() == 2);
@@ -754,6 +840,13 @@ public class RdcClientTest implements FabricClientGameTest {
 
 		// the picture in the tooltip
 		hold(made.getFirst());
+		server.runOnServer(s -> {
+			var inv = s.getPlayerList().getPlayers().getFirst().getInventory();
+			for (int i = 1; i < made.size(); i++) {
+				inv.setItem(i, made.get(i).copyWithCount(i + 1));
+			}
+		});
+		ctx.waitTicks(40);
 		run(() -> {
 			var mc = net.minecraft.client.Minecraft.getInstance();
 			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));

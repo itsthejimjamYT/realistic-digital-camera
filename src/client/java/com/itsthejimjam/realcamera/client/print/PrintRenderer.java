@@ -10,6 +10,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -39,6 +40,10 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 	@Override
 	public void extractRenderState(PrintEntity entity, PrintRenderState state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
+		extract(entity, state);
+	}
+
+	static void extract(PrintEntity entity, PrintRenderState state) {
 		Print print = entity.print();
 		state.direction = entity.getDirection();
 		state.print = print;
@@ -66,6 +71,11 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 
 	@Override
 	public void submit(PrintRenderState state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+		draw(state, pose, out);
+		super.submit(state, pose, out, camera);
+	}
+
+	static void draw(PrintRenderState state, PoseStack pose, SubmitNodeCollector out) {
 		Print print = state.print;
 		if (print == null) {
 			return;
@@ -77,7 +87,7 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		boolean shown = state.photo != null;
 		pose.pushPose();
 		pose.mulPose(Axis.YP.rotationDegrees(180 - state.direction.get2DDataValue() * 90));
-		out.submitCustomGeometry(pose, RenderTypes.entitySolidZOffsetForward(PAPER), (p, b) -> {
+		out.submitCustomGeometry(pose, type(state, PAPER), (p, b) -> {
 			if (shown) {
 				front(p, b, state, -x, -y, x, -py);
 				front(p, b, state, -x, py, x, y);
@@ -89,11 +99,14 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 			rim(p, b, state, x, y);
 		});
 		if (shown) {
-			out.submitCustomGeometry(pose, RenderTypes.entitySolidZOffsetForward(state.photo),
+			out.submitCustomGeometry(pose, type(state, state.photo),
 					(p, b) -> front(p, b, state, -px, -py, px, py));
 		}
 		pose.popPose();
-		super.submit(state, pose, out, camera);
+	}
+
+	private static RenderType type(PrintRenderState state, Identifier texture) {
+		return state.tint == -1 ? RenderTypes.entitySolidZOffsetForward(texture) : RenderTypes.entityTranslucent(texture);
 	}
 
 	/** A rectangle facing the viewer, cut along the blocks so each part gets its own block's light. */
@@ -114,10 +127,10 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 				float ur = (x1 - r) / (x1 - x0);
 				float vLo = (y1 - lo) / (y1 - y0);
 				float vHi = (y1 - hi) / (y1 - y0);
-				vertex(pose, b, l, lo, -Z, ul, vLo, 0, 0, -1, light);
-				vertex(pose, b, r, lo, -Z, ur, vLo, 0, 0, -1, light);
-				vertex(pose, b, r, hi, -Z, ur, vHi, 0, 0, -1, light);
-				vertex(pose, b, l, hi, -Z, ul, vHi, 0, 0, -1, light);
+				vertex(pose, b, l, lo, -Z, ul, vLo, 0, 0, -1, light, s.tint);
+				vertex(pose, b, r, lo, -Z, ur, vLo, 0, 0, -1, light, s.tint);
+				vertex(pose, b, r, hi, -Z, ur, vHi, 0, 0, -1, light, s.tint);
+				vertex(pose, b, l, hi, -Z, ul, vHi, 0, 0, -1, light, s.tint);
 			}
 		}
 	}
@@ -125,27 +138,27 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 	/** The four thin sides. The back lies on the wall and is never seen. */
 	private static void rim(PoseStack.Pose pose, VertexConsumer b, PrintRenderState s, float x, float y) {
 		int light = s.light[s.light.length / 2];
-		vertex(pose, b, x, y, -Z, 0, 0, 0, 1, 0, light);
-		vertex(pose, b, -x, y, -Z, 1, 0, 0, 1, 0, light);
-		vertex(pose, b, -x, y, Z, 1, 1, 0, 1, 0, light);
-		vertex(pose, b, x, y, Z, 0, 1, 0, 1, 0, light);
-		vertex(pose, b, x, -y, Z, 0, 0, 0, -1, 0, light);
-		vertex(pose, b, -x, -y, Z, 1, 0, 0, -1, 0, light);
-		vertex(pose, b, -x, -y, -Z, 1, 1, 0, -1, 0, light);
-		vertex(pose, b, x, -y, -Z, 0, 1, 0, -1, 0, light);
-		vertex(pose, b, x, y, Z, 1, 0, 1, 0, 0, light);
-		vertex(pose, b, x, -y, Z, 1, 1, 1, 0, 0, light);
-		vertex(pose, b, x, -y, -Z, 0, 1, 1, 0, 0, light);
-		vertex(pose, b, x, y, -Z, 0, 0, 1, 0, 0, light);
-		vertex(pose, b, -x, y, -Z, 1, 0, -1, 0, 0, light);
-		vertex(pose, b, -x, -y, -Z, 1, 1, -1, 0, 0, light);
-		vertex(pose, b, -x, -y, Z, 0, 1, -1, 0, 0, light);
-		vertex(pose, b, -x, y, Z, 0, 0, -1, 0, 0, light);
+		vertex(pose, b, x, y, -Z, 0, 0, 0, 1, 0, light, s.tint);
+		vertex(pose, b, -x, y, -Z, 1, 0, 0, 1, 0, light, s.tint);
+		vertex(pose, b, -x, y, Z, 1, 1, 0, 1, 0, light, s.tint);
+		vertex(pose, b, x, y, Z, 0, 1, 0, 1, 0, light, s.tint);
+		vertex(pose, b, x, -y, Z, 0, 0, 0, -1, 0, light, s.tint);
+		vertex(pose, b, -x, -y, Z, 1, 0, 0, -1, 0, light, s.tint);
+		vertex(pose, b, -x, -y, -Z, 1, 1, 0, -1, 0, light, s.tint);
+		vertex(pose, b, x, -y, -Z, 0, 1, 0, -1, 0, light, s.tint);
+		vertex(pose, b, x, y, Z, 1, 0, 1, 0, 0, light, s.tint);
+		vertex(pose, b, x, -y, Z, 1, 1, 1, 0, 0, light, s.tint);
+		vertex(pose, b, x, -y, -Z, 0, 1, 1, 0, 0, light, s.tint);
+		vertex(pose, b, x, y, -Z, 0, 0, 1, 0, 0, light, s.tint);
+		vertex(pose, b, -x, y, -Z, 1, 0, -1, 0, 0, light, s.tint);
+		vertex(pose, b, -x, -y, -Z, 1, 1, -1, 0, 0, light, s.tint);
+		vertex(pose, b, -x, -y, Z, 0, 1, -1, 0, 0, light, s.tint);
+		vertex(pose, b, -x, y, Z, 0, 0, -1, 0, 0, light, s.tint);
 	}
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer b, float x, float y, float z, float u, float v,
-			int nx, int ny, int nz, int light) {
-		b.addVertex(pose, x, y, z).setColor(-1).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+			int nx, int ny, int nz, int light, int tint) {
+		b.addVertex(pose, x, y, z).setColor(tint).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
 				.setNormal(pose, nx, ny, nz);
 	}
 }

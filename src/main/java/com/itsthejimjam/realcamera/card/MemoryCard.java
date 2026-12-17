@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
-/** A memory card: the names of the photos taken on it, up to its size. The pictures themselves are files on the player's PC. */
+/** A memory card: the names of the photos taken on it, up to its size. The pictures themselves are kept with the world. */
 public class MemoryCard extends Item {
 
 	/** Longest file name a card keeps. */

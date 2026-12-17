@@ -35,6 +35,7 @@ public class PhotoModeClient implements ClientModInitializer {
 		net.minecraft.client.renderer.entity.EntityRenderers.register(
 				PhotoMode.PRINT_ENTITY, com.itsthejimjam.realcamera.client.print.PrintRenderer::new);
 		com.itsthejimjam.realcamera.client.print.PrintPhotos.init();
+		com.itsthejimjam.realcamera.client.print.PrintItemRenderer.init();
 		net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(data ->
 				data instanceof com.itsthejimjam.realcamera.print.PrintItem.Picture picture
 						? new com.itsthejimjam.realcamera.client.print.PrintTooltip(picture.print()) : null);

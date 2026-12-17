@@ -79,7 +79,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		return this.slots.get(CARD).getItem();
 	}
 
-	/** Server: free one place on the card. The file on the player's PC is not touched. */
+	/** Server: free one place on the card. The player's game deletes the file. */
 	public void removePhoto(String name) {
 		ItemStack card = card();
 		if (MemoryCard.is(card)) {

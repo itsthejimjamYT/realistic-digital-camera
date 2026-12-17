@@ -2,11 +2,9 @@ package com.itsthejimjam.realcamera.client.menu;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -14,7 +12,7 @@ import java.util.concurrent.Executors;
 import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.card.CardPayloads;
 import com.itsthejimjam.realcamera.card.MemoryCard;
-import com.itsthejimjam.realcamera.client.PhotoCapture;
+import com.itsthejimjam.realcamera.client.print.CardFiles;
 import com.itsthejimjam.realcamera.client.print.PhotoEdit;
 import com.itsthejimjam.realcamera.client.print.PhotoImages;
 import com.itsthejimjam.realcamera.menu.EditingStationMenu;
@@ -31,8 +29,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-/** The editing station: the photos of the memory card in it on the left; the picked one, its print size and what that costs on the right.
- *  In creative mode without a card it shows every photo in the player's folder. */
+/** The editing station: the photos of the memory card in it on the left; the picked one, its print size and what that costs on the right. */
 public class EditingStationScreen extends AbstractContainerScreen<EditingStationMenu> {
 
 	private static final int BORDER = 0xFF000000, PANEL = 0xF01C1C1C, SLOT_EDGE = 0xFF555555, SLOT_BG = 0xFF2A2A2A;
@@ -45,6 +42,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private static final int SIZES_Y = 90, SIZE_W = 25, BUTTON_H = 14;
 	private static final int ACTION_Y = 131, ACTION_W = 52, PRINT_X = SIDE + SIDE_W - ACTION_W;
 	private static final int CARD_X = SIDE + 4, CARD_Y = EditingStationMenu.INV_Y + 36, REMOVE_Y = CARD_Y + 22;
+	private static final int SAVE_W = 64, DELETE_W = 40, DELETE_X = SIDE + SIDE_W - DELETE_W;
+	private static final int SAID_MS = 2500;
 	private static final String[] SIZE_NAMES = {"S", "M", "L", "XL"};
 	/** Long edge in pixels of a print, for every block it is long. */
 	private static final int PIXELS_PER_BLOCK = 384;
@@ -74,10 +73,13 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private int size = 2;
 	private boolean busy;
 	private boolean closed;
-	/** What the list was made from: the card's photo names, or null for the folder; {@code NOTHING} = no card to read. */
+	/** What the list was made from: the card's photo names; {@code NOTHING} = no card to read. */
 	private List<String> listed = NOTHING;
 	private static final List<String> NOTHING = new ArrayList<>();
 	private boolean sureToRemove;
+	/** What the Save to PC button says for a moment after it was pressed (a text key). */
+	private String said = "";
+	private long saidAt;
 
 	public EditingStationScreen(EditingStationMenu menu, Inventory inv, Component title) {
 		super(menu, inv, title, EditingStationMenu.W, EditingStationMenu.H);
@@ -106,21 +108,15 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	/** List the photos again when the card in the station is another one or has other photos on it. */
 	private void refresh() {
 		ItemStack card = menu.card();
-		List<String> now = MemoryCard.is(card) ? MemoryCard.photos(card) : free() ? null : NOTHING;
-		if (now == listed || now != null && now != NOTHING && listed != null && listed != NOTHING && now.equals(listed)) {
+		List<String> now = MemoryCard.is(card) ? MemoryCard.photos(card) : NOTHING;
+		if (now == listed || now != NOTHING && listed != NOTHING && now.equals(listed)) {
 			return;
 		}
 		listed = now;
 		photos.clear();
 		sureToRemove = false;
-		if (now == null) {
-			listFolder();
-		} else {
-			for (String name : now.reversed()) {
-				File file = new File(PhotoCapture.saveDir(), name);
-				File usual = new File(PhotoCapture.defaultDir(), name);
-				photos.add(!file.isFile() && usual.isFile() ? usual : file);   // taken before the folder was changed
-			}
+		for (String name : now.reversed()) {
+			photos.add(CardFiles.find(name));
 		}
 		if (picked == null || !photos.contains(picked)) {
 			picked = photos.isEmpty() ? null : photos.getFirst();
@@ -128,23 +124,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		topRow = Math.clamp(topRow, 0, Math.max(0, rows() - ROWS));
 	}
 
-	private void listFolder() {
-		File[] files = PhotoCapture.saveDir().listFiles((dir, name) -> {
-			String n = name.toLowerCase(Locale.ROOT);
-			return (n.endsWith(".png") || n.endsWith(".jpg")) && !n.endsWith("_raw.png") && !PhotoEdit.isEdit(n);
-		});
-		if (files != null) {
-			Map<File, Long> times = new java.util.HashMap<>();
-			for (File f : files) {
-				times.put(f, f.lastModified());   // read once: a photo still being written must not upset the sort
-			}
-			photos.addAll(List.of(files));
-			photos.sort(Comparator.comparing((File f) -> times.get(f)).reversed());
-		}
-	}
-
 	private boolean onCard() {
-		return listed != null && listed != NOTHING;
+		return listed != NOTHING;
 	}
 
 	private void edit() {
@@ -154,13 +135,45 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		}
 	}
 
-	/** Take the picked photo off the card, at the second press. Its file stays. */
+	/** Copy the picked photo, as edited, to the player's photo folder. */
+	private void saveToPc() {
+		if (busy || picked == null || !picked.isFile()) {
+			return;
+		}
+		busy = true;
+		File photo = picked;
+		READER.execute(() -> {
+			String result;
+			try {
+				result = CardFiles.export(photo) ? "gui.realcamera.saved" : "gui.realcamera.saved_before";
+			} catch (Exception e) {
+				PhotoMode.LOGGER.error("[Photo Mode] could not save {} to the photo folder", photo.getName(), e);
+				result = "gui.realcamera.save_failed";
+			}
+			String what = result;
+			this.minecraft.execute(() -> {
+				busy = false;
+				said = what;
+				saidAt = System.currentTimeMillis();
+			});
+		});
+	}
+
+	/** Delete the picked photo from the card, at the second press. A copy saved to the PC stays. */
 	private void remove() {
 		if (!onCard() || picked == null) {
 			return;
 		}
 		if (sureToRemove) {
 			ClientPlayNetworking.send(new CardPayloads.Remove(menu.containerId, picked.getName()));
+			File photo = picked;
+			READER.execute(() -> {
+				try {
+					CardFiles.delete(photo);
+				} catch (Exception e) {
+					PhotoMode.LOGGER.warn("[Photo Mode] could not delete {}", photo.getName(), e);
+				}
+			});
 		}
 		sureToRemove = !sureToRemove;
 	}
@@ -313,7 +326,11 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 				edit();
 				return true;
 			}
-			if (over(event.x(), event.y(), SIDE, REMOVE_Y, ACTION_W, BUTTON_H)) {
+			if (over(event.x(), event.y(), SIDE, REMOVE_Y, SAVE_W, BUTTON_H)) {
+				saveToPc();
+				return true;
+			}
+			if (over(event.x(), event.y(), DELETE_X, REMOVE_Y, DELETE_W, BUTTON_H)) {
 				remove();
 				return true;
 			}
@@ -367,7 +384,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		}
 		if (photos.isEmpty()) {
 			g.textWithWordWrap(this.font, Component.translatable(listed == NOTHING ? "gui.realcamera.no_card"
-					: onCard() ? "gui.realcamera.card_empty" : "gui.realcamera.no_photos"), x + GRID_X + 8, y + GRID_Y + 48, 150, TEXT);
+					: "gui.realcamera.card_empty"), x + GRID_X + 8, y + GRID_Y + 48, 150, TEXT);
 		}
 
 		int sx = x + SIDE;
@@ -399,10 +416,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		if (MemoryCard.is(card)) {
 			g.text(this.font, Component.literal(MemoryCard.photos(card).size() + " / " + MemoryCard.capacity(card)), x + CARD_X + 22,
 					y + CARD_Y + 9, MemoryCard.room(card) == 0 ? SHORT : TEXT, false);
-			button(g, SIDE, REMOVE_Y, ACTION_W, Component.translatable(sureToRemove ? "gui.realcamera.remove_sure" : "gui.realcamera.remove")
+			button(g, SIDE, REMOVE_Y, SAVE_W, Component.translatable(System.currentTimeMillis() - saidAt < SAID_MS ? said
+					: "gui.realcamera.save_pc").getString(), false, px != null && !busy, mx, my);
+			button(g, DELETE_X, REMOVE_Y, DELETE_W, Component.translatable(sureToRemove ? "gui.realcamera.remove_sure" : "gui.realcamera.remove")
 					.getString(), sureToRemove, picked != null, mx, my);
-		} else if (listed == null) {
-			g.text(this.font, Component.translatable("gui.realcamera.folder"), x + CARD_X + 22, y + CARD_Y + 9, TEXT, false);
 		}
 
 		String[] names = {"gui.realcamera.slot_paper", "gui.realcamera.slot_dye", "gui.realcamera.slot_print"};
@@ -461,7 +478,11 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		edit();
 	}
 
-	/** Press Remove twice. */
+	public void testSave() {
+		saveToPc();
+	}
+
+	/** Press Delete twice. */
 	public void testRemove() {
 		remove();
 		remove();

@@ -916,7 +916,7 @@ public final class PhotoCapture {
 		int frameNo = ++bracketIdx;
 		if (wantsHdrMerge()) {
 			boolean last = frameNo == total;
-			File hdrFile = new File(saveDir(), shotStem + "_HDR.png");
+			File hdrFile = new File(shotDir(), shotStem + "_HDR.png");
 			PngWriter.Exif exif = exif(0.0f);
 			// Runs on the render thread (see HdrCapture.readForMerge); addFrame and finishAsync only hand over to
 			// HdrMerge's own thread, so this order holds there too.
@@ -927,7 +927,7 @@ public final class PhotoCapture {
 					HdrMerge.finishAsync(hdrFile, exif, () -> {
 						saved(hdrFile);
 						Minecraft mc = Minecraft.getInstance();
-						mc.execute(() -> announce(mc, "Saved " + hdrFile.getName()));
+						mc.execute(() -> announce(mc, savedText(hdrFile)));
 					});
 				}
 			});
@@ -936,7 +936,7 @@ public final class PhotoCapture {
 		readbackInFlight = true;
 		// JPEG, not PNG: Lightroom's Photo Merge > HDR takes JPEG with EXIF, as real cameras write a bracket, and reads
 		// the frames' order from the exposure bias
-		File file = new File(saveDir(), shotStem + "_BRACKET_" + frameNo + "of" + total + "_"
+		File file = new File(shotDir(), shotStem + "_BRACKET_" + frameNo + "of" + total + "_"
 				+ String.format(java.util.Locale.ROOT, "%+.1fEV", ev).replace("+0.0EV", "0.0EV") + ".jpg");
 		PngWriter.Exif exif = exif(ev);
 		try {
@@ -961,6 +961,15 @@ public final class PhotoCapture {
 	private static PngWriter.Exif exif(float evBias) {
 		return new PngWriter.Exif(FilterSession.getShutterSeconds(), FilterSession.getAperture(), FilterSession.getIso(),
 				FilterSession.getExposureComp() + evBias, System.currentTimeMillis());
+	}
+
+	/** Photos of a camera with a memory card stay on the card until the editing station saves them to the PC. */
+	private static File shotDir() {
+		return cardWriter != null ? com.itsthejimjam.realcamera.client.print.CardFiles.dir() : saveDir();
+	}
+
+	private static String savedText(File file) {
+		return (cardWriter != null ? "On the memory card: " : "Saved ") + file.getName();
 	}
 
 	private static void saved(File file) {
@@ -1025,7 +1034,7 @@ public final class PhotoCapture {
 		String modeNote = longExposure ? "  (long exposure · " + lastStackFrames + " frames)" : "";
 		String tag = String.format(java.util.Locale.ROOT, "f%d_%ss_iso%d", Math.round(FilterSession.getAperture() * 10.0f),
 				FilterSession.getShutterLabel().replace('/', '-').replace("\"", ""), FilterSession.getIso());
-		File rawFile = wantsRawFile() ? new File(saveDir(), shotStem + "_" + tag + "_RAW.png") : null;
+		File rawFile = wantsRawFile() ? new File(shotDir(), shotStem + "_" + tag + "_RAW.png") : null;
 		PngWriter.Exif exif = exif(0.0f);
 
 		if (ss == 1 && Photo16.on() && doubleExposure == 0 && Photo16.ready(mainTarget.width, mainTarget.height)) {
@@ -1212,7 +1221,7 @@ public final class PhotoCapture {
 				doubleExposure = 0;
 				mc.execute(DoubleGhost::clear);
 			}
-			File dir = saveDir();
+			File dir = shotDir();
 			// the time stamp is to the second: a second photo in the same second gets _2, _3 ...
 			String stamp = shotStem + "_" + (second ? "double" : tag);
 			File named = new File(dir, stamp + ".png");
@@ -1234,7 +1243,7 @@ public final class PhotoCapture {
 					dir.mkdirs();
 					image.writeToFile(file);
 					saved(file);
-					mc.execute(() -> announce(mc, note.isEmpty() ? "Saved " + file.getName() + modeNote : note));
+					mc.execute(() -> announce(mc, note.isEmpty() ? savedText(file) + modeNote : note));
 				} catch (Exception e) {
 					PhotoControls.LOGGER.error("[Photo Mode] failed to save photo", e);
 					mc.execute(() -> announce(mc, "Saving failed: " + file.getName()));
@@ -1259,7 +1268,7 @@ public final class PhotoCapture {
 			announce(mc, "Saving failed: the 16-bit photo could not be read (try PNG 8-bit)");
 			return;
 		}
-		File dir = saveDir();
+		File dir = shotDir();
 		String stamp = shotStem + "_" + tag;
 		File named = new File(dir, stamp + ".png");
 		for (int n = 2; named.exists(); n++) {
@@ -1271,7 +1280,7 @@ public final class PhotoCapture {
 				dir.mkdirs();
 				Photo16.writePng(file, rgb, w, h);
 				saved(file);
-				mc.execute(() -> announce(mc, note.isEmpty() ? "Saved " + file.getName() + modeNote : note));
+				mc.execute(() -> announce(mc, note.isEmpty() ? savedText(file) + modeNote : note));
 			} catch (Exception e) {
 				PhotoControls.LOGGER.error("[Photo Mode] failed to save photo", e);
 				mc.execute(() -> announce(mc, "Saving failed: " + file.getName()));

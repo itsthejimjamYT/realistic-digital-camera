@@ -380,15 +380,14 @@ public final class PhotoModeSession {
 				: PhotoMode.loadoutCard(bodyStack());
 	}
 
-	/** Why {@code frames} more photos cannot be taken (a short line for the player), or null. In creative mode a card is not needed. */
+	/** Why {@code frames} more photos cannot be taken (a short line for the player), or null. Creative mode needs a card too. */
 	public static String cardProblem(int frames) {
 		if (!active || studioTools()) {
 			return null;
 		}
 		ItemStack card = card();
 		if (card.isEmpty()) {
-			var player = Minecraft.getInstance().player;
-			return player != null && player.hasInfiniteMaterials() ? null : deviceItem == PhotoMode.DRONE
+			return deviceItem == PhotoMode.DRONE
 					? "No memory card: the drone needs one in your inventory" : "No memory card in the camera";
 		}
 		int room = com.itsthejimjam.realcamera.card.MemoryCard.room(card);
@@ -402,7 +401,7 @@ public final class PhotoModeSession {
 			return "";
 		}
 		ItemStack card = card();
-		return card.isEmpty() ? cardProblem(1) == null ? "" : "NO CARD" : "CARD "
+		return card.isEmpty() ? "NO CARD" : "CARD "
 				+ com.itsthejimjam.realcamera.card.MemoryCard.photos(card).size() + "/"
 				+ com.itsthejimjam.realcamera.card.MemoryCard.capacity(card);
 	}

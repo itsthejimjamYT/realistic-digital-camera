@@ -142,6 +142,18 @@ public final class Editor {
 		changed = liveChanged;
 	}
 
+	/** Undo and redo: back to settings written by {@link #write}. Open sections stay open and the picked mask stays picked. */
+	public static void restore(String settings) {
+		Map<String, Boolean> folds = new HashMap<>(FOLDED);
+		int was = picked;
+		read(settings, false);
+		FOLDED.clear();
+		FOLDED.putAll(folds);
+		picked = Mc.clamp(was, 0, MASKS.size());
+		release();
+		menuOpen = false;
+	}
+
 	public static boolean editingPhoto() {
 		return saved != null;
 	}

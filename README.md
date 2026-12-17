@@ -22,10 +22,10 @@ renders real optical depth of field. Every photo is written out as a PNG on your
   in, like the real thing. Long teles carry a tripod foot.
 - **Filters** — ND (long exposures in daylight), circular polarizer, and mist / diffusion.
 - **Memory cards** — the camera body and the drone save to a card: 12, 36, 100 or 250 photos. Each bigger card is
-  made from the one before it and keeps its photos. Out of room? Take photos off at the Editing Station (the files
-  on your PC stay).
+  made from the one before it and keeps its photos. The photos stay on the card (kept with
+  the world) until you save them to your PC at the Editing Station; delete them there to make room.
 - **Editing Station** (glass panes, iron, redstone, planks) — put in a card, pick a photo and grade it with the full
-  editor. The original is always kept.
+  editor (Ctrl+Z undoes, Ctrl+Y redoes), then save it to your PC. The original on the card is always kept.
 - **Prints** — the station also turns photos into prints, 1 to 4 blocks long, for paper and dye. Right-click a wall to hang one.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on
   a point you pick from the scene. Works with vanilla rendering and with shader packs.

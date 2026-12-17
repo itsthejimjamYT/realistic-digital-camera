@@ -1,6 +1,18 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "realcamera:item/print"
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "realcamera:print",
+    "on_true": {
+      "type": "minecraft:special",
+      "base": "realcamera:item/print",
+      "model": {
+        "type": "realcamera:print"
+      }
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "realcamera:item/print"
+    }
   }
 }

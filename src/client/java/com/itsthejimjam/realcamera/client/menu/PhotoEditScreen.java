@@ -39,6 +39,13 @@ public class PhotoEditScreen extends Screen {
 	private boolean saving;
 	private boolean closed;
 	private boolean warned;
+	/** Ctrl+Z / Ctrl+Y: the settings before each change, newest first, and those that were undone. */
+	private final java.util.ArrayDeque<String> undo = new java.util.ArrayDeque<>();
+	private final java.util.ArrayDeque<String> redo = new java.util.ArrayDeque<>();
+	private static final int UNDO_STEPS = 100;
+	private String settled;        // the settings the next change starts from
+	private String seen;           // as they were at the last look
+	private int ticks;
 
 	public PhotoEditScreen(EditingStationScreen station, File photo) {
 		super(Component.translatable("gui.realcamera.edit"));
@@ -51,6 +58,8 @@ public class PhotoEditScreen extends Screen {
 		super.added();
 		Editor.beginPhoto(PhotoEdit.settings(photo));
 		opened = Editor.write(false);
+		settled = opened;
+		seen = opened;
 		var window = this.minecraft.getWindow();
 		int edge = Math.clamp(Math.max(window.getWidth(), window.getHeight()), 640, PREVIEW_EDGE);
 		EditingStationScreen.READER.execute(() -> {
@@ -86,6 +95,47 @@ public class PhotoEditScreen extends Screen {
 			preview.close();
 			preview = null;
 		}
+	}
+
+	/** One drag, or a run of wheel steps, is one change: it counts once the settings have stood still for a moment. */
+	@Override
+	public void tick() {
+		super.tick();
+		if (++ticks % 5 != 0 || WIN.busy() || Editor.dragging()) {
+			return;
+		}
+		String now = Editor.write(false);
+		if (now.equals(seen)) {
+			settle(now);
+		}
+		seen = now;
+	}
+
+	private void settle(String now) {
+		if (now.equals(settled)) {
+			return;
+		}
+		undo.push(settled);
+		if (undo.size() > UNDO_STEPS) {
+			undo.removeLast();
+		}
+		redo.clear();
+		settled = now;
+	}
+
+	private void step(java.util.ArrayDeque<String> from, java.util.ArrayDeque<String> to, String none) {
+		if (WIN.busy() || Editor.dragging()) {
+			return;
+		}
+		settle(Editor.write(false));
+		if (from.isEmpty()) {
+			Toast.show(none);
+			return;
+		}
+		to.push(settled);
+		settled = from.pop();
+		seen = settled;
+		Editor.restore(settled);
 	}
 
 	@Override
@@ -263,6 +313,7 @@ public class PhotoEditScreen extends Screen {
 		if (saving) {
 			return true;
 		}
+		settle(Editor.write(false));   // what came before this click is a step of its own
 		Ui.measure();
 		float mx = Ui.fromGui(event.x());
 		float my = Ui.fromGui(event.y());
@@ -336,6 +387,15 @@ public class PhotoEditScreen extends Screen {
 	public boolean keyPressed(KeyEvent event) {
 		if (Input.key(event) == GLFW.GLFW_KEY_ESCAPE) {
 			onClose();
+			return true;
+		}
+		boolean ctrl = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 || this.minecraft.hasControlDown();
+		if (!saving && ctrl && (Input.key(event) == GLFW.GLFW_KEY_Z || Input.key(event) == GLFW.GLFW_KEY_Y)) {
+			if (Input.key(event) == GLFW.GLFW_KEY_Z && !event.hasShiftDown()) {
+				step(undo, redo, "Nothing to undo");
+			} else {
+				step(redo, undo, "Nothing to redo");
+			}
 			return true;
 		}
 		if (!saving && (event.isUp() || event.isDown() || event.isLeft() || event.isRight() || event.isConfirmation())) {
