@@ -58,6 +58,14 @@ public class PhotoMode implements ModInitializer {
 					.networkSynchronized(ItemContainerContents.STREAM_CODEC)
 					.build());
 
+	/** On a print: which photo, its shape and its size on the wall. */
+	public static final DataComponentType<com.itsthejimjam.realcamera.print.Print> PRINT = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE, id("print"),
+			DataComponentType.<com.itsthejimjam.realcamera.print.Print>builder()
+					.persistent(com.itsthejimjam.realcamera.print.Print.CODEC)
+					.networkSynchronized(com.itsthejimjam.realcamera.print.Print.STREAM_CODEC)
+					.build());
+
 	// --- cameras ---
 	/** Everything built in: walk + flight, continuous zoom, filters as panel toggles. */
 	public static final Item CREATIVE_CAMERA = register("creative_camera", new Item.Properties().stacksTo(1));
@@ -101,6 +109,19 @@ public class PhotoMode implements ModInitializer {
 					.noOcclusion().noCollision(),
 			TripodBlock::new);
 
+	/** Prints photos. */
+	public static final Block EDITING_STATION = registerBlock("editing_station",
+			BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD),
+			com.itsthejimjam.realcamera.block.EditingStationBlock::new);
+
+	/** A printed photo, made at the editing station. */
+	public static final Item PRINT_ITEM = register("print", new Item.Properties().stacksTo(16),
+			com.itsthejimjam.realcamera.print.PrintItem::new);
+
+	/** A print on a wall (tracked like a painting). */
+	public static final net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> PRINT_ENTITY =
+			registerPrintEntity();
+
 	public static final BlockEntityType<TripodBlockEntity> TRIPOD_BE = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, id("tripod"),
 			new BlockEntityType<>(TripodBlockEntity::new, java.util.Set.of(TRIPOD)));
@@ -125,6 +146,10 @@ public class PhotoMode implements ModInitializer {
 	public static final MenuType<WorkbenchMenu> WORKBENCH_MENU = Registry.register(
 			BuiltInRegistries.MENU, id("camera_workbench"),
 			new MenuType<>(WorkbenchMenu::new, FeatureFlags.VANILLA_SET));
+
+	public static final MenuType<com.itsthejimjam.realcamera.menu.EditingStationMenu> EDITING_STATION_MENU = Registry.register(
+			BuiltInRegistries.MENU, id("editing_station"),
+			new MenuType<>(com.itsthejimjam.realcamera.menu.EditingStationMenu::new, FeatureFlags.VANILLA_SET));
 
 	// --- classification ---
 
@@ -195,6 +220,7 @@ public class PhotoMode implements ModInitializer {
 					output.accept(CAMERA_BODY);
 					output.accept(DRONE);
 					output.accept(CAMERA_WORKBENCH.asItem());
+					output.accept(EDITING_STATION.asItem());
 					output.accept(TRIPOD.asItem());
 					for (Item lens : LENS_SPECS.keySet()) {
 						output.accept(lens);
@@ -235,6 +261,8 @@ public class PhotoMode implements ModInitializer {
 			}
 		});
 
+		com.itsthejimjam.realcamera.print.PrintPayloads.register();
+
 		LOGGER.info("[Photo Mode] registered {} lenses, {} filters, cameras + drone",
 				LENS_SPECS.size(), FILTER_SPECS.size());
 	}
@@ -273,8 +301,22 @@ public class PhotoMode implements ModInitializer {
 	}
 
 	private static Item register(String path, Item.Properties properties) {
+		return register(path, properties, Item::new);
+	}
+
+	private static Item register(String path, Item.Properties properties,
+			java.util.function.Function<Item.Properties, Item> factory) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(path));
-		return Registry.register(BuiltInRegistries.ITEM, key, new Item(properties.setId(key)));
+		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+	}
+
+	private static net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> registerPrintEntity() {
+		net.minecraft.world.entity.EntityType.Builder<com.itsthejimjam.realcamera.print.PrintEntity> builder =
+				net.minecraft.world.entity.EntityType.Builder.of(
+						com.itsthejimjam.realcamera.print.PrintEntity::new, net.minecraft.world.entity.MobCategory.MISC);
+		ResourceKey<net.minecraft.world.entity.EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id("print"));
+		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.noLootTable().sized(0.5f, 0.5f)
+				.clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build(key));
 	}
 
 	private static Block registerBlock(String path, BlockBehaviour.Properties props) {

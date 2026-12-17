@@ -21,6 +21,7 @@ renders real optical depth of field. Every photo is written out as a PNG on your
   range; primes lock it. Zooms with a variable maximum aperture lose light as you zoom
   in, like the real thing. Long teles carry a tripod foot.
 - **Filters** — ND (long exposures in daylight), circular polarizer, and mist / diffusion.
+- **Prints** — an **Editing Station** (glass panes, iron, redstone, planks) turns your photos into prints, 1 to 4 blocks long, for paper and dye. Right-click a wall to hang one.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on
   a point you pick from the scene. Works with vanilla rendering and with shader packs.
 - **Focus** — pick a point, or let the focus follow you or a creature. Tilt and shift work

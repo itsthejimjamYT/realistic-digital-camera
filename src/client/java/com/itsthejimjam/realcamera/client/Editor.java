@@ -1309,7 +1309,7 @@ public final class Editor {
 				kv.put(sec + "." + line.substring(0, eq).strip(), line.substring(eq + 1).strip());
 			}
 		}
-		String ver = kv.get("realcamera_recipe.version");
+		String ver = kv.get("photomode_recipe.version");
 		if (!"1".equals(ver) && !"2".equals(ver)) {
 			return "Unsupported recipe version";
 		}

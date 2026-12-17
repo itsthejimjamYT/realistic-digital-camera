@@ -1,0 +1,84 @@
+package com.itsthejimjam.realcamera.print;
+
+import java.util.UUID;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Mth;
+
+/**
+ * What a printed photo is: which stored picture ({@link PhotoStore}), its shape, how many blocks its long edge takes,
+ * who printed it and on which day of the world.
+ */
+public record Print(UUID photo, int pixelW, int pixelH, int size, String by, long day) {
+
+	/** Long edge in blocks of the largest print. */
+	public static final int MAX_SIZE = 4;
+
+	public static final Codec<Print> CODEC = RecordCodecBuilder.create(i -> i.group(
+			UUIDUtil.STRING_CODEC.fieldOf("photo").forGetter(Print::photo),
+			Codec.intRange(1, PhotoStore.MAX_EDGE).fieldOf("width").forGetter(Print::pixelW),
+			Codec.intRange(1, PhotoStore.MAX_EDGE).fieldOf("height").forGetter(Print::pixelH),
+			Codec.intRange(1, MAX_SIZE).fieldOf("size").forGetter(Print::size),
+			Codec.STRING.optionalFieldOf("by", "").forGetter(Print::by),
+			Codec.LONG.optionalFieldOf("day", 0L).forGetter(Print::day)
+	).apply(i, Print::new));
+
+	public static final StreamCodec<RegistryFriendlyByteBuf, Print> STREAM_CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, Print::photo,
+			ByteBufCodecs.VAR_INT, Print::pixelW,
+			ByteBufCodecs.VAR_INT, Print::pixelH,
+			ByteBufCodecs.VAR_INT, Print::size,
+			ByteBufCodecs.STRING_UTF8, Print::by,
+			ByteBufCodecs.VAR_LONG, Print::day,
+			Print::new);
+
+	/** Whole blocks of wall the print takes. */
+	public int blocksWide() {
+		return blocksWide(pixelW, pixelH, size);
+	}
+
+	public int blocksHigh() {
+		return blocksHigh(pixelW, pixelH, size);
+	}
+
+	public static int blocksWide(int w, int h, int size) {
+		return w >= h ? size : shortEdge(h, w, size);
+	}
+
+	public static int blocksHigh(int w, int h, int size) {
+		return w >= h ? shortEdge(w, h, size) : size;
+	}
+
+	private static int shortEdge(int longPx, int shortPx, int size) {
+		return Mth.clamp(Math.round((float) size * shortPx / longPx), 1, size);
+	}
+
+	/** Paper a print costs: a sheet a block. */
+	public static int paperFor(int w, int h, int size) {
+		return blocksWide(w, h, size) * blocksHigh(w, h, size);
+	}
+
+	/** Dye a print costs: one for every four blocks or part of them. */
+	public static int dyeFor(int w, int h, int size) {
+		return (paperFor(w, h, size) + 3) / 4;
+	}
+
+	/** Size of the paper in blocks: the photo's own shape, fitted into its whole blocks. */
+	public float paperWidth() {
+		return pixelW * fit();
+	}
+
+	public float paperHeight() {
+		return pixelH * fit();
+	}
+
+	private float fit() {
+		return Math.min((float) blocksWide() / pixelW, (float) blocksHigh() / pixelH);
+	}
+}

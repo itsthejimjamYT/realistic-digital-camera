@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "realcamera:block/editing_station_side",
+    "down": "realcamera:block/editing_station_bottom",
+    "up": "realcamera:block/editing_station_top",
+    "north": "realcamera:block/editing_station_side",
+    "south": "realcamera:block/editing_station_side",
+    "east": "realcamera:block/editing_station_side",
+    "west": "realcamera:block/editing_station_side"
+  }
+}

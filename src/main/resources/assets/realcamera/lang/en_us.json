@@ -33,5 +33,21 @@
   "key.realcamera.zoom_in": "Zoom In (with Ctrl)",
   "key.realcamera.zoom_out": "Zoom Out (with Ctrl)",
   "key.realcamera.game_hud": "Game HUD",
-  "key.realcamera.help": "Help (with Ctrl)"
+  "key.realcamera.help": "Help (with Ctrl)",
+  "block.realcamera.editing_station": "Editing Station",
+  "item.realcamera.editing_station": "Editing Station",
+  "container.realcamera.editing_station": "Editing Station",
+  "item.realcamera.print": "Photo Print",
+  "item.realcamera.print.size": "%s × %s blocks",
+  "item.realcamera.print.by": "Printed by %s on day %s",
+  "item.realcamera.print.no_room": "No room here: this print needs %s × %s blocks of wall",
+  "entity.realcamera.print": "Photo Print",
+  "gui.realcamera.no_photos": "No photos yet. Take some with a camera first.",
+  "gui.realcamera.print": "Print",
+  "gui.realcamera.printing": "Printing...",
+  "gui.realcamera.cost_paper": "%s paper",
+  "gui.realcamera.cost_dye": "%s dye",
+  "gui.realcamera.slot_paper": "Paper",
+  "gui.realcamera.slot_dye": "Dye",
+  "gui.realcamera.slot_print": "Print"
 }

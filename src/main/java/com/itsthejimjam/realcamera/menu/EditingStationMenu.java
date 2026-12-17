@@ -1,0 +1,146 @@
+package com.itsthejimjam.realcamera.menu;
+
+import java.util.UUID;
+
+import com.itsthejimjam.realcamera.PhotoMode;
+import com.itsthejimjam.realcamera.print.PhotoStore;
+import com.itsthejimjam.realcamera.print.Print;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/** The editing station: paper and dye go in, the photo picked on the screen comes out as a print. */
+public class EditingStationMenu extends AbstractContainerMenu {
+
+	public static final int PAPER = 0;
+	public static final int DYE = 1;
+	public static final int OUT = 2;
+	private static final int SLOTS = 3;
+
+	/** Layout shared with {@code EditingStationScreen}. */
+	public static final int W = 300;
+	public static final int H = 236;
+	public static final int SIDE_X = 186;
+	public static final int INV_X = 8;
+	public static final int INV_Y = 152;
+	public static final int[] SLOT_X = {SIDE_X + 4, SIDE_X + 34, SIDE_X + 80};
+
+	private final SimpleContainer items = new SimpleContainer(SLOTS);
+	private final ContainerLevelAccess access;
+
+	public EditingStationMenu(int id, Inventory inv) {
+		this(id, inv, ContainerLevelAccess.NULL);
+	}
+
+	public EditingStationMenu(int id, Inventory inv, ContainerLevelAccess access) {
+		super(PhotoMode.EDITING_STATION_MENU, id);
+		this.access = access;
+		addSlot(slot(PAPER, stack -> stack.is(Items.PAPER)));
+		addSlot(slot(DYE, stack -> stack.is(ItemTags.DYES)));
+		addSlot(slot(OUT, stack -> false));
+		addStandardInventorySlots(inv, INV_X, INV_Y);
+	}
+
+	private Slot slot(int index, java.util.function.Predicate<ItemStack> accepts) {
+		return new Slot(items, index, SLOT_X[index], INV_Y) {
+			@Override
+			public boolean mayPlace(ItemStack stack) {
+				return accepts.test(stack);
+			}
+		};
+	}
+
+	// read through the slots: those are what the server keeps in step on the player's side
+
+	public int paper() {
+		return this.slots.get(PAPER).getItem().getCount();
+	}
+
+	public int dye() {
+		return this.slots.get(DYE).getItem().getCount();
+	}
+
+	public boolean outputFree() {
+		return !this.slots.get(OUT).hasItem();
+	}
+
+	/** Server: take the paper and dye, keep the picture with the world, put the print in the output. */
+	public void print(ServerPlayer player, int size, byte[] jpeg) {
+		int[] px = PhotoStore.checkedSize(jpeg);
+		if (px == null || size < 1 || size > Print.MAX_SIZE || !outputFree()) {
+			return;
+		}
+		int paper = Print.paperFor(px[0], px[1], size);
+		int dye = Print.dyeFor(px[0], px[1], size);
+		boolean free = player.hasInfiniteMaterials();
+		if (!free && (paper() < paper || dye() < dye)) {
+			return;
+		}
+		UUID id = PhotoStore.idOf(jpeg);
+		try {
+			PhotoStore.save(player.level().getServer(), id, jpeg);
+		} catch (Exception e) {
+			PhotoMode.LOGGER.error("[Photo Mode] could not store the printed photo", e);
+			return;   // nothing taken
+		}
+		if (!free) {
+			items.removeItem(PAPER, paper);
+			items.removeItem(DYE, dye);
+		}
+		ItemStack out = new ItemStack(PhotoMode.PRINT_ITEM);
+		out.set(PhotoMode.PRINT, new Print(id, px[0], px[1], size, player.getGameProfile().name(),
+				player.level().getServer().overworld().getGameTime() / 24000L + 1));
+		items.setItem(OUT, out);
+		access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
+				SoundSource.BLOCKS, 1.0f, 1.0f));
+		broadcastChanges();
+	}
+
+	@Override
+	public void removed(Player player) {
+		super.removed(player);
+		access.execute((level, pos) -> clearContainer(player, items));
+	}
+
+	@Override
+	public boolean stillValid(Player player) {
+		return stillValid(access, player, PhotoMode.EDITING_STATION);
+	}
+
+	@Override
+	public ItemStack quickMoveStack(Player player, int index) {
+		Slot slot = this.slots.get(index);
+		if (!slot.hasItem()) {
+			return ItemStack.EMPTY;
+		}
+		ItemStack in = slot.getItem();
+		ItemStack before = in.copy();
+		boolean moved;
+		if (index < SLOTS) {
+			moved = moveItemStackTo(in, SLOTS, this.slots.size(), true);
+		} else if (in.is(Items.PAPER)) {
+			moved = moveItemStackTo(in, PAPER, PAPER + 1, false);
+		} else {
+			moved = in.is(ItemTags.DYES) && moveItemStackTo(in, DYE, DYE + 1, false);
+		}
+		if (!moved) {
+			return ItemStack.EMPTY;
+		}
+		if (in.isEmpty()) {
+			slot.setByPlayer(ItemStack.EMPTY);
+		} else {
+			slot.setChanged();
+		}
+		return before;
+	}
+}

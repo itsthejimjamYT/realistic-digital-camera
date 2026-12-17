@@ -1,0 +1,139 @@
+package com.itsthejimjam.realcamera.print;
+
+import com.itsthejimjam.realcamera.PhotoMode;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.HangingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** A print on a wall. It hangs, pops off and blocks other hangings the way a painting does, and carries its own item. */
+public class PrintEntity extends HangingEntity {
+
+	private static final EntityDataAccessor<ItemStack> DATA_ITEM =
+			SynchedEntityData.defineId(PrintEntity.class, EntityDataSerializers.ITEM_STACK);
+	/** Thickness, as a painting's. */
+	public static final float DEPTH = 0.0625F;
+
+	public PrintEntity(EntityType<? extends PrintEntity> type, Level level) {
+		super(type, level);
+	}
+
+	public PrintEntity(Level level, BlockPos pos, Direction direction, ItemStack item) {
+		super(PhotoMode.PRINT_ENTITY, level, pos);
+		this.entityData.set(DATA_ITEM, item);
+		setDirection(direction);
+	}
+
+	public ItemStack getItem() {
+		return this.entityData.get(DATA_ITEM);
+	}
+
+	/** The print, or null until its item has arrived. */
+	public Print print() {
+		return getItem().get(PhotoMode.PRINT);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(DATA_ITEM, ItemStack.EMPTY);
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+		super.onSyncedDataUpdated(accessor);
+		if (DATA_ITEM.equals(accessor)) {
+			recalculateBoundingBox();
+		}
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput output) {
+		output.store("facing", Direction.LEGACY_ID_CODEC_2D, getDirection());
+		super.addAdditionalSaveData(output);
+		if (!getItem().isEmpty()) {
+			output.store("Item", ItemStack.CODEC, getItem());
+		}
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput input) {
+		Direction direction = input.read("facing", Direction.LEGACY_ID_CODEC_2D).orElse(Direction.SOUTH);
+		super.readAdditionalSaveData(input);
+		this.entityData.set(DATA_ITEM, input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+		setDirection(direction);
+	}
+
+	@Override
+	protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
+		Print print = print();
+		int w = print == null ? 1 : print.blocksWide();
+		int h = print == null ? 1 : print.blocksHigh();
+		// an even number of blocks cannot be centred on one: half a block over, as paintings do
+		Vec3 centre = Vec3.atCenterOf(pos).relative(direction, -(0.5 - DEPTH / 2.0))
+				.relative(direction.getCounterClockWise(), w % 2 == 0 ? 0.5 : 0.0)
+				.relative(Direction.UP, h % 2 == 0 ? 0.5 : 0.0);
+		boolean alongX = direction.getAxis() == Direction.Axis.X;
+		return AABB.ofSize(centre, alongX ? DEPTH : w, h, alongX ? w : DEPTH);
+	}
+
+	@Override
+	public void dropItem(ServerLevel level, Entity causedBy) {
+		if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
+			playSound(SoundEvents.PAINTING_BREAK, 1.0F, 1.0F);
+			if (!(causedBy instanceof Player player && player.hasInfiniteMaterials()) && !getItem().isEmpty()) {
+				spawnAtLocation(level, getItem().copy());
+			}
+		}
+	}
+
+	@Override
+	public void playPlacementSound() {
+		playSound(SoundEvents.PAINTING_PLACE, 1.0F, 1.0F);
+	}
+
+	@Override
+	public void snapTo(double x, double y, double z, float yRot, float xRot) {
+		setPos(x, y, z);
+	}
+
+	@Override
+	public Vec3 trackingPosition() {
+		return Vec3.atLowerCornerOf(this.pos);
+	}
+
+	@Override
+	public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
+		return new ClientboundAddEntityPacket(this, getDirection().get3DDataValue(), getPos());
+	}
+
+	@Override
+	public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+		super.recreateFromPacket(packet);
+		setDirection(Direction.from3DDataValue(packet.getData()));
+	}
+
+	@Override
+	public ItemStack getPickResult() {
+		return getItem().copy();
+	}
+}

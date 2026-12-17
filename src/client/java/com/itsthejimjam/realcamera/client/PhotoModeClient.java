@@ -30,6 +30,15 @@ public class PhotoModeClient implements ClientModInitializer {
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
 				PhotoMode.TRIPOD_BE, TripodBlockEntityRenderer::new);
 
+		// Prints: the station, the photo on the wall, the photo in the tooltip.
+		MenuScreens.register(PhotoMode.EDITING_STATION_MENU, com.itsthejimjam.realcamera.client.menu.EditingStationScreen::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(
+				PhotoMode.PRINT_ENTITY, com.itsthejimjam.realcamera.client.print.PrintRenderer::new);
+		com.itsthejimjam.realcamera.client.print.PrintPhotos.init();
+		net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(data ->
+				data instanceof com.itsthejimjam.realcamera.print.PrintItem.Picture picture
+						? new com.itsthejimjam.realcamera.client.print.PrintTooltip(picture.print()) : null);
+
 		// Right-clicking a camera enters photo mode. Client-only; the server never sees
 		// it. Shift+right-click on the camera body opens its loadout menu instead — that
 		// is handled server-side in PhotoMode.onInitialize (this side just returns

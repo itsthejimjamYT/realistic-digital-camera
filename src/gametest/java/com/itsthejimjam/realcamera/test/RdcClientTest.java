@@ -58,7 +58,9 @@ public class RdcClientTest implements FabricClientGameTest {
 			throw new RuntimeException(e);
 		}
 		run(() -> PhotoCapture.setSaveDir(outDir.toFile()));
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save = null;
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			save = world.getWorldSave();
 			server = world.getServer();
 			scene(server);
 			note("scene built");
@@ -68,14 +70,31 @@ public class RdcClientTest implements FabricClientGameTest {
 			creativeCamera();
 			cameraBody();
 			drone();
+			printing();
+		} catch (Throwable t) {
+			note("FAILED: " + t);
+			writeReport();
+			throw t;
+		}
+		try (TestSingleplayerContext world = save.open()) {
+			server = world.getServer();
+			world.getConnection().waitForChunksRender();
+			ctx.waitTicks(60);
+			note("after leaving and coming back: " + prints());
+			check("prints are still on the wall, with their pictures", () -> printsShown() == 3);
+			shot("print_reloaded");
 		} catch (Throwable t) {
 			note("FAILED: " + t);
 			throw t;
 		} finally {
-			try {
-				Files.write(outDir.resolve("report.txt"), report);
-			} catch (Exception ignored) {
-			}
+			writeReport();
+		}
+	}
+
+	private void writeReport() {
+		try {
+			Files.write(outDir.resolve("report.txt"), report);
+		} catch (Exception ignored) {
 		}
 	}
 
@@ -107,6 +126,20 @@ public class RdcClientTest implements FabricClientGameTest {
 		}
 		run(() -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(null));
 		ctx.waitTicks(3);
+
+		// what the editor writes (settings kept between starts, exported recipes) it must read back
+		String[] editor = get(() -> {
+			String plain = com.itsthejimjam.realcamera.client.Editor.write(true);
+			com.itsthejimjam.realcamera.client.Editor.testSet(0, 0, 0.5f);
+			String set = com.itsthejimjam.realcamera.client.Editor.write(true);
+			String e1 = com.itsthejimjam.realcamera.client.Editor.read(plain, false);
+			String back = com.itsthejimjam.realcamera.client.Editor.write(true);
+			String e2 = com.itsthejimjam.realcamera.client.Editor.read(set, false);
+			String again = com.itsthejimjam.realcamera.client.Editor.write(true);
+			com.itsthejimjam.realcamera.client.Editor.read(plain, false);
+			return new String[] {e1 + " / " + e2, String.valueOf(!plain.equals(set) && back.equals(plain) && again.equals(set))};
+		});
+		note((editor[1].equals("true") ? "ok    " : "WRONG ") + "editor settings read back: " + editor[0]);
 
 		// the wheel zooms, with the old smooth steps
 		float before = get(() -> FilterSession.currentFocalMm());
@@ -253,6 +286,184 @@ public class RdcClientTest implements FabricClientGameTest {
 		photo("photo_drone");
 		click(RIGHT);
 		check("drone lands", () -> !PhotoModeSession.isActive());
+	}
+
+	private void printing() {
+		try {   // an upright photo, cut from the drone's
+			var wide = javax.imageio.ImageIO.read(outDir.resolve("photo_drone.png").toFile());
+			int h = wide.getHeight();
+			javax.imageio.ImageIO.write(wide.getSubimage((wide.getWidth() - h * 2 / 3) / 2, 0, h * 2 / 3, h), "png",
+					outDir.resolve("upright.png").toFile());
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+		server.runCommand("gamemode survival @p");
+		server.runCommand("setblock 0 201 37 realcamera:editing_station");
+		server.runCommand("tp @p 0.5 200 35.5 0 -5");
+		server.runCommand("clear @p");
+		hold(ItemStack.EMPTY);
+		ctx.waitTicks(10);
+		shot("station_block");
+		click(RIGHT);
+		ctx.waitTicks(10);
+		check("station opens", () -> station() != null);
+		for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		note("photos listed: " + get(() -> station().testReady()));
+		ctx.waitTicks(60);
+		shot("station_empty");
+		check("no paper: no print", () -> !station().testPrint(3));
+		menu(m -> {
+			m.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.PAPER, 20));
+			m.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.DYE.pick(net.minecraft.world.item.DyeColor.BLACK), 8));
+		});
+		for (int size : new int[] {3, 2, 4}) {
+			run(() -> station().testPick(size == 2 ? "upright" : size == 3 ? "photo_f22" : "photo_drone"));
+			for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+				ctx.waitTicks(2);
+			}
+			check("print size " + size, () -> station().testPrint(size));
+			ctx.waitTicks(60);
+			if (size == 2) {
+				shot("station_print");
+			}
+			menu(m -> {
+				note("  came out: " + m.getSlot(2).getItem().get(PhotoMode.PRINT) + ", left: " + m.paper() + " paper, " + m.dye() + " dye");
+				m.quickMoveStack(m.slots.getLast().container instanceof net.minecraft.world.entity.player.Inventory inv ? inv.player : null, 2);
+			});
+			ctx.waitTicks(5);
+		}
+		run(() -> net.minecraft.client.Minecraft.getInstance().player.closeContainer());
+		ctx.waitTicks(5);
+		List<ItemStack> made = new ArrayList<>();
+		server.runOnServer(s -> {
+			var inv = s.getPlayerList().getPlayers().getFirst().getInventory();
+			for (int i = 0; i < inv.getContainerSize(); i++) {
+				ItemStack st = inv.getItem(i);
+				note("  in the pockets: " + st);
+				if (st.is(PhotoMode.PRINT_ITEM)) {
+					made.add(st.copy());
+				}
+			}
+			inv.clearContent();
+		});
+		note("prints in the pockets: " + made.size());
+		server.runCommand("setblock 0 201 37 air");
+		server.runCommand("kill @e[type=item]");
+
+		// hang them: the wall is at z 40, its front faces the player
+		String[] spots = {"0.5 200 37.5 0 0", "5.5 200 37.5 0 0", "-5.5 200 37.5 0 0"};
+		for (int i = 0; i < made.size(); i++) {
+			server.runCommand("tp @p " + spots[i]);
+			hold(made.get(i));
+			click(RIGHT);
+			ctx.waitTicks(10);
+		}
+		ctx.waitTicks(60);
+		note("hung: " + prints());
+		check("three prints on the wall with their pictures", () -> printsShown() == 3);
+		server.runCommand("tp @p 0.5 200 31.5 0 -8");
+		ctx.waitTicks(20);
+		shot("print_wall");
+		server.runCommand("tp @p 0.5 200 37.0 0 0");
+		ctx.waitTicks(20);
+		shot("print_close");
+
+		// a punch takes it down and gives it back, whole
+		hold(ItemStack.EMPTY);
+		click(LEFT);
+		ctx.waitTicks(40);
+		note("after a punch: " + prints());
+		check("one is off the wall", () -> printsShown() == 2);
+		ItemStack[] back = {ItemStack.EMPTY};
+		server.runOnServer(s -> {
+			var inv = s.getPlayerList().getPlayers().getFirst().getInventory();
+			for (int i = 0; i < inv.getContainerSize(); i++) {
+				if (inv.getItem(i).is(PhotoMode.PRINT_ITEM)) {
+					back[0] = inv.getItem(i).copy();
+				}
+			}
+			if (back[0].isEmpty()) {
+				for (var item : s.overworld().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(
+						net.minecraft.world.entity.item.ItemEntity.class), e -> e.getItem().is(PhotoMode.PRINT_ITEM))) {
+					back[0] = item.getItem().copy();
+				}
+			}
+			inv.clearContent();
+		});
+		note((!back[0].isEmpty() && ItemStack.isSameItemSameComponents(back[0], made.getFirst()) ? "ok    " : "WRONG ") + "the same print came back");
+		server.runCommand("kill @e[type=item]");
+
+		// too little wall
+		server.runCommand("tp @p 12.5 200 37.5 0 0");
+		hold(made.getFirst());
+		click(RIGHT);
+		ctx.waitTicks(10);
+		check("no room at the wall's end: refused", () -> printsShown() == 2);
+		server.runCommand("tp @p 0.5 200 37.5 0 0");
+		ctx.waitTicks(5);
+		click(RIGHT);
+		ctx.waitTicks(40);
+
+		// the picture in the tooltip
+		hold(made.getFirst());
+		run(() -> {
+			var mc = net.minecraft.client.Minecraft.getInstance();
+			mc.gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+		});
+		ctx.waitTicks(5);
+		int[] cursor = get(() -> {
+			var w = net.minecraft.client.Minecraft.getInstance().getWindow();
+			int g = (int) w.getGuiScale();
+			return new int[] {((w.getGuiScaledWidth() - 176) / 2 + 16) * g, ((w.getGuiScaledHeight() - 166) / 2 + 150) * g};
+		});
+		ctx.getInput().setCursorPos(cursor[0], cursor[1]);
+		ctx.waitTicks(10);
+		shot("print_tooltip");
+		run(() -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(null));
+		server.runCommand("tp @p 0.5 200 31.5 0 -8");
+		ctx.waitTicks(10);
+	}
+
+	private static com.itsthejimjam.realcamera.client.menu.EditingStationScreen station() {
+		return net.minecraft.client.Minecraft.getInstance().gui.screen()
+				instanceof com.itsthejimjam.realcamera.client.menu.EditingStationScreen s ? s : null;
+	}
+
+	private void menu(java.util.function.Consumer<com.itsthejimjam.realcamera.menu.EditingStationMenu> what) {
+		server.runOnServer(s -> {
+			if (s.getPlayerList().getPlayers().getFirst().containerMenu
+					instanceof com.itsthejimjam.realcamera.menu.EditingStationMenu m) {
+				what.accept(m);
+				m.broadcastChanges();
+			}
+		});
+		ctx.waitTicks(5);
+	}
+
+	private static List<com.itsthejimjam.realcamera.print.PrintEntity> hung() {
+		List<com.itsthejimjam.realcamera.print.PrintEntity> out = new ArrayList<>();
+		for (var e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) {
+			if (e instanceof com.itsthejimjam.realcamera.print.PrintEntity p) {
+				out.add(p);
+			}
+		}
+		return out;
+	}
+
+	private static int printsShown() {
+		return (int) hung().stream().filter(p -> p.print() != null
+				&& com.itsthejimjam.realcamera.client.print.PrintPhotos.texture(p.print().photo()) != null).count();
+	}
+
+	private String prints() {
+		return get(() -> {
+			StringBuilder b = new StringBuilder();
+			hung().forEach(p -> b.append(p.print() == null ? "empty" : p.print().blocksWide() + "x" + p.print().blocksHigh())
+					.append(" at ").append(p.getBoundingBox()).append("; "));
+			return b.toString();
+		});
 	}
 
 	// ------------------------------------------------------------------ helpers
