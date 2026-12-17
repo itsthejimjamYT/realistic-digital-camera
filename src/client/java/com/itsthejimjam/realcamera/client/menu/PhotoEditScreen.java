@@ -1,0 +1,363 @@
+package com.itsthejimjam.realcamera.client.menu;
+
+import java.io.File;
+
+import com.itsthejimjam.realcamera.PhotoMode;
+import com.itsthejimjam.realcamera.client.Editor;
+import com.itsthejimjam.realcamera.client.Input;
+import com.itsthejimjam.realcamera.client.SideWindow;
+import com.itsthejimjam.realcamera.client.Toast;
+import com.itsthejimjam.realcamera.client.Ui;
+import com.itsthejimjam.realcamera.client.print.PhotoEdit;
+import com.itsthejimjam.realcamera.client.print.PhotoImages;
+import com.mojang.blaze3d.platform.NativeImage;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+import org.lwjgl.glfw.GLFW;
+
+/** Editing a saved photo at the editing station: the Editor of the creative camera, with the photo in place of the live picture. */
+public class PhotoEditScreen extends Screen {
+
+	private static final SideWindow WIN = new SideWindow("station_editor", 310.0f, 140.0f);
+	private static final Identifier PICTURE = PhotoMode.id("edited_photo");
+	private static final String[] BUTTONS = {"Save", "Reset All", "Cancel"};
+	private static final float BAR_H = 34.0f, BUTTON_W = 84.0f, BUTTON_H = 20.0f;
+	/** Long edge the photo is worked on at while its sliders move; saving uses the full size. */
+	private static final int PREVIEW_EDGE = 2560;
+
+	private final EditingStationScreen station;
+	private final File photo;
+	private PhotoEdit preview;
+	private String problem;
+	private String opened;         // the settings as they were when this opened
+	private boolean saving;
+	private boolean closed;
+	private boolean warned;
+
+	public PhotoEditScreen(EditingStationScreen station, File photo) {
+		super(Component.translatable("gui.realcamera.edit"));
+		this.station = station;
+		this.photo = photo;
+	}
+
+	@Override
+	public void added() {
+		super.added();
+		Editor.beginPhoto(PhotoEdit.settings(photo));
+		opened = Editor.write(false);
+		var window = this.minecraft.getWindow();
+		int edge = Math.clamp(Math.max(window.getWidth(), window.getHeight()), 640, PREVIEW_EDGE);
+		EditingStationScreen.READER.execute(() -> {
+			NativeImage pixels = null;
+			try {
+				pixels = PhotoImages.pixels(PhotoImages.read(photo, edge).image(), true);
+			} catch (Throwable t) {   // also a photo too large for the memory
+				PhotoMode.LOGGER.warn("[Photo Mode] could not read {}", photo.getName(), t);
+			}
+			NativeImage ready = pixels;
+			this.minecraft.execute(() -> {
+				if (ready == null) {
+					problem = "This photo could not be read";
+				} else if (closed) {
+					ready.close();
+				} else {
+					preview = new PhotoEdit(ready);
+					this.minecraft.getTextureManager().register(PICTURE, preview.texture());
+				}
+			});
+		});
+	}
+
+	@Override
+	public void removed() {
+		super.removed();
+		closed = true;
+		WIN.release();
+		WIN.closeLists();
+		Editor.endPhoto();
+		if (preview != null) {
+			this.minecraft.getTextureManager().release(PICTURE);
+			preview.close();
+			preview = null;
+		}
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	private void back() {
+		boolean stillThere = this.minecraft.player != null && this.minecraft.player.containerMenu == station.getMenu();
+		this.minecraft.gui.setScreen(stillThere ? station : null);
+	}
+
+	/** Escape and Cancel: the first time with unsaved changes only says so. */
+	@Override
+	public void onClose() {
+		if (saving) {
+			return;
+		}
+		if (!warned && !Editor.write(false).equals(opened)) {
+			warned = true;
+			Toast.error("Not saved. Press again to leave without saving");
+			return;
+		}
+		back();
+	}
+
+	// ------------------------------------------------------------------ saving
+
+	private void save() {
+		if (saving || preview == null) {
+			return;
+		}
+		saving = true;
+		String settings = Editor.photoSettings();
+		EditingStationScreen.READER.execute(() -> {
+			try {
+				if (settings == null) {
+					PhotoEdit.forget(photo);
+					this.minecraft.execute(this::finished);
+					return;
+				}
+				NativeImage pixels = PhotoImages.pixels(PhotoImages.read(photo, PhotoEdit.MAX_EDGE).image(), true);
+				this.minecraft.execute(() -> develop(pixels, settings));
+			} catch (Throwable t) {   // also a photo too large for the memory
+				failed(t);
+			}
+		});
+	}
+
+	private void develop(NativeImage pixels, String settings) {
+		if (closed) {
+			pixels.close();
+			return;
+		}
+		PhotoEdit full = null;
+		try {
+			full = new PhotoEdit(pixels);
+			PhotoEdit done = full;
+			if (!done.draw()) {
+				throw new IllegalStateException("the effect is not there");
+			}
+			done.read(picture -> {
+				done.close();
+				EditingStationScreen.READER.execute(() -> {
+					try (picture) {
+						PhotoEdit.save(photo, picture, settings);
+						this.minecraft.execute(this::finished);
+					} catch (Throwable t) {
+						failed(t);
+					}
+				});
+			});
+		} catch (Throwable t) {
+			if (full != null) {
+				full.close();
+			}
+			failed(t);
+		}
+	}
+
+	private void finished() {
+		saving = false;
+		if (!closed) {
+			back();
+		}
+	}
+
+	private void failed(Throwable t) {
+		PhotoMode.LOGGER.error("[Photo Mode] could not save the edit of {}", photo.getName(), t);
+		this.minecraft.execute(() -> {
+			saving = false;
+			Toast.error("The edited photo could not be saved");
+		});
+	}
+
+	// ------------------------------------------------------------------ drawing
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+		g.fill(0, 0, this.width, this.height, 0xFF141416);   // a plain dark room, to judge the picture by
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		Ui.measure();
+		float areaW = Ui.w() - 310.0f - 42.0f;
+		float areaH = Ui.h() - BAR_H - 24.0f;
+		if (preview != null && preview.draw()) {
+			float fit = Math.min(areaW / preview.width(), areaH / preview.height());
+			float pw = preview.width() * fit;
+			float ph = preview.height() * fit;
+			int x0 = Math.round(Ui.toGui(14.0f + (areaW - pw) / 2.0f));
+			int y0 = Math.round(Ui.toGui(12.0f + (areaH - ph) / 2.0f));
+			int x1 = x0 + Math.max(1, Math.round(Ui.toGui(pw)));
+			int y1 = y0 + Math.max(1, Math.round(Ui.toGui(ph)));
+			g.blit(PICTURE, x0, y0, x1, y1, 0, 1, 1, 0);
+			Editor.photoAt(Ui.fromGui(x0), Ui.fromGui(y0), Ui.fromGui(x1 - x0), Ui.fromGui(y1 - y0));
+		}
+		Ui.begin(g);
+		try {
+			float mx = Ui.fromGui(mouseX);
+			float my = Ui.fromGui(mouseY);
+			if (preview == null) {
+				Ui.textCentered(g, problem == null ? "Reading the photo..." : problem, 14.0f + areaW / 2.0f, 12.0f + areaH / 2.0f,
+						Ui.TEXT, SideWindow.LABEL, false);
+			} else {
+				Editor.drawMasks(g);
+			}
+			float top = Ui.h() - BAR_H;
+			Ui.fill(g, 0, top, Ui.w(), Ui.h(), SideWindow.WIN_BG);
+			Ui.text(g, photo.getName(), 14.0f, top + 11.0f, SideWindow.LABEL, false);
+			for (int i = 0; i < BUTTONS.length; i++) {
+				float x = buttonX(i);
+				boolean on = !saving && (i > 0 || preview != null);
+				boolean hot = on && buttonAt(mx, my) == i;
+				Ui.fill(g, x, top + 7.0f, x + BUTTON_W, top + 7.0f + BUTTON_H, i == 0 && on ? SideWindow.ACCENT : hot ? 0x50FFFFFF : 0x28FFFFFF);
+				Ui.textCentered(g, i == 0 && saving ? "Saving..." : BUTTONS[i], x + BUTTON_W / 2.0f, top + 11.0f, Ui.TEXT,
+						i == 0 && on ? 0xFF141414 : on ? SideWindow.VALUE : SideWindow.DIM, false);
+			}
+			WIN.backText = "< STATION";
+			WIN.plus = true;
+			WIN.plusEnabled = Editor.maskCount() < Editor.MAX_MASKS;
+			WIN.draw(g, "EDIT PHOTO", false, Editor.rows(), Editor.footer(), SideWindow.DIM, mx, my, top);
+			Editor.drawMenu(g, mx, my);
+			String said = Toast.current();
+			if (said != null) {
+				float half = Ui.textW(said) / 2.0f + 10.0f;
+				float cx = 14.0f + areaW / 2.0f;
+				Ui.fill(g, cx - half, top - 34.0f, cx + half, top - 12.0f, 0xD0000000);
+				Ui.textCentered(g, said, cx, top - 29.0f, Ui.TEXT, Toast.isError() ? 0xFFF25C5C : SideWindow.VALUE, false);
+			}
+		} finally {
+			Ui.end(g);
+		}
+	}
+
+	private static float buttonX(int i) {
+		return Ui.w() - 14.0f - (BUTTONS.length - i) * (BUTTON_W + 6.0f) + 6.0f;
+	}
+
+	private static int buttonAt(float mx, float my) {
+		float y = Ui.h() - BAR_H + 7.0f;
+		for (int i = 0; i < BUTTONS.length && my >= y && my < y + BUTTON_H; i++) {
+			if (mx >= buttonX(i) && mx < buttonX(i) + BUTTON_W) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	// ------------------------------------------------------------------ input (as the camera's menu handles its Editor tab)
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (saving) {
+			return true;
+		}
+		Ui.measure();
+		float mx = Ui.fromGui(event.x());
+		float my = Ui.fromGui(event.y());
+		boolean left = event.button() == 0;
+		if (Editor.menuOpen() && (Editor.menuClick(mx, my) || left)) {
+			return true;
+		}
+		if (event.button() == 1) {
+			Editor.release();
+			WIN.closeLists();
+			return true;
+		}
+		int res = WIN.click(mx, my, event.button(), event.hasShiftDown());
+		if (res == 2) {
+			onClose();
+		} else if (res == 3) {
+			float[] at = WIN.plusBox();
+			Editor.openMenu(at[0], at[1]);
+		}
+		if (res != 0 || !left) {
+			return true;
+		}
+		switch (buttonAt(mx, my)) {
+			case 0 -> save();
+			case 1 -> Editor.resetAll();
+			case 2 -> onClose();
+			default -> {
+				if (preview != null && my < Ui.h() - BAR_H) {
+					Editor.press(mx, my);
+				}
+			}
+		}
+		return true;
+	}
+
+	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		if (event.button() == 0) {
+			WIN.release();
+			Editor.release();
+		}
+		return true;
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+		if (event.button() != 0 || saving) {
+			return true;
+		}
+		Ui.measure();
+		float mx = Ui.fromGui(event.x());
+		float my = Ui.fromGui(event.y());
+		if (WIN.busy()) {
+			WIN.drag(mx, my, event.hasShiftDown());
+		} else if (Editor.dragging()) {
+			Editor.drag(mx, my);
+		}
+		return true;
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+		if (scrollY != 0 && !saving) {
+			Ui.measure();
+			WIN.wheel(Ui.fromGui(x), Ui.fromGui(y), scrollY > 0 ? 1 : -1, this.minecraft.hasShiftDown());
+		}
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (Input.key(event) == GLFW.GLFW_KEY_ESCAPE) {
+			onClose();
+			return true;
+		}
+		if (!saving && (event.isUp() || event.isDown() || event.isLeft() || event.isRight() || event.isConfirmation())) {
+			WIN.key(event.isUp() ? 0 : event.isDown() ? 1 : event.isLeft() ? 2 : event.isRight() ? 3 : 4);
+			return true;
+		}
+		return true;
+	}
+
+	// ------------------------------------------------------------------ for the game test
+
+	public boolean testReady() {
+		return preview != null;
+	}
+
+	public void testSave() {
+		save();
+	}
+
+	/** The middle of a row of the side window, in the window's own pixels of the interface; null when it is not shown. */
+	public double[] testRow(String label) {
+		float[] at = WIN.rowCentre(label);
+		return at == null ? null : new double[] {Ui.toGui(at[0]), Ui.toGui(at[1])};
+	}
+}

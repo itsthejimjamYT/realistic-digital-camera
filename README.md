@@ -21,7 +21,12 @@ renders real optical depth of field. Every photo is written out as a PNG on your
   range; primes lock it. Zooms with a variable maximum aperture lose light as you zoom
   in, like the real thing. Long teles carry a tripod foot.
 - **Filters** — ND (long exposures in daylight), circular polarizer, and mist / diffusion.
-- **Prints** — an **Editing Station** (glass panes, iron, redstone, planks) turns your photos into prints, 1 to 4 blocks long, for paper and dye. Right-click a wall to hang one.
+- **Memory cards** — the camera body and the drone save to a card: 12, 36, 100 or 250 photos. Each bigger card is
+  made from the one before it and keeps its photos. Out of room? Take photos off at the Editing Station (the files
+  on your PC stay).
+- **Editing Station** (glass panes, iron, redstone, planks) — put in a card, pick a photo and grade it with the full
+  editor. The original is always kept.
+- **Prints** — the station also turns photos into prints, 1 to 4 blocks long, for paper and dye. Right-click a wall to hang one.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on
   a point you pick from the scene. Works with vanilla rendering and with shader packs.
 - **Focus** — pick a point, or let the focus follow you or a creature. Tilt and shift work

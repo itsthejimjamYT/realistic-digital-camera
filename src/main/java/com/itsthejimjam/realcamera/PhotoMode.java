@@ -50,12 +50,21 @@ public class PhotoMode implements ModInitializer {
 	private static final Map<Item, LensSpec> LENS_SPECS = new LinkedHashMap<>();
 	private static final Map<Item, FilterSpec> FILTER_SPECS = new LinkedHashMap<>();
 
-	// --- data component: the camera body's installed lens (slot 0) + filter (slot 1) ---
+	// --- data component: the camera body's installed lens (slot 0), filter (slot 1) and memory card (slot 2) ---
 	public static final DataComponentType<ItemContainerContents> LOADOUT = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE, id("loadout"),
 			DataComponentType.<ItemContainerContents>builder()
 					.persistent(ItemContainerContents.CODEC)
 					.networkSynchronized(ItemContainerContents.STREAM_CODEC)
+					.build());
+
+	/** On a memory card: the file names of its photos, oldest first. */
+	public static final DataComponentType<java.util.List<String>> CARD_PHOTOS = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE, id("card_photos"),
+			DataComponentType.<java.util.List<String>>builder()
+					.persistent(com.mojang.serialization.Codec.STRING.listOf())
+					.networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8
+							.<net.minecraft.network.RegistryFriendlyByteBuf>cast().apply(net.minecraft.network.codec.ByteBufCodecs.list()))
 					.build());
 
 	/** On a print: which photo, its shape and its size on the wall. */
@@ -97,6 +106,12 @@ public class PhotoMode implements ModInitializer {
 	/** Circular polarizer — deepens sky, cuts glare and reflections. */
 	public static final Item FILTER_POLARIZER = filter("filter_polarizer", new FilterSpec(0, 1, 0));
 	public static final Item FILTER_MIST = filter("filter_mist", new FilterSpec(0, 0, 0.6f));
+
+	// --- memory cards (each is made from the one before and keeps its photos) ---
+	public static final Item CARD_BASIC = card("memory_card_basic", 12);
+	public static final Item CARD_STANDARD = card("memory_card_standard", 36);
+	public static final Item CARD_LARGE = card("memory_card_large", 100);
+	public static final Item CARD_PRO = card("memory_card_pro", 250);
 
 	// --- camera workbench (5x5 crafting) ---
 	public static final Block CAMERA_WORKBENCH = registerBlock("camera_workbench",
@@ -192,11 +207,29 @@ public class PhotoMode implements ModInitializer {
 		return FILTER_SPECS.getOrDefault(item, FilterSpec.NONE);
 	}
 
-	/** Contents of a camera body's loadout as a fixed 2-slot list: [0] lens, [1] filter. */
+	public static final int SLOT_LENS = 0, SLOT_FILTER = 1, SLOT_CARD = 2, LOADOUT_SLOTS = 3;
+
+	/** Contents of a camera body's loadout as a fixed list: [0] lens, [1] filter, [2] memory card. */
 	public static NonNullList<ItemStack> loadoutContents(ItemStack cameraBody) {
-		NonNullList<ItemStack> gear = NonNullList.withSize(2, ItemStack.EMPTY);
+		NonNullList<ItemStack> gear = NonNullList.withSize(LOADOUT_SLOTS, ItemStack.EMPTY);
 		cameraBody.getOrDefault(LOADOUT, ItemContainerContents.EMPTY).copyInto(gear);
 		return gear;
+	}
+
+	/** Put a whole loadout (as from {@link #loadoutContents}) into a camera body, and show its lens on the model. */
+	public static void setLoadout(ItemStack cameraBody, java.util.List<ItemStack> gear) {
+		cameraBody.set(LOADOUT, ItemContainerContents.fromItems(gear));
+		setLensModel(cameraBody, gear.get(SLOT_LENS));
+	}
+
+	/** Which loadout slot an item goes in, or -1. */
+	public static int loadoutSlot(ItemStack stack) {
+		return isLens(stack) ? SLOT_LENS : isFilter(stack) ? SLOT_FILTER
+				: com.itsthejimjam.realcamera.card.MemoryCard.is(stack) ? SLOT_CARD : -1;
+	}
+
+	public static ItemStack loadoutCard(ItemStack cameraBody) {
+		return loadoutContents(cameraBody).get(SLOT_CARD);
 	}
 
 	public static ItemStack loadoutLens(ItemStack cameraBody) {
@@ -222,6 +255,9 @@ public class PhotoMode implements ModInitializer {
 					output.accept(CAMERA_WORKBENCH.asItem());
 					output.accept(EDITING_STATION.asItem());
 					output.accept(TRIPOD.asItem());
+					for (Item c : new Item[] {CARD_BASIC, CARD_STANDARD, CARD_LARGE, CARD_PRO}) {
+						output.accept(c);
+					}
 					for (Item lens : LENS_SPECS.keySet()) {
 						output.accept(lens);
 					}
@@ -262,6 +298,7 @@ public class PhotoMode implements ModInitializer {
 		});
 
 		com.itsthejimjam.realcamera.print.PrintPayloads.register();
+		com.itsthejimjam.realcamera.card.CardPayloads.register();
 
 		LOGGER.info("[Photo Mode] registered {} lenses, {} filters, cameras + drone",
 				LENS_SPECS.size(), FILTER_SPECS.size());
@@ -292,6 +329,11 @@ public class PhotoMode implements ModInitializer {
 		Item item = register(path, new Item.Properties().stacksTo(1));
 		LENS_SPECS.put(item, new LensSpec(min, max, aperture));
 		return item;
+	}
+
+	private static Item card(String path, int capacity) {
+		return register(path, new Item.Properties().stacksTo(1),
+				p -> new com.itsthejimjam.realcamera.card.MemoryCard(p, capacity));
 	}
 
 	private static Item filter(String path, FilterSpec spec) {

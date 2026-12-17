@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.itsthejimjam.realcamera.PhotoMode;
+import com.itsthejimjam.realcamera.card.MemoryCard;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -178,7 +179,16 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 
 	@Override
 	public ItemStack assemble(CraftingInput input) {
-		return new ItemStack(resultItem, resultCount);
+		ItemStack out = new ItemStack(resultItem, resultCount);
+		if (MemoryCard.is(out)) {   // a bigger card keeps what was on the smaller one
+			for (ItemStack in : input.items()) {
+				if (MemoryCard.is(in)) {
+					out.copyFrom(PhotoMode.CARD_PHOTOS, in);
+					out.copyFrom(net.minecraft.core.component.DataComponents.CUSTOM_NAME, in);
+				}
+			}
+		}
+		return out;
 	}
 
 	@Override

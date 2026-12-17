@@ -257,6 +257,9 @@ public final class SideWindow {
 		return new float[] {plusX0, y0 + 20.0f};
 	}
 
+	/** The link at the right of the title; a click on it returns 2. */
+	public String backText = "< CAMERA";
+
 	private final List<Row> rows = new ArrayList<>();
 	private final List<float[]> rowY = new ArrayList<>();
 	private float[] drop;          // x0, y0, x1, y1 of the open list
@@ -430,7 +433,7 @@ public final class SideWindow {
 			Ui.fill(gr, plusX0 + 3.5f, y0 + 11.4f, plusX1 - 3.5f, y0 + 12.6f, pc);
 			Ui.fill(gr, plusX0 + 6.4f, y0 + 8.5f, plusX0 + 7.6f, y0 + 15.5f, pc);
 		}
-		String back = "< CAMERA";
+		String back = backText;
 		float bw = Ui.textW(back, fs * 0.92f);
 		backX1 = x1 - 18.0f;
 		backX0 = backX1 - bw;

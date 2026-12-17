@@ -117,6 +117,12 @@ public final class PhotoCapture {
 			Toast.error("Attach a lens to shoot");   // no glass on the mount: the shutter is dead, as on a real body
 			return;
 		}
+		String noRoom = PhotoModeSession.cardProblem(filesPerShot());
+		if (noRoom != null) {
+			Toast.error(noRoom);
+			return;
+		}
+		cardWriter = PhotoModeSession.cardWriter();
 		CameraSounds.shutter(PhotoModeSession.deviceItem());
 		// The world stands still from the press until the photo is done: the resize, the settling and every frame of a
 		// bracket take real time, and the sun, the clouds and the mobs must not move on from the moment that was
@@ -162,6 +168,14 @@ public final class PhotoCapture {
 		if (bracketEvs != null && JbsConfig.get().autoMergeHdr && !wantsHdrMerge()) {
 			Toast.show(rawRefusal("HDR merge") + ": saving each frame");
 		}
+	}
+
+	/** Where this shot's files are noted down (see {@link PhotoModeSession#cardWriter}); null = no card. */
+	private static volatile java.util.function.Function<String, com.itsthejimjam.realcamera.card.CardPayloads.Taken> cardWriter;
+
+	/** Photos the next press writes (the RAW file beside a photo is part of it). */
+	private static int filesPerShot() {
+		return !bracketing() || JbsConfig.get().autoMergeHdr && ShaderPackCompat.shaderPackActive() ? 1 : Bracket.offsets().length;
 	}
 
 	private static String rawRefusal(String what) {
@@ -950,6 +964,14 @@ public final class PhotoCapture {
 	}
 
 	private static void saved(File file) {
+		var writer = cardWriter;
+		if (writer != null) {
+			Minecraft.getInstance().execute(() -> {
+				if (Minecraft.getInstance().getConnection() != null) {
+					net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(writer.apply(file.getName()));
+				}
+			});
+		}
 		lastSaved = file;
 		savedCount++;
 	}

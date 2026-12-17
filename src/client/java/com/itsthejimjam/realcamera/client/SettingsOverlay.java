@@ -202,6 +202,9 @@ public final class SettingsOverlay {
 		if (!PhotoModeSession.shakeState().isEmpty()) {
 			s.append(sep).append(PhotoModeSession.shakeState());   // TRIPOD / BRACED / HANDHELD
 		}
+		if (!PhotoModeSession.cardLabel().isEmpty()) {
+			s.append(sep).append(PhotoModeSession.cardLabel());
+		}
 		s.append(sep).append('~').append(FilterSession.focalLengthMm()).append("mm");
 		return s.toString();
 	}

@@ -1,0 +1,13 @@
+{
+  "type": "realcamera:camera_workbench",
+  "pattern": [
+    "CRC",
+    " K "
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "R": "minecraft:redstone",
+    "K": "realcamera:memory_card_basic"
+  },
+  "result": "realcamera:memory_card_standard"
+}

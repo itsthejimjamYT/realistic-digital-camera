@@ -167,18 +167,16 @@ public class TripodBlock extends BaseEntityBlock {
 		BlockPos bp = basePos(state, pos);
 		BlockState bs = level.getBlockState(bp);
 
-		// Mounted stand + a lens/filter in hand: slot it straight into the camera.
-		if (bs.getValue(MOUNTED) && (PhotoMode.isLens(stack) || PhotoMode.isFilter(stack))) {
+		// Mounted stand + a lens, filter or memory card in hand: slot it straight into the camera.
+		if (bs.getValue(MOUNTED) && PhotoMode.loadoutSlot(stack) >= 0) {
 			if (!level.isClientSide() && level.getBlockEntity(bp) instanceof TripodBlockEntity be
 					&& PhotoMode.isCameraBody(be.getCamera())) {
 				ItemStack cam = be.getCamera().copy();
-				var gear = PhotoMode.loadoutContents(cam);          // [lens, filter]
-				int slot = PhotoMode.isLens(stack) ? 0 : 1;
+				var gear = PhotoMode.loadoutContents(cam);
+				int slot = PhotoMode.loadoutSlot(stack);
 				ItemStack removed = gear.get(slot);
 				gear.set(slot, stack.copyWithCount(1));
-				cam.set(PhotoMode.LOADOUT, net.minecraft.world.item.component.ItemContainerContents
-						.fromItems(java.util.List.of(gear.get(0), gear.get(1))));
-				PhotoMode.setLensModel(cam, gear.get(0));
+				PhotoMode.setLoadout(cam, gear);
 				be.setCamera(cam);
 				level.setBlock(bp, bs.setValue(BARREL, barrelFor(cam)), 3);
 				stack.shrink(1);

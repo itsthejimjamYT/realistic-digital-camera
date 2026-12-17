@@ -14,23 +14,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The camera-body loadout: a lens slot and a filter slot, backed by the held body's
+ * The camera-body loadout: a lens, a filter and a memory card slot, backed by the held body's
  * {@link PhotoMode#LOADOUT} component. Contents write straight back to the item whenever
  * a slot changes and again when the screen closes, so the loadout survives a crash. The
  * tripod is a placeable block, not a loadout item.
  */
 public class CameraBodyMenu extends AbstractContainerMenu {
 
-	private static final int LENS_SLOT = 0;
-	private static final int FILTER_SLOT = 1;
-	private static final int GEAR_SLOTS = 2;
+	private static final int GEAR_SLOTS = PhotoMode.LOADOUT_SLOTS;
 
 	/** Slot x positions, shared with {@code CameraBodyScreen}. */
-	public static final int[] SLOT_X = {44, 116};
+	public static final int[] SLOT_X = {35, 80, 125};
 	public static final int SLOT_Y = 35;
 
 	private final SimpleContainer gear = new SimpleContainer(GEAR_SLOTS);
@@ -59,12 +56,14 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		this.tripodPos = tripodPos;
 		if (!cameraBody.isEmpty()) {
 			var contents = PhotoMode.loadoutContents(cameraBody);
-			gear.setItem(LENS_SLOT, contents.get(0));
-			gear.setItem(FILTER_SLOT, contents.get(1));
+			for (int i = 0; i < GEAR_SLOTS; i++) {
+				gear.setItem(i, contents.get(i));
+			}
 		}
 
-		addSlot(gearSlot(LENS_SLOT, PhotoMode::isLens));
-		addSlot(gearSlot(FILTER_SLOT, PhotoMode::isFilter));
+		for (int i = 0; i < GEAR_SLOTS; i++) {
+			addSlot(gearSlot(i));
+		}
 
 		addStandardInventorySlots(playerInv, 8, 84);
 	}
@@ -73,11 +72,11 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		return p.level().getBlockEntity(pos) instanceof TripodBlockEntity be ? be.getCamera() : ItemStack.EMPTY;
 	}
 
-	private Slot gearSlot(int idx, java.util.function.Predicate<ItemStack> accepts) {
+	private Slot gearSlot(int idx) {
 		return new Slot(gear, idx, SLOT_X[idx], SLOT_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return accepts.test(stack);
+				return PhotoMode.loadoutSlot(stack) == idx;
 			}
 
 			@Override
@@ -103,15 +102,13 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		if (player == null || player.level().isClientSide()) {
 			return;
 		}
-		ItemStack lens = gear.getItem(LENS_SLOT);
-		ItemContainerContents load = ItemContainerContents.fromItems(List.of(lens, gear.getItem(FILTER_SLOT)));
+		List<ItemStack> load = List.of(gear.getItem(0), gear.getItem(1), gear.getItem(2));
 
 		if (tripodPos != null) {
 			if (player.level().getBlockEntity(tripodPos) instanceof TripodBlockEntity be
 					&& PhotoMode.isCameraBody(be.getCamera())) {
 				ItemStack cam = be.getCamera().copy();
-				cam.set(PhotoMode.LOADOUT, load);
-				PhotoMode.setLensModel(cam, lens);
+				PhotoMode.setLoadout(cam, load);
 				be.setCamera(cam);
 				BlockState st = player.level().getBlockState(tripodPos);
 				if (st.is(PhotoMode.TRIPOD)) {
@@ -123,8 +120,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 
 		ItemStack body = player.getMainHandItem();
 		if (PhotoMode.isCameraBody(body)) {
-			body.set(PhotoMode.LOADOUT, load);
-			PhotoMode.setLensModel(body, lens);
+			PhotoMode.setLoadout(body, load);
 		}
 	}
 
@@ -155,8 +151,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 				return ItemStack.EMPTY;
 			}
 		} else {
-			int dest = PhotoMode.isLens(inSlot) ? LENS_SLOT
-					: PhotoMode.isFilter(inSlot) ? FILTER_SLOT : -1;
+			int dest = PhotoMode.loadoutSlot(inSlot);
 			if (dest < 0 || !moveItemStackTo(inSlot, dest, dest + 1, false)) {
 				return ItemStack.EMPTY;
 			}

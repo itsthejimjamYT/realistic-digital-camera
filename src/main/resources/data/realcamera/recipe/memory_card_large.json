@@ -1,0 +1,14 @@
+{
+  "type": "realcamera:camera_workbench",
+  "pattern": [
+    "GLG",
+    "RKR"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "L": "minecraft:lapis_lazuli",
+    "R": "minecraft:redstone",
+    "K": "realcamera:memory_card_standard"
+  },
+  "result": "realcamera:memory_card_large"
+}

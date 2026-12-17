@@ -101,6 +101,66 @@ public final class Editor {
 	private static final boolean[] DIRTY = {true, true, true, true, true};
 	private static boolean changed;            // something to save
 
+	// ------------------------------------------------------------------ a saved photo (the editing station)
+
+	/** The photo's place on the screen in menu units {x, y, w, h} while a saved photo is edited; null = the live picture. */
+	private static float[] saved;
+	/** The live picture's own settings, kept aside meanwhile. */
+	private static String liveSettings;
+	private static boolean liveChanged;
+
+	/** Start editing a saved photo with these settings (null = none yet). The creative camera's own are put aside. */
+	public static void beginPhoto(String settings) {
+		if (saved == null) {
+			liveSettings = write(true);
+			liveChanged = changed;
+		}
+		Map<String, Boolean> folds = new HashMap<>(FOLDED);
+		saved = new float[] {0, 0, 1, 1};
+		resetAll();
+		String err = settings == null ? null : read(settings, false);
+		if (err != null) {
+			resetAll();
+			PhotoControls.LOGGER.warn("[Photo Mode] earlier edit not read: {}", err);
+		}
+		showEdit = true;
+		FOLDED.clear();
+		FOLDED.putAll(folds);
+		release();
+		menuOpen = false;
+	}
+
+	public static void endPhoto() {
+		if (saved == null) {
+			return;
+		}
+		saved = null;
+		read(liveSettings, false);
+		picked = 0;
+		release();
+		menuOpen = false;
+		changed = liveChanged;
+	}
+
+	public static boolean editingPhoto() {
+		return saved != null;
+	}
+
+	public static void photoAt(float x, float y, float w, float h) {
+		if (saved != null) {
+			saved = new float[] {x, y, w, h};
+		}
+	}
+
+	/** The settings to keep with an edited photo; null when nothing is changed (then the photo is the original). */
+	public static String photoSettings() {
+		showEdit = true;
+		Layer none = new Layer(false);
+		boolean plain = MASKS.isEmpty() && vignette == 0 && !bloom && !ca && cube == null && FULL.curve.isEmpty()
+				&& java.util.Arrays.equals(FULL.v, none.v);
+		return plain ? null : write(false);
+	}
+
 	private Editor() {
 	}
 
@@ -541,15 +601,15 @@ public final class Editor {
 		uploadedTo = gpu;
 	}
 
+	/** For the pass over a saved photo: the whole of it is the picture, and it already has the camera's look. */
+	public static void applyToPhoto(PostChain chain) {
+		push(chain, 0, 0, 1, 1, true, true);
+	}
+
 	/** Each frame, with the other shader settings. */
 	public static void apply(PostChain chain) {
-		if (!ensureBuffer(chain)) {
+		if (saved != null) {
 			return;
-		}
-		try {
-			bake();
-		} catch (Throwable t) {
-			PhotoControls.LOGGER.warn("[Photo Mode] Editor colour table failed: {}", t.toString());
 		}
 		// the photo inside the picture being drawn: all of it in a capture, the framed part in the live view
 		float px = 0, py = 0, pw = 1, ph = 1;
@@ -562,9 +622,20 @@ public final class Editor {
 			pw = crop[2] / (float) sw;
 			ph = crop[3] / (float) sh;
 		}
+		push(chain, px, py, pw, ph, PhotoModeSession.studioTools(), false);   // not studio: only the Recipes tab's effects and grain
+	}
+
+	private static void push(PostChain chain, float px, float py, float pw, float ph, boolean studio, boolean finished) {
+		if (!ensureBuffer(chain)) {
+			return;
+		}
+		try {
+			bake();
+		} catch (Throwable t) {
+			PhotoControls.LOGGER.warn("[Photo Mode] Editor colour table failed: {}", t.toString());
+		}
 		float[] mc = new float[4], mg = new float[4], ms = {1, 1, 1, 1}, mr = {0.5f, 0.5f, 0.5f, 0.5f};
 		float[][] m = new float[8][4];
-		boolean studio = PhotoModeSession.studioTools();   // else only the Recipes tab's effects and grain
 		for (int i = 0; studio && i < MASKS.size() && i < 4; i++) {
 			Layer k = MASKS.get(i);
 			mc[i] = k.v[CLARITY] / 100.0f;
@@ -581,7 +652,7 @@ public final class Editor {
 						bloom ? bloomStrength / 100.0f : 0.0f, bloomSize / 100.0f)
 				.putVec4(bloomThreshold / 100.0f, ca ? caStrength / 100.0f : 0.0f, FULL.v[GRAIN] / 100.0f,
 						GRAIN_SIZE_VALUES[Mc.clamp(Math.round(FULL.v[GRAIN_SIZE]), 0, 8)])
-				.putVec4(FULL.v[GRAIN_ROUGH] / 100.0f, studio ? FULL.v[CLARITY] / 100.0f : 0.0f, fullPlain || !studio ? 0.0f : 1.0f, 0.0f)
+				.putVec4(FULL.v[GRAIN_ROUGH] / 100.0f, studio ? FULL.v[CLARITY] / 100.0f : 0.0f, fullPlain || !studio ? 0.0f : 1.0f, finished ? 1.0f : 0.0f)
 				.putVec4(px, py, pw, ph)
 				.putVec4(mc[0], mc[1], mc[2], mc[3])
 				.putVec4(mg[0], mg[1], mg[2], mg[3])
@@ -682,8 +753,8 @@ public final class Editor {
 		if (mask) {
 			String sec = "Mask " + picked + ": " + MASK_TYPES[L.type - 1] + (L.invert ? ", inverted" : "");
 			r.add(SideWindow.heading(sec));
-			r.add(SideWindow.choice("MASK TYPE", MASK_TYPES[L.type - 1], d -> setType(L, Math.floorMod(L.type - 1 + d, 3) + 1))
-					.options(MASK_TYPES, L.type - 1, i -> setType(L, i + 1)));
+			r.add(SideWindow.choice("MASK TYPE", MASK_TYPES[L.type - 1], d -> setType(L, Math.floorMod(L.type - 1 + d, maskTypes().length) + 1))
+					.options(maskTypes(), L.type - 1, i -> setType(L, i + 1)));
 			r.add(onOff("MASK", L.on, () -> L.on = !L.on));
 			r.add(onOff("INVERT", L.invert, () -> L.invert = !L.invert));
 			r.add(SideWindow.slider(SideWindow.SLIDER, "FEATHER", Math.round(L.feather) + "%", L.feather / 100.0f, 0.5f,
@@ -876,6 +947,15 @@ public final class Editor {
 
 	private static final String[] ADD = {"+ Radial", "+ Linear Gradient", "+ Subject (Depth)", "+ Vignette"};
 	private static boolean menuOpen;
+
+	/** A saved photo has no depth, so no Subject mask. */
+	private static int[] adds() {
+		return saved != null ? new int[] {0, 1, 3} : new int[] {0, 1, 2, 3};
+	}
+
+	private static String[] maskTypes() {
+		return saved != null ? java.util.Arrays.copyOf(MASK_TYPES, 2) : MASK_TYPES;
+	}
 	private static float menuX, menuY;
 
 	public static void openMenu(float x, float y) {
@@ -893,21 +973,22 @@ public final class Editor {
 			return;
 		}
 		boolean fullUp = MASKS.size() >= MAX_MASKS;
-		float h = 19.0f * 4 + (fullUp ? 16.0f : 0.0f);
+		int[] adds = adds();
+		float h = 19.0f * adds.length + (fullUp ? 16.0f : 0.0f);
 		float x = Math.min(menuX, Ui.w() - 154.0f);
 		Ui.fill(gr, x, menuY, x + 150.0f, menuY + h, 0xF20C0C10);
 		Ui.frame(gr, x, menuY, x + 150.0f, menuY + h, 1.0f, 0x78FFE24D);
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < adds.length; i++) {
 			float y = menuY + i * 19.0f;
 			boolean hot = !fullUp && mx >= x && mx < x + 150.0f && my >= y && my < y + 19.0f;
 			if (hot) {
 				Ui.fill(gr, x + 1.0f, y, x + 149.0f, y + 19.0f, 0x22FFE24D);
 			}
-			Ui.text(gr, ADD[i], x + 8.0f, y + 4.0f, Ui.TEXT, fullUp ? SideWindow.DIM : hot ? SideWindow.ACCENT : SideWindow.LABEL,
+			Ui.text(gr, ADD[adds[i]], x + 8.0f, y + 4.0f, Ui.TEXT, fullUp ? SideWindow.DIM : hot ? SideWindow.ACCENT : SideWindow.LABEL,
 					false);
 		}
 		if (fullUp) {
-			Ui.text(gr, "Up to 4 masks", x + 8.0f, menuY + 78.0f, Ui.TEXT * 0.92f, 0xFFF25C5C, false);
+			Ui.text(gr, "Up to 4 masks", x + 8.0f, menuY + 19.0f * adds.length + 2.0f, Ui.TEXT * 0.92f, 0xFFF25C5C, false);
 		}
 	}
 
@@ -918,8 +999,8 @@ public final class Editor {
 		}
 		menuOpen = false;
 		float x = Math.min(menuX, Ui.w() - 154.0f);
-		if (mx >= x && mx < x + 150.0f && my >= menuY && my < menuY + 76.0f) {
-			addMask((int) ((my - menuY) / 19.0f));
+		if (mx >= x && mx < x + 150.0f && my >= menuY && my < menuY + 19.0f * adds().length) {
+			addMask(adds()[(int) ((my - menuY) / 19.0f)]);
 			return true;
 		}
 		return false;
@@ -1069,6 +1150,9 @@ public final class Editor {
 
 	/** The photo in menu units: x, y, w, h. */
 	private static float[] photo() {
+		if (saved != null) {
+			return saved;
+		}
 		int[] box = Framing.cropRect(Math.round(Ui.w() * 16.0f), Math.round(Ui.h() * 16.0f));
 		return new float[] {box[0] / 16.0f, box[1] / 16.0f, box[2] / 16.0f, box[3] / 16.0f};
 	}
@@ -1486,7 +1570,7 @@ public final class Editor {
 			return err == null ? "Loaded LUT " + f.getName() : err;
 		}
 		try {
-			String err = read(Files.readString(f.toPath(), StandardCharsets.UTF_8), true);
+			String err = read(Files.readString(f.toPath(), StandardCharsets.UTF_8), saved == null);
 			return err == null ? "Loaded recipe " + f.getName() : err;
 		} catch (Exception e) {
 			return "Could not read the recipe file";
@@ -1535,7 +1619,7 @@ public final class Editor {
 	}
 
 	public static void saveIfChanged() {
-		if (!changed) {
+		if (!changed || saved != null) {
 			return;
 		}
 		changed = false;

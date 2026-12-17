@@ -1,0 +1,14 @@
+{
+  "type": "realcamera:camera_workbench",
+  "pattern": [
+    "III",
+    "IRI",
+    "PPP"
+  ],
+  "key": {
+    "I": "minecraft:iron_nugget",
+    "R": "minecraft:redstone",
+    "P": "minecraft:paper"
+  },
+  "result": "realcamera:memory_card_basic"
+}

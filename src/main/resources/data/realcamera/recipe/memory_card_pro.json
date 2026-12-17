@@ -1,0 +1,14 @@
+{
+  "type": "realcamera:camera_workbench",
+  "pattern": [
+    "LDL",
+    "RKR"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "L": "minecraft:lapis_lazuli",
+    "R": "minecraft:redstone",
+    "K": "realcamera:memory_card_large"
+  },
+  "result": "realcamera:memory_card_pro"
+}

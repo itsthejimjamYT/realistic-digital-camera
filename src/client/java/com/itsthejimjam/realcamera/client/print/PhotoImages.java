@@ -128,15 +128,23 @@ public final class PhotoImages {
 				g.dispose();
 				now = half;
 			}
-			NativeImage level = new NativeImage(w, h, false);
-			int[] row = new int[w];
-			for (int y = 0; y < h; y++) {
-				now.getRGB(0, y, w, 1, row, 0, w);
-				for (int x = 0; x < w; x++) {
-					level.setPixel(x, y, 0xFF000000 | row[x]);
-				}
+			out[i] = pixels(now, false);
+		}
+		return out;
+	}
+
+	/** The picture for the graphics card; upside down when it is to be worked on there (its pictures start at the bottom). */
+	public static NativeImage pixels(BufferedImage image, boolean upsideDown) {
+		int w = image.getWidth();
+		int h = image.getHeight();
+		NativeImage out = new NativeImage(w, h, false);
+		int[] row = new int[w];
+		for (int y = 0; y < h; y++) {
+			image.getRGB(0, y, w, 1, row, 0, w);
+			int to = upsideDown ? h - 1 - y : y;
+			for (int x = 0; x < w; x++) {
+				out.setPixel(x, to, 0xFF000000 | row[x]);
 			}
-			out[i] = level;
 		}
 		return out;
 	}

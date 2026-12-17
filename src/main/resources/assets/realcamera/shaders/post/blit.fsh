@@ -34,7 +34,7 @@ uniform sampler2D EditLutSampler;
 layout(std140) uniform EditConfig {
     vec4 E0;    // x edit mix (0 = "before")  y vignette -1..1  z bloom strength (0 = off)  w bloom size
     vec4 E1;    // x bloom threshold  y chromatic aberration (0 = off)  z grain 0..1  w grain size
-    vec4 E2;    // x grain roughness  y clarity -1..1  z 1 = the full-frame colour table is in use  w unused
+    vec4 E2;    // x grain roughness  y clarity -1..1  z 1 = the full-frame colour table is in use  w 1 = a saved photo (editing station): no camera response, no blur clean-up
     vec4 E3;    // the photo inside this picture: x0, y0 (from the top), width, height (0..1)
     vec4 EC;    // clarity of masks 1..4
     vec4 EG;    // grain of masks 1..4
@@ -224,7 +224,8 @@ void main() {
     } else {
         c = texture(InSampler, texCoord);
     }
-    float amt = c.a;   // circle of confusion (0 = in focus)
+    bool finished = E2.w > 0.5;
+    float amt = finished ? 0.0 : c.a;   // circle of confusion (0 = in focus)
     vec3 rgb = c.rgb;
 
     if (amt >= 0.03) {
@@ -261,7 +262,7 @@ void main() {
     // the eye: deep shadows crush toward black, midtone contrast is punchy, highlights
     // sit high. The shader renders the scene lifted and flat so a player can see; this
     // puts the camera back. (The highlight shoulder below finishes the top end.)
-    {
+    if (!finished) {
         const float pivot = 0.42;     // tonal centre the contrast pivots around
         const float contrast = 1.18;  // midtone S-curve strength (1.0 = none; was 1.36, read too punchy)
         const float toe = 0.03;       // extra crush right at the black point (was 0.055)
@@ -321,7 +322,7 @@ void main() {
 
     // Soft highlight shoulder: identity below the knee, asymptotes to white above,
     // so a pushed exposure or a bright horizon rolls off instead of flat-clipping.
-    {
+    if (!finished) {
         const float knee = 0.78;
         vec3 over = max(rgb - knee, 0.0);
         rgb = min(rgb, vec3(knee)) + over / (1.0 + over / (1.0 - knee));

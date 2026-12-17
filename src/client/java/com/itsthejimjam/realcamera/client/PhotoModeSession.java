@@ -354,6 +354,69 @@ public final class PhotoModeSession {
 
 	private static int reloadPending = 0;
 
+	/** The camera body in use: the one on the tripod, else the one in the hand. */
+	private static ItemStack bodyStack() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) {
+			return ItemStack.EMPTY;
+		}
+		if (tripodPos != null) {
+			return mc.level.getBlockEntity(tripodPos) instanceof com.itsthejimjam.realcamera.block.TripodBlockEntity be
+					? be.getCamera() : ItemStack.EMPTY;
+		}
+		return mc.player.getMainHandItem();
+	}
+
+	// --- memory card (the crafted cameras; the creative camera has none) ---
+
+	/** The card photos go on now: in the camera body, or for the drone the first one with room in the pockets. */
+	public static ItemStack card() {
+		Minecraft mc = Minecraft.getInstance();
+		if (!active || studioTools() || mc.player == null) {
+			return ItemStack.EMPTY;
+		}
+		return deviceItem == PhotoMode.DRONE
+				? com.itsthejimjam.realcamera.card.CardPayloads.looseCard(mc.player.getInventory())
+				: PhotoMode.loadoutCard(bodyStack());
+	}
+
+	/** Why {@code frames} more photos cannot be taken (a short line for the player), or null. In creative mode a card is not needed. */
+	public static String cardProblem(int frames) {
+		if (!active || studioTools()) {
+			return null;
+		}
+		ItemStack card = card();
+		if (card.isEmpty()) {
+			var player = Minecraft.getInstance().player;
+			return player != null && player.hasInfiniteMaterials() ? null : deviceItem == PhotoMode.DRONE
+					? "No memory card: the drone needs one in your inventory" : "No memory card in the camera";
+		}
+		int room = com.itsthejimjam.realcamera.card.MemoryCard.room(card);
+		return room >= frames ? null : room == 0 ? "Memory card full"
+				: "Memory card has room for " + room + " more, this takes " + frames;
+	}
+
+	/** For the viewfinder: "CARD 5/12", "NO CARD", or "" with the creative camera. */
+	public static String cardLabel() {
+		if (!active || studioTools()) {
+			return "";
+		}
+		ItemStack card = card();
+		return card.isEmpty() ? cardProblem(1) == null ? "" : "NO CARD" : "CARD "
+				+ com.itsthejimjam.realcamera.card.MemoryCard.photos(card).size() + "/"
+				+ com.itsthejimjam.realcamera.card.MemoryCard.capacity(card);
+	}
+
+	/** The message that puts photo {@code name} on the card of the camera in use; null when it has no card to go on. */
+	public static java.util.function.Function<String, com.itsthejimjam.realcamera.card.CardPayloads.Taken> cardWriter() {
+		if (card().isEmpty()) {
+			return null;
+		}
+		var stand = java.util.Optional.ofNullable(tripodPos);
+		boolean drone = deviceItem == PhotoMode.DRONE;
+		return name -> new com.itsthejimjam.realcamera.card.CardPayloads.Taken(stand, drone, name);
+	}
+
 	private static void reloadLoadout() {
 		if (!active || deviceItem != PhotoMode.CAMERA_BODY) {
 			return;
@@ -362,13 +425,7 @@ public final class PhotoModeSession {
 		if (mc.player == null || mc.level == null) {
 			return;
 		}
-		ItemStack body;
-		if (tripodPos != null) {
-			body = mc.level.getBlockEntity(tripodPos) instanceof com.itsthejimjam.realcamera.block.TripodBlockEntity be
-					? be.getCamera() : ItemStack.EMPTY;
-		} else {
-			body = mc.player.getMainHandItem();
-		}
+		ItemStack body = bodyStack();
 		if (!PhotoMode.isCameraBody(body)) {
 			return;
 		}

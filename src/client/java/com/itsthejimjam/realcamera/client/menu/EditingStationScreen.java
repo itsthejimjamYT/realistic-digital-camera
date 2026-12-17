@@ -12,7 +12,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import com.itsthejimjam.realcamera.PhotoMode;
+import com.itsthejimjam.realcamera.card.CardPayloads;
+import com.itsthejimjam.realcamera.card.MemoryCard;
 import com.itsthejimjam.realcamera.client.PhotoCapture;
+import com.itsthejimjam.realcamera.client.print.PhotoEdit;
 import com.itsthejimjam.realcamera.client.print.PhotoImages;
 import com.itsthejimjam.realcamera.menu.EditingStationMenu;
 import com.itsthejimjam.realcamera.print.Print;
@@ -26,8 +29,10 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
-/** The editing station: the player's photos on the left; the picked one, its print size and what that costs on the right. */
+/** The editing station: the photos of the memory card in it on the left; the picked one, its print size and what that costs on the right.
+ *  In creative mode without a card it shows every photo in the player's folder. */
 public class EditingStationScreen extends AbstractContainerScreen<EditingStationMenu> {
 
 	private static final int BORDER = 0xFF000000, PANEL = 0xF01C1C1C, SLOT_EDGE = 0xFF555555, SLOT_BG = 0xFF2A2A2A;
@@ -38,14 +43,15 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private static final int SIDE = EditingStationMenu.SIDE_X, SIDE_W = 106;
 	private static final int PREVIEW_H = 68;
 	private static final int SIZES_Y = 90, SIZE_W = 25, BUTTON_H = 14;
-	private static final int PRINT_Y = 131;
+	private static final int ACTION_Y = 131, ACTION_W = 52, PRINT_X = SIDE + SIDE_W - ACTION_W;
+	private static final int CARD_X = SIDE + 4, CARD_Y = EditingStationMenu.INV_Y + 36, REMOVE_Y = CARD_Y + 22;
 	private static final String[] SIZE_NAMES = {"S", "M", "L", "XL"};
 	/** Long edge in pixels of a print, for every block it is long. */
 	private static final int PIXELS_PER_BLOCK = 384;
 	private static final int THUMB_EDGE = 320, THUMBS_KEPT = 64;
 
 	/** One at a time and off the game's threads: reading a large photo takes a moment. */
-	private static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
+	static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "RDC photo reader");
 		t.setDaemon(true);
 		t.setPriority(Thread.MIN_PRIORITY);
@@ -59,6 +65,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	}
 
 	private final List<File> photos = new ArrayList<>();
+	/** Per photo what to show of it: its edited picture when it has one. */
+	private final Map<File, File> shown = new java.util.HashMap<>();
 	private final Map<File, Thumb> thumbs = new LinkedHashMap<>(32, 0.75f, true);
 	private static int nextThumb;
 	private File picked;
@@ -66,13 +74,64 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private int size = 2;
 	private boolean busy;
 	private boolean closed;
+	/** What the list was made from: the card's photo names, or null for the folder; {@code NOTHING} = no card to read. */
+	private List<String> listed = NOTHING;
+	private static final List<String> NOTHING = new ArrayList<>();
+	private boolean sureToRemove;
 
 	public EditingStationScreen(EditingStationMenu menu, Inventory inv, Component title) {
 		super(menu, inv, title, EditingStationMenu.W, EditingStationMenu.H);
 		this.inventoryLabelY = EditingStationMenu.INV_Y - 11;
+	}
+
+	@Override
+	protected void init() {
+		super.init();
+		refresh();
+	}
+
+	@Override
+	public void added() {
+		super.added();
+		closed = false;        // back from the edit screen
+		shown.clear();
+	}
+
+	@Override
+	protected void containerTick() {
+		super.containerTick();
+		refresh();
+	}
+
+	/** List the photos again when the card in the station is another one or has other photos on it. */
+	private void refresh() {
+		ItemStack card = menu.card();
+		List<String> now = MemoryCard.is(card) ? MemoryCard.photos(card) : free() ? null : NOTHING;
+		if (now == listed || now != null && now != NOTHING && listed != null && listed != NOTHING && now.equals(listed)) {
+			return;
+		}
+		listed = now;
+		photos.clear();
+		sureToRemove = false;
+		if (now == null) {
+			listFolder();
+		} else {
+			for (String name : now.reversed()) {
+				File file = new File(PhotoCapture.saveDir(), name);
+				File usual = new File(PhotoCapture.defaultDir(), name);
+				photos.add(!file.isFile() && usual.isFile() ? usual : file);   // taken before the folder was changed
+			}
+		}
+		if (picked == null || !photos.contains(picked)) {
+			picked = photos.isEmpty() ? null : photos.getFirst();
+		}
+		topRow = Math.clamp(topRow, 0, Math.max(0, rows() - ROWS));
+	}
+
+	private void listFolder() {
 		File[] files = PhotoCapture.saveDir().listFiles((dir, name) -> {
 			String n = name.toLowerCase(Locale.ROOT);
-			return (n.endsWith(".png") || n.endsWith(".jpg")) && !n.endsWith("_raw.png");
+			return (n.endsWith(".png") || n.endsWith(".jpg")) && !n.endsWith("_raw.png") && !PhotoEdit.isEdit(n);
 		});
 		if (files != null) {
 			Map<File, Long> times = new java.util.HashMap<>();
@@ -82,7 +141,28 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			photos.addAll(List.of(files));
 			photos.sort(Comparator.comparing((File f) -> times.get(f)).reversed());
 		}
-		picked = photos.isEmpty() ? null : photos.getFirst();
+	}
+
+	private boolean onCard() {
+		return listed != null && listed != NOTHING;
+	}
+
+	private void edit() {
+		Thumb t = picked == null ? null : thumb(picked);
+		if (t != null && t.w > 0 && !busy && picked.isFile()) {
+			this.minecraft.gui.setScreen(new PhotoEditScreen(this, picked));
+		}
+	}
+
+	/** Take the picked photo off the card, at the second press. Its file stays. */
+	private void remove() {
+		if (!onCard() || picked == null) {
+			return;
+		}
+		if (sureToRemove) {
+			ClientPlayNetworking.send(new CardPayloads.Remove(menu.containerId, picked.getName()));
+		}
+		sureToRemove = !sureToRemove;
 	}
 
 	@Override
@@ -101,7 +181,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	}
 
 	/** The small picture of a photo; asked for the first time it is drawn. */
-	private Thumb thumb(File file) {
+	private Thumb thumb(File photo) {
+		File file = shown.computeIfAbsent(photo, PhotoEdit::shown);
 		Thumb known = thumbs.get(file);
 		if (known != null) {
 			return known;
@@ -115,6 +196,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		}
 		READER.execute(() -> {
 			if (closed) {
+				return;
+			}
+			if (!file.isFile()) {   // on the card, but its file is gone or on another PC
+				this.minecraft.execute(() -> t.failed = true);
 				return;
 			}
 			try {
@@ -164,7 +249,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			return;
 		}
 		busy = true;
-		File file = picked;
+		File file = PhotoEdit.shown(picked);
 		int wanted = size;
 		READER.execute(() -> {
 			byte[] jpeg = null;
@@ -211,6 +296,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			int i = photoAt(event.x(), event.y());
 			if (i >= 0) {
 				picked = photos.get(i);
+				sureToRemove = false;
 				return true;
 			}
 			for (int s = 1; s <= Print.MAX_SIZE; s++) {
@@ -219,8 +305,16 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 					return true;
 				}
 			}
-			if (over(event.x(), event.y(), SIDE, PRINT_Y, SIDE_W, BUTTON_H)) {
+			if (over(event.x(), event.y(), PRINT_X, ACTION_Y, ACTION_W, BUTTON_H)) {
 				print();
+				return true;
+			}
+			if (over(event.x(), event.y(), SIDE, ACTION_Y, ACTION_W, BUTTON_H)) {
+				edit();
+				return true;
+			}
+			if (over(event.x(), event.y(), SIDE, REMOVE_Y, ACTION_W, BUTTON_H)) {
+				remove();
 				return true;
 			}
 		}
@@ -272,7 +366,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			picture(g, thumb(file), cx, cy, CELL_W, CELL_H);
 		}
 		if (photos.isEmpty()) {
-			g.textWithWordWrap(this.font, Component.translatable("gui.realcamera.no_photos"), x + GRID_X + 8, y + GRID_Y + 48, 150, TEXT);
+			g.textWithWordWrap(this.font, Component.translatable(listed == NOTHING ? "gui.realcamera.no_card"
+					: onCard() ? "gui.realcamera.card_empty" : "gui.realcamera.no_photos"), x + GRID_X + 8, y + GRID_Y + 48, 150, TEXT);
 		}
 
 		int sx = x + SIDE;
@@ -295,8 +390,20 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			g.text(this.font, Component.translatable("gui.realcamera.cost_dye", dye), sx + this.font.width(p) + 8, y + 119,
 					free() || menu.dye() >= dye ? LABEL : SHORT, false);
 		}
-		button(g, SIDE, PRINT_Y, SIDE_W, Component.translatable(busy ? "gui.realcamera.printing" : "gui.realcamera.print").getString(),
+		button(g, SIDE, ACTION_Y, ACTION_W, Component.translatable("gui.realcamera.edit").getString(), false, px != null && !busy, mx, my);
+		button(g, PRINT_X, ACTION_Y, ACTION_W, Component.translatable(busy ? "gui.realcamera.printing" : "gui.realcamera.print").getString(),
 				false, canPrint(), mx, my);
+		slotBox(g, x + CARD_X, y + CARD_Y);
+		ItemStack card = menu.card();
+		g.text(this.font, Component.translatable("gui.realcamera.slot_card"), x + CARD_X + 22, y + CARD_Y, LABEL, false);
+		if (MemoryCard.is(card)) {
+			g.text(this.font, Component.literal(MemoryCard.photos(card).size() + " / " + MemoryCard.capacity(card)), x + CARD_X + 22,
+					y + CARD_Y + 9, MemoryCard.room(card) == 0 ? SHORT : TEXT, false);
+			button(g, SIDE, REMOVE_Y, ACTION_W, Component.translatable(sureToRemove ? "gui.realcamera.remove_sure" : "gui.realcamera.remove")
+					.getString(), sureToRemove, picked != null, mx, my);
+		} else if (listed == null) {
+			g.text(this.font, Component.translatable("gui.realcamera.folder"), x + CARD_X + 22, y + CARD_Y + 9, TEXT, false);
+		}
 
 		String[] names = {"gui.realcamera.slot_paper", "gui.realcamera.slot_dye", "gui.realcamera.slot_print"};
 		for (int i = 0; i < names.length; i++) {
@@ -348,6 +455,16 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	/** Photos listed, or -1 while the picked one is still being read. */
 	public int testReady() {
 		return printPixels() == null ? -1 : photos.size();
+	}
+
+	public void testEdit() {
+		edit();
+	}
+
+	/** Press Remove twice. */
+	public void testRemove() {
+		remove();
+		remove();
 	}
 
 	/** Pick the newest photo with this in its name. */

@@ -70,7 +70,9 @@ public class RdcClientTest implements FabricClientGameTest {
 			creativeCamera();
 			cameraBody();
 			drone();
+			cards();
 			printing();
+			editing();
 		} catch (Throwable t) {
 			note("FAILED: " + t);
 			writeReport();
@@ -288,6 +290,334 @@ public class RdcClientTest implements FabricClientGameTest {
 		check("drone lands", () -> !PhotoModeSession.isActive());
 	}
 
+	private static ItemStack card(net.minecraft.world.item.Item kind, String... names) {
+		ItemStack card = new ItemStack(kind);
+		card.set(PhotoMode.CARD_PHOTOS, List.of(names));
+		return card;
+	}
+
+	private static ItemStack body(ItemStack card) {
+		ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
+		PhotoMode.setLoadout(body, List.of(new ItemStack(PhotoMode.LENS_35MM), ItemStack.EMPTY, card));
+		return body;
+	}
+
+	private static String[] names(int n) {
+		return java.util.stream.IntStream.range(0, n).mapToObj(i -> "old_" + i + ".png").toArray(String[]::new);
+	}
+
+	private List<String> onServer(java.util.function.Function<net.minecraft.server.level.ServerPlayer, ItemStack> where) {
+		List<String> out = new ArrayList<>();
+		server.runOnServer(s -> out.addAll(com.itsthejimjam.realcamera.card.MemoryCard.photos(
+				where.apply(s.getPlayerList().getPlayers().getFirst()))));
+		return out;
+	}
+
+	private void took(String what, List<String> card, int expected) {
+		String last = get(() -> PhotoCapture.lastSavedFile().getName());
+		note((card.size() == expected && card.getLast().equals(last) ? "ok    " : "WRONG ") + what + ": " + card.size()
+				+ " on the card, last " + (card.isEmpty() ? "none" : card.getLast()));
+	}
+
+	private void refused(String what) {
+		int before = get(() -> PhotoCapture.savedCount());
+		click(LEFT);
+		ctx.waitTicks(20);
+		note((get(() -> !PhotoCapture.wantsBigFrame() && PhotoCapture.savedCount() == before) ? "ok    " : "WRONG ") + what + ": "
+				+ get(() -> String.valueOf(com.itsthejimjam.realcamera.client.Toast.current())));
+	}
+
+	private void cards() {
+		server.runCommand("gamemode survival @p");
+		server.runCommand("clear @p");
+		hold(body(ItemStack.EMPTY));
+		click(RIGHT);
+		refused("no card, no photo");
+		shot("card_none");
+		click(RIGHT);
+
+		hold(body(new ItemStack(PhotoMode.CARD_BASIC)));
+		click(RIGHT);
+		run(() -> FilterSession.setShootModeIndex(1));
+		ctx.waitTicks(40);
+		photo("photo_card");
+		ctx.waitTicks(10);
+		took("body with a card", onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem())), 1);
+		check("the finder counts it", () -> PhotoModeSession.isActive() && PhotoModeSession.cardLabel().equals("CARD 1/12"));
+		shot("card_finder");
+		click(RIGHT);
+		check("camera down", () -> !PhotoModeSession.isActive());
+
+		hold(body(card(PhotoMode.CARD_BASIC, names(11))));
+		click(RIGHT);
+		run(() -> Bracket.setFramesIndex(2));
+		boolean merged = get(() -> ShaderPackCompat.shaderPackActive() && JbsConfig.get().autoMergeHdr);
+		if (!merged) {
+			refused("three frames do not fit in one place");
+		}
+		run(() -> Bracket.resetFrames());
+		photo("photo_card_last");
+		ctx.waitTicks(10);
+		took("the last place", onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem())), 12);
+		refused("full card");
+		click(RIGHT);
+
+		// the camera's own menu
+		server.runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> new com.itsthejimjam.realcamera.menu.CameraBodyMenu(
+					id, inv, pl.getMainHandItem()), net.minecraft.network.chat.Component.literal("Camera Body")));
+		});
+		ctx.waitTicks(10);
+		shot("card_camera_menu");
+		server.runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			p.containerMenu.quickMoveStack(p, 2);
+			p.closeContainer();
+		});
+		ctx.waitTicks(5);
+		List<String> loose = onServer(p -> com.itsthejimjam.realcamera.card.CardPayloads.looseCard(p.getInventory()));
+		List<String> left = onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem()));
+		note((loose.size() == 12 && left.isEmpty() ? "ok    " : "WRONG ") + "card taken out of the camera with its photos: " + loose.size());
+		server.runOnServer(s -> {
+			ItemStack b = s.getPlayerList().getPlayers().getFirst().getMainHandItem();
+			note((!PhotoMode.loadoutLens(b).isEmpty() ? "ok    " : "WRONG ") + "the lens stayed on");
+		});
+
+		// on the tripod
+		server.runCommand("clear @p");
+		server.runCommand("tp @p 0.5 200 0.5 0 10");
+		hold(ItemStack.EMPTY);
+		server.runOnServer(s -> {
+			var level = s.overworld();
+			var pos = new net.minecraft.core.BlockPos(0, 200, 2);
+			var st = PhotoMode.TRIPOD.defaultBlockState();
+			level.setBlock(pos, st, 2);
+			level.setBlock(pos.above(), st.setValue(com.itsthejimjam.realcamera.block.TripodBlock.HALF,
+					net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+		});
+		ctx.waitTicks(5);
+		hold(body(ItemStack.EMPTY));
+		click(RIGHT);       // mounts it
+		ctx.waitTicks(5);
+		hold(new ItemStack(PhotoMode.CARD_STANDARD));
+		click(RIGHT);       // slots the card in
+		ctx.waitTicks(5);
+		click(RIGHT);       // an empty hand now: shoot from it
+		ctx.waitTicks(40);
+		check("tripod: camera up with the card", () -> PhotoModeSession.shootingFromTripod() && PhotoModeSession.cardLabel().equals("CARD 0/36"));
+		photo("photo_tripod");
+		ctx.waitTicks(10);
+		took("tripod", onServer(p -> p.level().getBlockEntity(new net.minecraft.core.BlockPos(0, 200, 2))
+				instanceof com.itsthejimjam.realcamera.block.TripodBlockEntity be ? PhotoMode.loadoutCard(be.getCamera()) : ItemStack.EMPTY), 1);
+		click(RIGHT);
+		check("tripod left", () -> !PhotoModeSession.isActive());
+		server.runCommand("fill 0 200 2 0 201 2 air");
+		server.runCommand("kill @e[type=item]");
+
+		// the drone records on a card in the pockets
+		hold(new ItemStack(PhotoMode.DRONE));
+		click(RIGHT);
+		refused("drone without a card");
+		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().setItem(20, card(PhotoMode.CARD_LARGE, names(3))));
+		ctx.waitTicks(10);
+		photo("photo_drone_card");
+		ctx.waitTicks(10);
+		took("drone", onServer(p -> p.getInventory().getItem(20)), 4);
+		click(RIGHT);
+
+		// a bigger card keeps the photos
+		server.runOnServer(s -> {
+			net.minecraft.world.item.Item[] kinds = {PhotoMode.CARD_BASIC, PhotoMode.CARD_STANDARD, PhotoMode.CARD_LARGE, PhotoMode.CARD_PRO};
+			ItemStack r = new ItemStack(net.minecraft.world.item.Items.REDSTONE), l = new ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI),
+					g = new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT), d = new ItemStack(net.minecraft.world.item.Items.DIAMOND),
+					n = new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET), p = new ItemStack(net.minecraft.world.item.Items.PAPER);
+			ItemStack copper = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
+					net.minecraft.resources.Identifier.withDefaultNamespace("copper_ingot")));
+			List<List<ItemStack>> grids = List.of(List.of(n, n, n, n, r, n, p, p, p),
+					List.of(copper, r, copper, ItemStack.EMPTY, card(kinds[0], names(12)), ItemStack.EMPTY),
+					List.of(g, l, g, r, card(kinds[1], names(12)), r), List.of(l, d, l, r, card(kinds[2], names(12)), r));
+			for (int i = 0; i < 4; i++) {
+				var in = net.minecraft.world.item.crafting.CraftingInput.of(3, grids.get(i).size() / 3, grids.get(i));
+				ItemStack out = s.getRecipeManager().getRecipeFor(PhotoMode.WORKBENCH_RECIPE_TYPE, in, s.overworld())
+						.map(h -> h.value().assemble(in)).orElse(ItemStack.EMPTY);
+				int has = com.itsthejimjam.realcamera.card.MemoryCard.photos(out).size();
+				note((out.is(kinds[i]) && has == (i == 0 ? 0 : 12) ? "ok    " : "WRONG ") + "crafted " + out + " with " + has + " photos");
+			}
+		});
+		server.runCommand("clear @p");
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p 0.5 200 0.5 0 2");
+	}
+
+	private static com.itsthejimjam.realcamera.client.menu.PhotoEditScreen editScreen() {
+		return net.minecraft.client.Minecraft.getInstance().gui.screen()
+				instanceof com.itsthejimjam.realcamera.client.menu.PhotoEditScreen s ? s : null;
+	}
+
+	private void openEdit() {
+		for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		run(() -> station().testEdit());
+		for (int i = 0; i < 200 && !get(() -> editScreen() != null && editScreen().testReady()); i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(5);
+	}
+
+	private void saveEdit() {
+		run(() -> editScreen().testSave());
+		for (int i = 0; i < 300 && get(() -> station() == null); i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(5);
+	}
+
+	/** Mean and largest difference of two pictures, and their mean brightness: {mean, max, a, b}; -1 = other sizes. */
+	private double[] compare(String a, String b) {
+		try {
+			var x = javax.imageio.ImageIO.read(outDir.resolve(a).toFile());
+			var y = javax.imageio.ImageIO.read(outDir.resolve(b).toFile());
+			if (x.getWidth() != y.getWidth() || x.getHeight() != y.getHeight()) {
+				return new double[] {-1, -1, 0, 0};
+			}
+			double sum = 0, max = 0, la = 0, lb = 0;
+			for (int j = 0; j < x.getHeight(); j++) {
+				for (int i = 0; i < x.getWidth(); i++) {
+					int p = x.getRGB(i, j), q = y.getRGB(i, j);
+					for (int k = 0; k < 24; k += 8) {
+						int u = p >> k & 255, v = q >> k & 255;
+						sum += Math.abs(u - v);
+						max = Math.max(max, Math.abs(u - v));
+						la += u;
+						lb += v;
+					}
+				}
+			}
+			double n = x.getWidth() * (double) x.getHeight() * 3;
+			return new double[] {sum / n, max, la / n, lb / n};
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	private void editing() {
+		String live = get(() -> com.itsthejimjam.realcamera.client.Editor.write(true));
+		byte[] original;
+		try {
+			original = Files.readAllBytes(outDir.resolve("photo_f22.png"));
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+		server.runCommand("gamemode survival @p");
+		server.runCommand("setblock 0 201 37 realcamera:editing_station");
+		server.runCommand("tp @p 0.5 200 35.5 0 -5");
+		server.runCommand("clear @p");
+		hold(ItemStack.EMPTY);
+		click(RIGHT);
+		ctx.waitTicks(10);
+		menu(m -> m.getSlot(3).set(card(PhotoMode.CARD_STANDARD, "upright.png", "photo_f22.png")));
+
+		// a mask that changes nothing: the picture must come out as it went in, the right way up
+		openEdit();
+		check("edit screen opens", () -> editScreen() != null && editScreen().testReady());
+		run(() -> com.itsthejimjam.realcamera.client.Editor.addMask(0));
+		saveEdit();
+		double[] same = compare("photo_f22.png", "photo_f22_edit.png");
+		note((same[0] >= 0 && same[0] < 0.6 ? "ok    " : "WRONG ") + "an edit that changes nothing: " + Arrays.toString(same));
+
+		// a real one, the exposure slider dragged with the mouse
+		openEdit();
+		check("the earlier mask is there again", () -> com.itsthejimjam.realcamera.client.Editor.maskCount() == 1);
+		run(() -> com.itsthejimjam.realcamera.client.Editor.testPick(0));
+		ctx.waitTicks(3);
+		double[] row = get(() -> editScreen().testRow("Basic/Exposure (EV)"));
+		double g = get(() -> (double) net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScale());
+		note("exposure row at " + Arrays.toString(row));
+		if (row != null) {
+			ctx.getInput().setCursorPos(row[0] * g, row[1] * g);
+			ctx.waitTicks(2);
+			ctx.getInput().holdMouse(LEFT);
+			ctx.waitTicks(2);
+			ctx.getInput().setCursorPos(row[0] * g + 20, row[1] * g);
+			ctx.waitTicks(2);
+			ctx.getInput().releaseMouse(LEFT);
+			ctx.waitTicks(2);
+		}
+		note("after the drag: exposure " + get(() -> com.itsthejimjam.realcamera.client.Editor.full(2)));
+		check("the slider moves with the mouse", () -> com.itsthejimjam.realcamera.client.Editor.full(2) != 0);
+		run(() -> {
+			com.itsthejimjam.realcamera.client.Editor.testSet(0, 2, -40);
+			com.itsthejimjam.realcamera.client.Editor.testSet(0, 10, -100);
+			com.itsthejimjam.realcamera.client.Editor.testSet(1, 2, 60);
+			com.itsthejimjam.realcamera.client.Editor.testPick(1);
+		});
+		ctx.waitTicks(5);
+		shot("edit_screen");
+		saveEdit();
+		note("edited: " + Arrays.toString(compare("photo_f22.png", "photo_f22_edit.png")));
+		check("darker, and without colour", () -> compare("photo_f22.png", "photo_f22_edit.png")[0] > 8);
+		ctx.waitTicks(40);
+		shot("station_edited");
+		try {
+			note((Arrays.equals(original, Files.readAllBytes(outDir.resolve("photo_f22.png"))) ? "ok    " : "WRONG ") + "the photo itself is untouched");
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+
+		// escape: asks once, then leaves without saving
+		openEdit();
+		check("the settings are there again", () -> com.itsthejimjam.realcamera.client.Editor.full(2) == -40);
+		run(() -> com.itsthejimjam.realcamera.client.Editor.testSet(0, 2, 100));
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		ctx.waitTicks(5);
+		check("escape with changes asks first", () -> editScreen() != null);
+		shot("edit_unsaved");
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		ctx.waitTicks(5);
+		check("then goes back to the station", () -> station() != null);
+		check("the creative camera's editor is as it was", () -> com.itsthejimjam.realcamera.client.Editor.write(true).equals(live));
+
+		// the print shows the edit
+		menu(m -> {
+			m.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.PAPER, 20));
+			m.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.DYE.pick(net.minecraft.world.item.DyeColor.BLACK), 8));
+		});
+		for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		check("print the edited photo", () -> station().testPrint(3));
+		ctx.waitTicks(60);
+		menu(m -> {
+			var print = m.getSlot(2).getItem().get(PhotoMode.PRINT);
+			try {
+				byte[] jpeg = com.itsthejimjam.realcamera.print.PhotoStore.load(
+						net.minecraft.client.Minecraft.getInstance().getSingleplayerServer(), print.photo());
+				Files.write(outDir.resolve("printed_edit.jpg"), jpeg);
+				var img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(jpeg));
+				int rgb = img.getRGB(4, 4);
+				note("  printed corner colour " + Integer.toHexString(rgb) + " (grey = the edit)");
+			} catch (Exception e) {
+				note("WRONG printed file: " + e);
+			}
+		});
+
+		// Reset All and Save: back to the photo as taken
+		openEdit();
+		run(() -> com.itsthejimjam.realcamera.client.Editor.resetAll());
+		saveEdit();
+		note((!Files.exists(outDir.resolve("photo_f22_edit.png")) ? "ok    " : "WRONG ") + "reset and saved: the edit is gone");
+		run(() -> net.minecraft.client.Minecraft.getInstance().player.closeContainer());
+		ctx.waitTicks(5);
+		List<String> given = onServer(p -> com.itsthejimjam.realcamera.card.CardPayloads.looseCard(p.getInventory()));
+		note((given.size() == 2 ? "ok    " : "WRONG ") + "closing the station gives the card back: " + given.size() + " photos");
+		server.runCommand("clear @p");
+		server.runCommand("setblock 0 201 37 air");
+		server.runCommand("tp @p 0.5 200 31.5 0 -8");
+		ctx.waitTicks(10);
+	}
+
 	private void printing() {
 		try {   // an upright photo, cut from the drone's
 			var wide = javax.imageio.ImageIO.read(outDir.resolve("photo_drone.png").toFile());
@@ -313,6 +643,22 @@ public class RdcClientTest implements FabricClientGameTest {
 		note("photos listed: " + get(() -> station().testReady()));
 		ctx.waitTicks(60);
 		shot("station_empty");
+		check("survival without a card: nothing listed", () -> station().testReady() == -1);
+		menu(m -> m.getSlot(3).set(card(PhotoMode.CARD_BASIC, "photo_f1.4.png", "gone.png", "photo_drone.png", "upright.png", "photo_f22.png")));
+		for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(60);
+		shot("station_card");
+		check("the card's photos are listed", () -> station().testReady() == 5);
+		run(() -> {
+			station().testPick("gone");
+			station().testRemove();
+		});
+		ctx.waitTicks(10);
+		run(() -> station().testPick("photo_f22"));
+		ctx.waitTicks(5);
+		check("a missing photo can be taken off the card", () -> station().testReady() == 4);
 		check("no paper: no print", () -> !station().testPrint(3));
 		menu(m -> {
 			m.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.PAPER, 20));

@@ -3,6 +3,7 @@ package com.itsthejimjam.realcamera.menu;
 import java.util.UUID;
 
 import com.itsthejimjam.realcamera.PhotoMode;
+import com.itsthejimjam.realcamera.card.MemoryCard;
 import com.itsthejimjam.realcamera.print.PhotoStore;
 import com.itsthejimjam.realcamera.print.Print;
 
@@ -19,13 +20,14 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** The editing station: paper and dye go in, the photo picked on the screen comes out as a print. */
+/** The editing station: a memory card with photos, paper and dye go in, the photo picked on the screen comes out as a print. */
 public class EditingStationMenu extends AbstractContainerMenu {
 
 	public static final int PAPER = 0;
 	public static final int DYE = 1;
 	public static final int OUT = 2;
-	private static final int SLOTS = 3;
+	public static final int CARD = 3;
+	private static final int SLOTS = 4;
 
 	/** Layout shared with {@code EditingStationScreen}. */
 	public static final int W = 300;
@@ -33,7 +35,8 @@ public class EditingStationMenu extends AbstractContainerMenu {
 	public static final int SIDE_X = 186;
 	public static final int INV_X = 8;
 	public static final int INV_Y = 152;
-	public static final int[] SLOT_X = {SIDE_X + 4, SIDE_X + 34, SIDE_X + 80};
+	public static final int[] SLOT_X = {SIDE_X + 4, SIDE_X + 34, SIDE_X + 80, SIDE_X + 4};
+	public static final int[] SLOT_Y = {INV_Y, INV_Y, INV_Y, INV_Y + 36};
 
 	private final SimpleContainer items = new SimpleContainer(SLOTS);
 	private final ContainerLevelAccess access;
@@ -48,11 +51,12 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		addSlot(slot(PAPER, stack -> stack.is(Items.PAPER)));
 		addSlot(slot(DYE, stack -> stack.is(ItemTags.DYES)));
 		addSlot(slot(OUT, stack -> false));
+		addSlot(slot(CARD, MemoryCard::is));
 		addStandardInventorySlots(inv, INV_X, INV_Y);
 	}
 
 	private Slot slot(int index, java.util.function.Predicate<ItemStack> accepts) {
-		return new Slot(items, index, SLOT_X[index], INV_Y) {
+		return new Slot(items, index, SLOT_X[index], SLOT_Y[index]) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return accepts.test(stack);
@@ -68,6 +72,21 @@ public class EditingStationMenu extends AbstractContainerMenu {
 
 	public int dye() {
 		return this.slots.get(DYE).getItem().getCount();
+	}
+
+	/** The memory card in the station, or empty. */
+	public ItemStack card() {
+		return this.slots.get(CARD).getItem();
+	}
+
+	/** Server: free one place on the card. The file on the player's PC is not touched. */
+	public void removePhoto(String name) {
+		ItemStack card = card();
+		if (MemoryCard.is(card)) {
+			MemoryCard.remove(card, name);
+			this.slots.get(CARD).setChanged();
+			broadcastChanges();
+		}
 	}
 
 	public boolean outputFree() {
@@ -130,6 +149,8 @@ public class EditingStationMenu extends AbstractContainerMenu {
 			moved = moveItemStackTo(in, SLOTS, this.slots.size(), true);
 		} else if (in.is(Items.PAPER)) {
 			moved = moveItemStackTo(in, PAPER, PAPER + 1, false);
+		} else if (MemoryCard.is(in)) {
+			moved = moveItemStackTo(in, CARD, CARD + 1, false);
 		} else {
 			moved = in.is(ItemTags.DYES) && moveItemStackTo(in, DYE, DYE + 1, false);
 		}

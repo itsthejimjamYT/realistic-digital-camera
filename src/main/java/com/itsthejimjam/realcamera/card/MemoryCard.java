@@ -1,0 +1,94 @@
+package com.itsthejimjam.realcamera.card;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import com.itsthejimjam.realcamera.PhotoMode;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+
+/** A memory card: the names of the photos taken on it, up to its size. The pictures themselves are files on the player's PC. */
+public class MemoryCard extends Item {
+
+	/** Longest file name a card keeps. */
+	public static final int MAX_NAME = 160;
+
+	private final int capacity;
+
+	public MemoryCard(Properties properties, int capacity) {
+		super(properties);
+		this.capacity = capacity;
+	}
+
+	public static boolean is(ItemStack stack) {
+		return stack.getItem() instanceof MemoryCard;
+	}
+
+	/** How many photos this card holds (0 for anything that is not a card). */
+	public static int capacity(ItemStack stack) {
+		return stack.getItem() instanceof MemoryCard c ? c.capacity : 0;
+	}
+
+	/** File names of the photos on it, oldest first. */
+	public static List<String> photos(ItemStack stack) {
+		return stack.getOrDefault(PhotoMode.CARD_PHOTOS, List.of());
+	}
+
+	public static int room(ItemStack stack) {
+		return Math.max(0, capacity(stack) - photos(stack).size());
+	}
+
+	/** Put a photo on the card. The shutter checks the room beforehand, so a photo that was taken is never turned away here. */
+	public static void add(ItemStack stack, String name) {
+		List<String> now = new ArrayList<>(photos(stack));
+		if (!now.contains(name)) {
+			now.add(name);
+			stack.set(PhotoMode.CARD_PHOTOS, List.copyOf(now));
+		}
+	}
+
+	public static void remove(ItemStack stack, String name) {
+		List<String> now = new ArrayList<>(photos(stack));
+		if (now.remove(name)) {
+			if (now.isEmpty()) {
+				stack.remove(PhotoMode.CARD_PHOTOS);
+			} else {
+				stack.set(PhotoMode.CARD_PHOTOS, List.copyOf(now));
+			}
+		}
+	}
+
+	/** A plain file name: no folders in it, a photo's ending. */
+	public static boolean goodName(String name) {
+		return !name.isEmpty() && name.length() <= MAX_NAME && name.chars().noneMatch(c -> c < 32 || "/\\:".indexOf(c) >= 0)
+				&& (name.endsWith(".png") || name.endsWith(".jpg"));
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+			Consumer<Component> builder, TooltipFlag flag) {
+		builder.accept(Component.translatable("item.realcamera.card.photos", photos(stack).size(), capacity)
+				.withStyle(ChatFormatting.GRAY));
+	}
+
+	@Override
+	public boolean isBarVisible(ItemStack stack) {
+		return !photos(stack).isEmpty();
+	}
+
+	@Override
+	public int getBarWidth(ItemStack stack) {
+		return Math.clamp(Math.round(13.0f * photos(stack).size() / capacity), 1, 13);
+	}
+
+	@Override
+	public int getBarColor(ItemStack stack) {
+		return room(stack) == 0 ? 0xFFE0523C : 0xFF4DA3FF;
+	}
+}
