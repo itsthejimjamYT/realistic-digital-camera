@@ -1,6 +1,6 @@
 package com.itsthejimjam.realcamera.client.mixin;
 
-import com.itsthejimjam.realcamera.client.PhotoModeSession;
+import com.itsthejimjam.realcamera.client.FilterSession;
 
 import net.minecraft.client.renderer.GameRenderer;
 
@@ -17,7 +17,7 @@ public class HandRenderMixin {
 
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
 	private void realcamera$hideHand(CallbackInfo ci) {
-		if (PhotoModeSession.isActive()) {
+		if (FilterSession.isActive()) {
 			ci.cancel();
 		}
 	}

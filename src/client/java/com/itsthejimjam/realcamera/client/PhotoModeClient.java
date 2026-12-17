@@ -2,14 +2,12 @@ package com.itsthejimjam.realcamera.client;
 
 import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.block.TripodBlockEntity;
-import com.itsthejimjam.realcamera.client.config.PhotoConfig;
 import com.itsthejimjam.realcamera.client.menu.CameraBodyScreen;
 import com.itsthejimjam.realcamera.client.menu.CameraWorkbenchScreen;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 
@@ -26,9 +24,6 @@ import com.itsthejimjam.realcamera.block.TripodBlock;
 public class PhotoModeClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		PhotoConfig.load();
-		CustomRecipes.load();
-
 		MenuScreens.register(PhotoMode.CAMERA_BODY_MENU, CameraBodyScreen::new);
 		MenuScreens.register(PhotoMode.WORKBENCH_MENU, CameraWorkbenchScreen::new);
 
@@ -106,15 +101,9 @@ public class PhotoModeClient implements ClientModInitializer {
 			return InteractionResult.PASS;
 		});
 
-		PhotoKeys.register();
-
 		ClientTickEvents.START_CLIENT_TICK.register(PhotoModeSession::onStartClientTick);
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-			PhotoModeSession.onEndClientTick(mc);
-			PhotoKeys.tick();
-		});
-
-		HudElementRegistry.addLast(PhotoOverlay.ID, new PhotoOverlay());
+		ClientTickEvents.END_CLIENT_TICK.register(PhotoModeSession::onEndClientTick);
+		PhotoControls.init();   // settings, keys, HUD
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			if (PhotoModeSession.isActive()) {

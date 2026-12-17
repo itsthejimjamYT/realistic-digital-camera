@@ -1,0 +1,17 @@
+{
+    "passes": [
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "realcamera:post/afprobe",
+            "inputs": [
+                {"sampler_name": "MainDepth", "target": "minecraft:main", "use_depth_buffer": true}
+            ],
+            "output": "realcamera:af",
+            "uniforms": {
+                "AfProbe": [
+                    {"name": "Probe", "type": "vec4", "value": [0.5, 0.5, 0.0, 0.0]}
+                ]
+            }
+        }
+    ]
+}

@@ -1,6 +1,7 @@
 package com.itsthejimjam.realcamera.client.mixin;
 
 import com.itsthejimjam.realcamera.client.PhotoCapture;
+import com.itsthejimjam.realcamera.client.FilterSession;
 import com.itsthejimjam.realcamera.client.PhotoModeSession;
 
 import net.minecraft.client.Minecraft;
@@ -20,8 +21,8 @@ public class ShutterMixin {
 	@Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
 	private void realcamera$shutter(CallbackInfoReturnable<Boolean> cir) {
 		if (PhotoModeSession.isActive()) {
-			if (PhotoModeSession.isFocusPicking()) {
-				PhotoModeSession.commitFocus();
+			if (FilterSession.isFocusPicking()) {
+				FilterSession.commitFocus();
 			} else {
 				PhotoCapture.request();
 			}

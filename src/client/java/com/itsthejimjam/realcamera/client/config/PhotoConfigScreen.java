@@ -1,5 +1,7 @@
 package com.itsthejimjam.realcamera.client.config;
 
+import com.itsthejimjam.realcamera.client.JbsConfig;
+
 import java.util.Locale;
 import java.util.function.Consumer;
 
@@ -12,7 +14,7 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Builds the Cloth Config settings screen shown from Mod Menu. Every slider writes
- * straight into the live {@link PhotoConfig} singleton; Save then persists it to
+ * straight into the live {@link JbsConfig} singleton; Save then persists it to
  * {@code config/realcamera.json}. Changes apply on the next rendered frame — no restart.
  *
  * <p>Only referenced from {@link ModMenuIntegration}, and only after it has checked that
@@ -24,12 +26,12 @@ public final class PhotoConfigScreen {
 	}
 
 	public static Screen create(Screen parent) {
-		PhotoConfig c = PhotoConfig.get();
+		JbsConfig c = JbsConfig.get();
 
 		ConfigBuilder builder = ConfigBuilder.create()
 				.setParentScreen(parent)
 				.setTitle(Component.literal("Realistic Digital Camera"))
-				.setSavingRunnable(PhotoConfig::save);
+				.setSavingRunnable(JbsConfig::save);
 		ConfigEntryBuilder eb = builder.entryBuilder();
 
 		ConfigCategory dof = builder.getOrCreateCategory(Component.literal("Depth of Field"));
@@ -72,17 +74,6 @@ public final class PhotoConfigScreen {
 				.setTooltip(Component.literal("The ISO at which film grain starts to appear."))
 				.setSaveConsumer(s -> c.grainOnsetIso = 100 << s)
 				.build());
-
-		ConfigCategory lens = builder.getOrCreateCategory(Component.literal("Lens & Zoom"));
-		slider(lens, eb, "Max zoom",
-				"Longest zoom the scroll wheel reaches, as a multiple of the base lens.",
-				c.maxZoom, 8.0f, 2.0f, 20.0f, 0.5f, v -> c.maxZoom = v);
-		slider(lens, eb, "Widest FOV",
-				"Widest field of view the lens opens to, in degrees.",
-				c.widestFov, 124.0f, 90.0f, 150.0f, 1.0f, v -> c.widestFov = v);
-		slider(lens, eb, "Base FOV",
-				"Field of view of the normal lens (zoom 1x), in degrees.",
-				c.baseFov, 70.0f, 40.0f, 90.0f, 1.0f, v -> c.baseFov = v);
 
 		return builder.build();
 	}

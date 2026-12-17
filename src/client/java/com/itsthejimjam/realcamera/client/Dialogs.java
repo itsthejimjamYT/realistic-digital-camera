@@ -1,0 +1,115 @@
+package com.itsthejimjam.realcamera.client;
+
+import java.io.File;
+import java.util.function.Consumer;
+
+import net.minecraft.client.Minecraft;
+
+import org.lwjgl.system.MemoryStack;
+//? if >=26.3 {
+/*import org.lwjgl.sdl.SDLDialog;
+import org.lwjgl.sdl.SDL_DialogFileCallback;
+import org.lwjgl.sdl.SDL_DialogFileFilter;
+import org.lwjgl.system.MemoryUtil;
+*///?} else
+import org.lwjgl.util.tinyfd.TinyFileDialogs;
+
+/** The system's file pickers. The answer comes on the game's own thread; nothing comes when the picker was closed. */
+final class Dialogs {
+	private Dialogs() {
+	}
+
+	/** ends: "pmrecipe", "cube"; label: what they are. */
+	static void open(String title, String label, File start, Consumer<File> got, String... ends) {
+		//? if >=26.3 {
+		/*show(0, label, start, got, ends);
+		*///?} else {
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			answer(TinyFileDialogs.tinyfd_openFileDialog(title, start.getAbsolutePath() + File.separator,
+					patterns(stack, ends), label, false), got);
+		}
+		//?}
+	}
+
+	static void save(String title, String label, File start, Consumer<File> got, String... ends) {
+		//? if >=26.3 {
+		/*show(1, label, start, got, ends);
+		*///?} else {
+		try (MemoryStack stack = MemoryStack.stackPush()) {
+			answer(TinyFileDialogs.tinyfd_saveFileDialog(title, start.getAbsolutePath(), patterns(stack, ends), label), got);
+		}
+		//?}
+	}
+
+	static void folder(String title, File start, Consumer<File> got) {
+		//? if >=26.3 {
+		/*show(2, null, start, got);
+		*///?} else
+		answer(TinyFileDialogs.tinyfd_selectFolderDialog(title, start.getAbsolutePath()), got);
+	}
+
+	//? if >=26.3 {
+	/*// Kept until the next picker: SDL reads them while its picker is open, and calls back from its own thread.
+	private static SDL_DialogFileCallback callback;
+	private static SDL_DialogFileFilter.Buffer filters;
+	private static java.nio.ByteBuffer label8, pattern8;
+	private static boolean shown;
+
+	private static void show(int kind, String label, File start, Consumer<File> got, String... ends) {
+		if (shown) {
+			return;
+		}
+		if (callback != null) {
+			callback.free();
+		}
+		MemoryUtil.memFree(label8);
+		MemoryUtil.memFree(pattern8);
+		label8 = pattern8 = null;
+		callback = SDL_DialogFileCallback.create((user, files, filter) -> {
+			String path = null;
+			if (files != 0L) {
+				long first = MemoryUtil.memGetAddress(files);
+				path = first == 0L ? null : MemoryUtil.memUTF8(first);
+			} else {
+				PhotoControls.LOGGER.warn("[Photo Mode] file picker failed");
+			}
+			String p = path;
+			Minecraft.getInstance().execute(() -> {
+				shown = false;
+				answer(p, got);
+			});
+		});
+		shown = true;
+		long window = Minecraft.getInstance().getWindow().handle();
+		if (kind == 2) {
+			SDLDialog.SDL_ShowOpenFolderDialog(callback, 0L, window, start.getAbsolutePath(), false);
+			return;
+		}
+		if (filters == null) {
+			filters = SDL_DialogFileFilter.create(1);
+		}
+		label8 = MemoryUtil.memUTF8(label);
+		pattern8 = MemoryUtil.memUTF8(String.join(";", ends));
+		filters.get(0).name(label8).pattern(pattern8);
+		if (kind == 0) {
+			SDLDialog.SDL_ShowOpenFileDialog(callback, 0L, window, filters, start.getAbsolutePath() + File.separator, false);
+		} else {
+			SDLDialog.SDL_ShowSaveFileDialog(callback, 0L, window, filters, start.getAbsolutePath());
+		}
+	}
+	*///?} else {
+	private static org.lwjgl.PointerBuffer patterns(MemoryStack stack, String... ends) {
+		org.lwjgl.PointerBuffer b = stack.mallocPointer(ends.length);
+		for (String e : ends) {
+			b.put(stack.UTF8("*." + e));
+		}
+		return b.flip();
+	}
+	//?}
+
+	private static void answer(String path, Consumer<File> got) {
+		if (path != null && !path.isEmpty()) {
+			got.accept(new File(path));
+		}
+	}
+}

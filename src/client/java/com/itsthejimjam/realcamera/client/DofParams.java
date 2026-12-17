@@ -3,7 +3,6 @@ package com.itsthejimjam.realcamera.client;
 import java.nio.ByteBuffer;
 import java.util.Map;
 
-import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.client.mixin.PostChainAccessor;
 import com.itsthejimjam.realcamera.client.mixin.PostPassAccessor;
 import com.mojang.blaze3d.buffers.GpuBuffer;
@@ -19,30 +18,29 @@ import org.lwjgl.system.MemoryUtil;
 
 /**
  * Pushes live depth-of-field settings into the {@code DofConfig} uniform block of a
- * loaded post chain, so aperture / focal length / focus point can change without
- * rebuilding the chain.
- *
- * <p>The pass's own uniform buffer isn't a valid copy target, so on first use we swap
- * in our own writable buffer and rewrite it each frame.
+ * loaded post chain, so aperture / virtual focal length / focus point can change
+ * without rebuilding the chain.
  *
  * <p>The circle of confusion is dioptric (scale-tolerant); this class only supplies the
- * ramp rate ({@code BlurStrength}) and the peak blur radius ({@code MaxRadiusFrac}).
- * Longer focal length and wider aperture raise both; an ultra-wide lens collapses the
- * radius toward zero so almost everything stays in focus, like a real lens.
+ * ramp rate ({@code BlurStrength}) and the peak blur radius ({@code MaxRadiusFrac}). A
+ * longer virtual focal length and a wider aperture raise both, the same as a real lens.
  */
 public final class DofParams {
 	private static final String BLOCK = "DofConfig";
-	/** std140: float + float + vec2 + 5 float, rounded up to a multiple of 16 = 48 bytes. */
-	private static final int SIZE = 48;
+	/** std140: float + float + vec2 + 7 float = 44 bytes, padded to 48, then the tilt lens's vec4 and the depth mapping's = 80. */
+	static final int SIZE = 80;
 	private static final ByteBuffer SCRATCH = MemoryUtil.memAlloc(SIZE);
 
-	/** focalFactor of the 70 deg base lens: 1 / tan(35 deg). ratio is measured against this. */
+	/** focalFactor of the 35mm reference: 1 / tan(35 deg) — arbitrary but tuned scale. */
 	private static final float REF_FOCAL = 1.428f;
-	private static final float RADIUS_WIDE = 0.010f;   // peak blur radius frac at the base lens
-	private static final float RADIUS_MAX = 0.022f;    // cap at long zoom
-	private static final float BLUR_SCALE = 0.52f;     // global bokeh trim (~one stop)
-	private static final double WIDE_FALLOFF_EXP = 2.3; // how fast bokeh collapses below the base lens
-	private static final float TELE_SLOPE = 0.7f;       // sub-linear growth above the base lens
+	private static final float RADIUS_WIDE = 0.010f;    // peak blur radius frac at the reference focal length
+	private static final float RADIUS_MAX = 0.022f;     // cap at the longest virtual focal length
+	private static final float BLUR_SCALE = 0.52f;      // global bokeh trim (~one stop)
+	private static final double WIDE_FALLOFF_EXP = 2.3; // how fast bokeh collapses below the reference lens
+	private static final float TELE_SLOPE = 0.7f;       // sub-linear growth above the reference lens
+
+	// The blur-shape tuning below is live-editable from the panel's "Mod Settings" tab
+	// (see JbsConfig); a fresh config renders identically to the old fixed constants.
 
 	private static GpuBuffer buffer;
 	private static boolean focusRemapLogged = false;
@@ -50,67 +48,46 @@ public final class DofParams {
 	private DofParams() {
 	}
 
-	public static void apply(PostChain chain, float aperture, float focusU, float focusV) {
+	/** {@code lockedDistance} / {@code locked} are a reserved hook for a future focus lock —
+	 *  the shader still supports it, but nothing currently sets {@code locked} true. */
+	public static void apply(PostChain chain, float aperture, float focusU, float focusV,
+			float lockedDistance, boolean locked) {
 		if (!ensureBuffer(chain)) {
 			return;
 		}
 
-		DofConfigValues v = compute(aperture, focusU, focusV);
-
-		SCRATCH.clear();
-		Std140Builder.intoBuffer(SCRATCH)
-				.putFloat(v.blurStrength())
-				.putFloat(v.maxRadius())
-				.putVec2(v.focusU(), v.focusV())
-				.putFloat(v.farBlurGain())
-				.putFloat(v.softKnee())
-				.putFloat(v.hlBoost())
-				.putFloat(v.hlThreshold())
-				.putFloat(v.onsetMaxPx())
-				.putFloat(0.0f)   // pad to 48 (std140 rounds the block up to 16)
-				.putFloat(0.0f)
-				.putFloat(0.0f);
-		SCRATCH.rewind();
-
-		RenderSystem.getDevice().createCommandEncoder().writeToBuffer(buffer.slice(), SCRATCH);
-	}
-
-	/** Every field of the {@code DofConfig} uniform block, in layout order. */
-	public record DofConfigValues(float blurStrength, float maxRadius, float focusU, float focusV,
-			float farBlurGain, float softKnee, float hlBoost, float hlThreshold, float onsetMaxPx) {
-	}
-
-	/** The live DoF settings, computed once — factored out so the high-precision capture
-	 *  path (see HdrCapture) can reproduce the exact same blur instead of a second,
-	 *  drifting copy of this formula. Same idea as {@link ExposureParams#exposureMultiplier}. */
-	public static DofConfigValues compute(float aperture, float focusU, float focusV) {
-		com.itsthejimjam.realcamera.client.config.PhotoConfig cfg =
-				com.itsthejimjam.realcamera.client.config.PhotoConfig.get();
-
-		float effectiveFov = PhotoModeSession.effectiveFov();
-		double focalFactor = 1.0 / Math.tan(Math.toRadians(effectiveFov * 0.5));
+		double ratio = FilterSession.focalLengthMm() / 35.0;
+		double focalFactor = ratio * REF_FOCAL;
 		float clampAperture = Math.max(aperture, 0.5f);
 
-		// Dioptric CoC ramp: gentle, a touch steeper at telephoto. "How blurry" is
-		// carried mostly by the bokeh radius below, not this.
+		// Dioptric CoC ramp: gentle, a touch steeper at longer focal lengths. "How
+		// blurry" is carried mostly by the bokeh radius below, not this.
 		float blurStrength = (float) (6.0 + 1.5 * focalFactor / clampAperture);
 		blurStrength = Math.max(6.0f, Math.min(40.0f, blurStrength));
-		blurStrength *= cfg.blurIntensity();
+		blurStrength *= JbsConfig.blurIntensity();
+		// Live Blur off (spec 3.8): the blur shows only in the photo
+		boolean dofOff = !FilterSession.depthOfField() || (!FilterSession.liveBlur() && !PhotoCapture.wantsBigFrame());
 
 		// Peak bokeh radius: grows with focal length, opens with aperture. Below the
-		// base lens it collapses steeply (ultra-wide ~ everything sharp); above it,
-		// sub-linear so a hard zoom doesn't just peg the cap.
-		double ratio = focalFactor / REF_FOCAL;
+		// reference lens it collapses steeply (a wide virtual lens ~ everything sharp);
+		// above it, sub-linear so a long virtual lens doesn't just peg the cap.
 		double focalTerm = ratio <= 1.0
 				? Math.pow(ratio, WIDE_FALLOFF_EXP)
 				: 1.0 + (ratio - 1.0) * TELE_SLOPE;
 		float maxRadius = (float) (RADIUS_WIDE * focalTerm * (2.8f / clampAperture) * BLUR_SCALE);
-		maxRadius = Math.min(RADIUS_MAX, maxRadius) * cfg.blurRadius();
-		maxRadius = Math.min(maxRadius, 0.060f); // safety cap so a big multiplier can't tank perf
+		maxRadius = Math.min(RADIUS_MAX, maxRadius);
+		maxRadius *= JbsConfig.blurRadius();
+		maxRadius = Math.min(maxRadius, 0.060f);
+		if (dofOff) {
+			maxRadius = 0.0f;   // Depth of Field: Off
+		}
+		if (!previewBlur && !PhotoCapture.wantsBigFrame()) {
+			maxRadius = 0.0f;   // B: blur hidden in the live view only
+		} // safety cap so a big multiplier can't tank perf
 
 		// The focus point is a screen UV. In the live preview that UV is relative to the
-		// whole window; in a capture the framebuffer is the letterboxed crop, so the
-		// same reticle position must be re-expressed relative to that crop or the shader
+		// whole window; in a capture the framebuffer is the letterboxed crop, so the same
+		// reticle position must be re-expressed relative to that crop or the shader
 		// samples depth at the wrong world point and the subject goes soft.
 		float fu = focusU;
 		float fv = focusV;
@@ -131,20 +108,45 @@ public final class DofParams {
 				fv = Math.max(0.0f, Math.min(1.0f, cv));
 				if (!focusRemapLogged) {
 					focusRemapLogged = true;
-					PhotoMode.LOGGER.info(
+					PhotoControls.LOGGER.info(
 							"[Photo Mode] focus remap: win={}x{} crop=[{},{},{},{}] in=({},{}) out=({},{})",
 							sw, sh, crop[0], crop[1], crop[2], crop[3],
-							String.format("%.3f", focusU), String.format("%.3f", focusV),
-							String.format("%.3f", fu), String.format("%.3f", fv));
+							String.format(java.util.Locale.ROOT, "%.3f", focusU),
+							String.format(java.util.Locale.ROOT, "%.3f", focusV),
+							String.format(java.util.Locale.ROOT, "%.3f", fu),
+							String.format(java.util.Locale.ROOT, "%.3f", fv));
 				}
 			}
 		} else {
 			focusRemapLogged = false;
 		}
 
-		return new DofConfigValues(blurStrength, maxRadius, fu, fv, cfg.backgroundBlurGain(),
-				cfg.focusTransitionSoftness(), cfg.highlightBloom(), cfg.highlightThreshold(),
-				cfg.blurOnsetPixels());
+		float[] depth = AutoFocus.depthMapping(false);   // A and B, the same for both kinds of depth
+		float[] tilt = Lens.dofTilt(Mc.projection(), fu, fv);
+		SCRATCH.clear();
+		Std140Builder.intoBuffer(SCRATCH)
+				.putFloat(blurStrength)
+				.putFloat(maxRadius)
+				.putVec2(fu, fv)
+				.putFloat(JbsConfig.backgroundBlurGain())
+				.putFloat(JbsConfig.focusTransitionSoftness())
+				.putFloat(JbsConfig.highlightBloom())
+				.putFloat(JbsConfig.highlightThreshold())
+				.putFloat(JbsConfig.blurOnsetPixels())
+				.putFloat(lockedDistance)
+				.putFloat(locked ? 1.0f : 0.0f)
+				.putFloat(liveQuality())
+				.putVec4(tilt[0], tilt[1], tilt[2], tilt[3])
+				.putVec4(depth[0], depth[1], 0.0f, 0.0f);
+		SCRATCH.rewind();
+
+		RenderSystem.getDevice().createCommandEncoder().writeToBuffer(buffer.slice(), SCRATCH);
+	}
+
+	/** This frame's block, as the chain has it, into a buffer of {@link #SIZE} bytes: for {@link HdrCapture}'s own blur. */
+	static void copyTo(GpuBuffer target) {
+		SCRATCH.rewind();
+		RenderSystem.getDevice().createCommandEncoder().writeToBuffer(target.slice(), SCRATCH);
 	}
 
 	/** Make sure the DofConfig passes are using our writable buffer. */
@@ -162,7 +164,7 @@ public final class DofParams {
 					continue;
 				}
 				if (buffer == null) {
-					buffer = RenderSystem.getDevice().createBuffer(
+					buffer = Mc.buffer(
 							() -> "realcamera DofConfig",
 							GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,
 							(long) SIZE);
@@ -172,8 +174,42 @@ public final class DofParams {
 				any = true;
 			}
 		} catch (Throwable t) {
-			PhotoMode.LOGGER.warn("[Photo Mode] DoF uniform setup failed: {}", t.toString());
+			PhotoControls.LOGGER.warn("[Photo Mode] DoF uniform setup failed: {}", t.toString());
 		}
 		return any;
+	}
+
+	/**
+	 * Share of the blur's samples taken per pixel. A photo always takes all of them. The
+	 * live view takes fewer the more pixels there are, so the blur costs about the same at
+	 * 4K as at 1080p (measured 2026-12-11 at 3840x2160, RTX 5070, no shader pack: the full
+	 * count cost 18 ms a frame at f/2.8 and 45 ms at f/1.4). The live picture is a little
+	 * grainier in the blurred areas for it. ESTIMATE: the shares are a design choice.
+	 */
+	/** Background test only: the live view takes every sample, as before the change. */
+	public static boolean testFullQuality;
+
+	private static float liveQuality() {
+		if (PhotoCapture.wantsBigFrame() || testFullQuality) {
+			return 1.0f;
+		}
+		int h = net.minecraft.client.Minecraft.getInstance().getWindow().getHeight();
+		float q = h <= 1100 ? 0.5f : 0.5f * (1080.0f * 1080.0f) / ((float) h * h);
+		// Advanced > Blur Quality: the Zelda build's four steps; here half, the usual, twice and four times the
+		// live view's share (never more than a photo takes). Show Depth rides in the tens: 10 = Depth, 20 = Focus.
+		float[] step = {0.5f, 1.0f, 2.0f, 4.0f};
+		return Math.min(1.0f, Math.max(0.06f, Math.max(0.12f, q) * step[FilterSession.blurQuality]))
+				+ 10.0f * FilterSession.showDepth;
+	}
+
+	/** B key: blur shown in the live view (photos always have it). */
+	private static boolean previewBlur = true;
+
+	public static boolean previewBlur() {
+		return previewBlur;
+	}
+
+	public static void setPreviewBlur(boolean on) {
+		previewBlur = on;
 	}
 }

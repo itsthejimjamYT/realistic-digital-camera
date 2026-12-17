@@ -39,6 +39,22 @@ dependencies {
 	implementation "maven.modrinth:jei:${project.jei_version}"
 }
 
+// Background test client (tools/bgtest.sh), never part of the shipped jar.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "realcamera-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+		clearRunDirectory = false
+	}
+}
+
+loom.runs.configureEach {
+	property("fabric.noGui", "true")   // never a window, not the loader's error window either
+}
+
 processResources {
 	def version = project.version
 	inputs.property "version", version

@@ -2,7 +2,7 @@ package com.itsthejimjam.realcamera.client;
 
 /**
  * Long exposure. It is automatic: whenever the shutter is slow enough that the world
- * would visibly move during it, a capture steps the (still-frozen) world forward by a
+ * would visibly move during it ({@link PhotoModeSession#motionBlurTriggerSeconds}), a capture steps the (still-frozen) world forward by a
  * fixed number of ticks between each of a fixed number of sub-frames — so the total
  * game-time covered is exactly the shutter's worth, regardless of how long each
  * sub-frame's render/readback actually takes in real time — stacks them for natural
@@ -11,34 +11,11 @@ package com.itsthejimjam.realcamera.client;
  */
 public final class LongExposure {
 
-	public static final int OFF = 0;
-	public static final int BLUR = 1;
-
-	/** Only referenced for the capture-done note / HUD tag. */
-	public static final String[] OPTIONS = {"Off", "Blur"};
-
-	/** Below this shutter time the world barely moves, so skip the multi-frame path. */
-	private static final double MIN_SHUTTER_SECONDS = 1.0 / 40.0;
 	/** Smallest long edge a long exposure is ever stepped down to when the Java heap can't
 	 *  hold a full-resolution stack (see {@code PhotoCapture.longExposureEdge}). */
 	public static final int MIN_EDGE = 2048;
 
 	private LongExposure() {
-	}
-
-	/** BLUR for a slow enough shutter, OFF otherwise. No manual arming. */
-	public static int effectiveMode(double shutterSeconds) {
-		return shutterSeconds >= MIN_SHUTTER_SECONDS ? BLUR : OFF;
-	}
-
-	/** BLUR once the shutter reaches a caller-supplied threshold (the handheld path
-	 *  uses the lens's 1/focal reciprocal rule instead of the fixed world-motion one). */
-	public static int modeFor(double shutterSeconds, double thresholdSeconds) {
-		return shutterSeconds >= thresholdSeconds ? BLUR : OFF;
-	}
-
-	public static boolean armed(double shutterSeconds) {
-		return effectiveMode(shutterSeconds) != OFF;
 	}
 
 	/** Sub-frames to stack for the given shutter. Low end is kept low so a moving subject

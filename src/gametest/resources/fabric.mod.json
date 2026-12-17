@@ -1,0 +1,10 @@
+{
+	"schemaVersion": 1,
+	"id": "realcamera-test",
+	"version": "1.0.0",
+	"name": "Realistic Digital Camera background tests",
+	"environment": "client",
+	"entrypoints": {"fabric-client-gametest": ["com.itsthejimjam.realcamera.test.RdcClientTest"]},
+	"mixins": [{"config": "realcamera-test.mixins.json", "environment": "client"}],
+	"depends": {"realcamera": "*"}
+}

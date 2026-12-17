@@ -1,9 +1,7 @@
 package com.itsthejimjam.realcamera.client.mixin;
 
-import com.itsthejimjam.realcamera.client.Histogram;
+import com.itsthejimjam.realcamera.client.Mc;
 import com.itsthejimjam.realcamera.client.PhotoCapture;
-import com.itsthejimjam.realcamera.client.PhotoModeSession;
-
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import net.minecraft.client.Minecraft;
@@ -14,25 +12,34 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Grabs a pending high-res capture in {@code Minecraft.renderFrame}, right after
- * {@code GameRenderer.render} returns and before the frame is blitted to the window —
- * so {@code minecraft:main} holds the final composited image for every shader pack
- * (some shader packs run their sky/cloud composite this late). The framing overlay isn't drawn
- * during a capture, so grabbing after the GUI pass stays clean.
+ * Ends of {@code Minecraft.renderFrame}. At HEAD, before anything (including the HUD)
+ * renders this frame, decide whether a long exposure will sample it — see
+ * {@code PhotoCapture.beginFrame()}. At TAIL, {@code minecraft:main} now holds the final
+ * composited image (after any shader pack's late sky/cloud pass), before it's blitted to
+ * the window: a pending high-res capture is grabbed here; the live histogram and meter
+ * read the picture earlier, before the interface is drawn (ShaderPackEffectMixin).
  */
 @Mixin(Minecraft.class)
 public class FrameEndCaptureMixin {
 
+	//? if >=26.1 {
+	@Inject(method = "renderFrame(Z)V", at = @At("HEAD"))
+	//?} else
+	/*@Inject(method = "runTick(Z)V", at = @At("HEAD"))*/
+	private void realcamera$frameStart(boolean advanceGameTime, CallbackInfo ci) {
+		Mc.matchSize();
+		PhotoCapture.beginFrame();
+	}
+
+	//? if >=26.1 {
 	@Inject(method = "renderFrame(Z)V", at = @At("TAIL"))
-	private void realcamera$grabAtFrameEnd(boolean advanceGameTime, CallbackInfo ci) {
-		if (!PhotoModeSession.isActive()) {
-			return;
-		}
-		RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+	//?} else
+	/*@Inject(method = "runTick(Z)V", at = @At("TAIL"))*/
+	private void realcamera$frameEnd(boolean advanceGameTime, CallbackInfo ci) {
+		RenderTarget main = Mc.main();
 		if (PhotoCapture.wantsBigFrame()) {
 			PhotoCapture.tick(main);
-		} else {
-			Histogram.maybeSample(main);
+		com.itsthejimjam.realcamera.client.ShaderPackCompat.nextFrame();
 		}
 	}
 }

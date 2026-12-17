@@ -23,15 +23,22 @@ renders real optical depth of field. Every photo is written out as a PNG on your
 - **Filters** — ND (long exposures in daylight), circular polarizer, and mist / diffusion.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on
   a point you pick from the scene. Works with vanilla rendering and with shader packs.
+- **Focus** — pick a point, or let the focus follow you or a creature. Tilt and shift work
+  like a tilt-shift lens.
 - **Film looks** — a set of built-in color grades plus three editable custom recipes:
   film-sim base, dynamic range, highlight / shadow tone, color, split-toning, grain and
-  a matte fade.
+  a matte fade. Quick tweaks, grain, vignette, bloom and chromatic aberration on top.
+- **Editor** (creative camera) — grade the picture with masks, curves and color controls, load a LUT, and
+  save or import a look as a file.
+- **Time & weather** (creative camera) — freeze time, change the time of day you see, and add fog, rain,
+  snow, wind and storms to the picture. The world itself isn't changed.
 - **Tripod** — a placeable stand for locked-off shots. The mounted camera shows whatever
   lens is fitted and points the way you were facing when you set it down.
 - **Composition aids** — aspect-ratio framing guides, rule-of-thirds / golden / centre
   grids, a focus-peaking and clipping-warning overlay.
-- **Output** — up to 8K, with up to 4× supersampling, long exposure, exposure bracketing
-  with in-mod HDR merge, and an optional 16-bit RAW mode.
+- **Output** — photos at 1× to 4× your screen size as 16-bit or 8-bit PNG, long exposure,
+  double exposure, exposure bracketing with in-mod HDR merge, and an optional 16-bit RAW
+  file.
 
 ## Crafting
 
@@ -96,14 +103,14 @@ C:\Users\<you>\AppData\Roaming\.minecraft\photos\
 ```
 
 If you run a custom launcher (Modrinth App, Prism, MultiMC, …), it's the `photos` folder
-inside that instance / profile's game folder instead.
+inside that instance / profile's game folder instead. **Shot → Save To** picks another folder.
 
-**Bracketing** is merged into one 16-bit HDR file (`..._HDR.png`) by default. Set **HDR
-Merge** to *Save Each* to get every exposure as its own JPEG with real EXIF
+**Bracketing** is merged into one 16-bit HDR file (`..._HDR.png`) by default. Set **Bracket
+Files** (Shot tab) to *Save Each* to get every exposure as its own JPEG with real EXIF
 (`..._BRACKET_1of3_...`) and combine them yourself in an HDR / photo editor (Lightroom,
 Photoshop, Darktable, …).
 
-**RAW mode** (Frame tab) additionally saves a 16-bit `..._RAW.png` next to each
+**RAW File** (Shot tab) additionally saves a 16-bit `..._RAW.png` next to each
 photo, without the camera's contrast and grade baked in, for more room to edit.
 
 HDR merge and RAW mode both run while an [Iris](https://modrinth.com/mod/iris) shader pack is
@@ -128,8 +135,14 @@ Right-click a camera to pick it up. Then:
 | `Tab` | open / close the settings panel |
 | Scroll | zoom |
 | `F` | pick the focus point |
-| Left click | take the photo |
+| Left click or `F8` | take the photo |
 | Right click | put the camera down |
+| Inventory key | change the lens and filter (camera body) |
+| `X` | freeze time (creative camera) |
+| `H` | hide everything but the picture |
+| `B` | keep the blur on while the menu is open |
+| `F6` | show the game's own HUD |
+| `Ctrl` + `H` | all keys, and change them |
 
 ## Building
 

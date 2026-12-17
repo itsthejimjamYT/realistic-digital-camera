@@ -3,7 +3,6 @@ package com.itsthejimjam.realcamera.client;
 import java.nio.ByteBuffer;
 import java.util.Map;
 
-import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.client.mixin.PostChainAccessor;
 import com.itsthejimjam.realcamera.client.mixin.PostPassAccessor;
 import com.mojang.blaze3d.buffers.GpuBuffer;
@@ -19,12 +18,8 @@ import org.lwjgl.system.MemoryUtil;
  * Film-recipe engine, modelled on modern in-camera film simulations. A recipe is a
  * {@linkplain FilmBase film-simulation base} plus the per-recipe knobs — Dynamic
  * Range, Highlight / Shadow tone, Color, Clarity, Color Chrome + FX Blue, WB Shift,
- * Grain, and a matte "Fade". These are written into the finishing pass's
- * {@code GradeConfig} block (same buffer-swap approach as {@link DofParams} /
- * {@link ExposureParams}); the shader's {@code applyGrade} turns them into a look.
- *
- * <p>The built-in list holds a spread of classic photographic looks. Custom slots ({@link CustomRecipes}) use the exact same model, so "Copy
- * From" is a clean copy rather than an approximation.
+ * Grain, split-toning, and a matte "Fade". Written into the finishing pass's
+ * {@code GradeConfig} block; the shader's {@code applyGrade} turns them into a look.
  */
 public final class FilmParams {
 	private static final String BLOCK = "GradeConfig";
@@ -36,17 +31,17 @@ public final class FilmParams {
 
 	/** Film-simulation base: the colour science before the per-recipe knobs. */
 	public enum FilmBase {
-		STANDARD        ("Standard",     1.00f, 0.50f, 1.00f, false, 1.000f, 1.000f, 1.000f),
-		SOFT         ("Soft",     0.94f, 0.48f, 0.92f, false, 1.010f, 1.000f, 0.996f),
-		MUTED_CHROME("Muted Chrome", 0.90f, 0.44f, 0.74f, false, 0.990f, 1.000f, 1.030f),
-		CLASSIC_NEG   ("Classic Negative",   0.98f, 0.46f, 0.90f, false, 1.025f, 0.995f, 0.985f),
-		WARM_NEG ("Warm Negative", 0.90f, 0.46f, 0.86f, false, 1.045f, 1.000f, 0.930f),
-		NATURAL_NEG     ("Natural Negative",      1.03f, 0.50f, 1.02f, false, 1.000f, 1.000f, 1.000f),
-		PORTRAIT_NEG   ("Portrait Negative",   0.88f, 0.47f, 0.90f, false, 1.010f, 1.000f, 1.005f),
-		CINE_FLAT        ("Cine Flat",         0.82f, 0.46f, 0.72f, false, 1.010f, 1.000f, 1.012f),
-		VIVID_SLIDE        ("Vivid Slide",   1.16f, 0.50f, 1.35f, false, 1.000f, 1.000f, 1.010f),
-		BW_FINE         ("Fine B&W",          1.08f, 0.50f, 0.00f, true,  1.000f, 1.000f, 1.000f),
-		MONOCHROME    ("Monochrome",     1.00f, 0.50f, 0.00f, true,  1.000f, 1.000f, 1.000f);
+		STANDARD    ("Standard",           1.00f, 0.50f, 1.00f, false, 1.000f, 1.000f, 1.000f),
+		SOFT        ("Soft",               0.94f, 0.48f, 0.92f, false, 1.010f, 1.000f, 0.996f),
+		MUTED_CHROME("Muted Chrome",       0.90f, 0.44f, 0.74f, false, 0.990f, 1.000f, 1.030f),
+		CLASSIC_NEG ("Classic Negative",   0.98f, 0.46f, 0.90f, false, 1.025f, 0.995f, 0.985f),
+		WARM_NEG    ("Warm Negative",      0.90f, 0.46f, 0.86f, false, 1.045f, 1.000f, 0.930f),
+		NATURAL_NEG ("Natural Negative",   1.03f, 0.50f, 1.02f, false, 1.000f, 1.000f, 1.000f),
+		PORTRAIT_NEG("Portrait Negative",  0.88f, 0.47f, 0.90f, false, 1.010f, 1.000f, 1.005f),
+		CINE_FLAT   ("Cine Flat",          0.82f, 0.46f, 0.72f, false, 1.010f, 1.000f, 1.012f),
+		VIVID_SLIDE ("Vivid Slide",        1.16f, 0.50f, 1.35f, false, 1.000f, 1.000f, 1.010f),
+		BW_FINE     ("Fine B&W",           1.08f, 0.50f, 0.00f, true,  1.000f, 1.000f, 1.000f),
+		MONOCHROME  ("Monochrome",         1.00f, 0.50f, 0.00f, true,  1.000f, 1.000f, 1.000f);
 
 		public final String label;
 		final float contrast;
@@ -81,7 +76,7 @@ public final class FilmParams {
 		}
 	}
 
-	/** Off / Weak / Strong tri-state (Color Chrome, FX Blue, Grain roughness). */
+	/** Off / Weak / Strong tri-state (Color Chrome, FX Blue, Grain roughness, split amount). */
 	public enum Tri {
 		OFF("Off", 0.0f), WEAK("Weak", 0.5f), STRONG("Strong", 1.0f);
 
@@ -186,7 +181,7 @@ public final class FilmParams {
 	}
 
 	private static final FilmRecipe[] RECIPES = {
-			// Standard = strength 0 → the clean camera render, no grade.
+			// Standard = strength 0 → the clean render, no grade.
 			new FilmRecipe("Standard", FilmBase.STANDARD, DR.DR_STD,
 					0f, 0f, 0, 0, Tri.OFF, Tri.OFF, 0, 0, Tri.OFF, false, 0f, 0, SplitTone.OFF, Tri.OFF, 0.0f),
 
@@ -238,11 +233,6 @@ public final class FilmParams {
 		return RECIPES[Math.floorMod(i, RECIPES.length)].name();
 	}
 
-	private static GpuBuffer buffer;
-
-	private FilmParams() {
-	}
-
 	public static String recipeName(int i) {
 		i = Math.floorMod(i, RECIPE_COUNT);
 		return i < RECIPES.length ? RECIPES[i].name() : CustomRecipes.slotName(i - RECIPES.length);
@@ -269,36 +259,9 @@ public final class FilmParams {
 		s.splitAmt = r.splitAmt().ordinal();
 	}
 
-	/** Physical / panel filters, packed into GradeConfig.G5.yz for {@code blit.fsh}. */
-	private static float filterPolarizer = 0.0f;
-	private static float filterMist = 0.0f;
+	private static GpuBuffer buffer;
 
-	public static void apply(PostChain chain, int recipeIndex, float userStrength) {
-		apply(chain, recipeIndex, userStrength, 0.0f, 0.0f);
-	}
-
-	public static void apply(PostChain chain, int recipeIndex, float userStrength,
-			float polarizer, float mist) {
-		if (!ensureBuffer(chain)) {
-			return;
-		}
-		filterPolarizer = Math.max(0.0f, Math.min(1.0f, polarizer));
-		filterMist = Math.max(0.0f, Math.min(1.0f, mist));
-		int idx = Math.floorMod(recipeIndex, RECIPE_COUNT);
-
-		if (idx < RECIPES.length) {
-			FilmRecipe r = RECIPES[idx];
-			write(r.base(), r.dr(), r.highlight(), r.shadow(), r.color(), r.clarity(),
-					r.chrome(), r.fxBlue(), r.wbR(), r.wbB(), r.grain(), r.grainLarge(),
-					r.fade(), r.monoToneWarm(), r.split(), r.splitAmt(),
-					r.strength() * Math.max(0.0f, userStrength));
-		} else {
-			CustomRecipes.Slot s = CustomRecipes.slot(idx - RECIPES.length);
-			write(base(s.base), dr(s.dr), s.highlight, s.shadow, s.color, s.clarity,
-					tri(s.chrome), tri(s.fxBlue), s.wbR, s.wbB, tri(s.grain), s.grainLarge,
-					s.fade, s.monoToneWarm, splitTone(s.split), tri(s.splitAmt),
-					Math.max(0.0f, userStrength));
-		}
+	private FilmParams() {
 	}
 
 	private static FilmBase base(int i) {
@@ -321,6 +284,41 @@ public final class FilmParams {
 		return v[Math.floorMod(i, v.length)];
 	}
 
+	/** Physical / panel filters, packed into GradeConfig.G5.yz for {@code blit.fsh}. */
+	private static float filterPolarizer = 0.0f;
+	private static float filterMist = 0.0f;
+
+	public static void apply(PostChain chain, int recipeIndex, float userStrength,
+			float polarizer, float mist) {
+		if (!ensureBuffer(chain)) {
+			return;
+		}
+		filterPolarizer = Math.max(0.0f, Math.min(1.0f, polarizer));
+		filterMist = Math.max(0.0f, Math.min(1.0f, mist));
+		int idx = Math.floorMod(recipeIndex, RECIPE_COUNT);
+
+		if (idx < RECIPES.length) {
+			FilmRecipe r = RECIPES[idx];
+			// Recipes tab: Highlights, Shadows, Saturation, Warmth, Clarity go on top of the recipe's own values.
+			// ESTIMATE: one step = one unit of the recipe's own scale; Warmth = WB shift red +1, blue -1.
+			int th = Editor.tweak(0), ts = Editor.tweak(1), tc = Editor.tweak(2), tw = Editor.tweak(3), tk = Editor.tweak(4);
+			float strength = r.strength() * Math.max(0.0f, userStrength);
+			if (r.strength() == 0.0f && (th != 0 || ts != 0 || tc != 0 || tw != 0)) {
+				strength = Math.max(0.0f, userStrength);   // "Standard" is the clean picture: only the tweaks show
+			}
+			write(r.base(), r.dr(), r.highlight() + th, r.shadow() + ts, r.color() + tc, r.clarity() + tk,
+					r.chrome(), r.fxBlue(), r.wbR() + tw, r.wbB() - tw, r.grain(), r.grainLarge(),
+					r.fade(), r.monoToneWarm(), r.split(), r.splitAmt(), strength);
+		} else {
+			CustomRecipes.Slot s = CustomRecipes.slot(idx - RECIPES.length);
+			write(base(s.base), dr(s.dr), s.highlight + Editor.tweak(0), s.shadow + Editor.tweak(1),
+					s.color + Editor.tweak(2), s.clarity + Editor.tweak(4),
+					tri(s.chrome), tri(s.fxBlue), s.wbR + Editor.tweak(3), s.wbB - Editor.tweak(3), tri(s.grain), s.grainLarge,
+					s.fade, s.monoToneWarm, splitTone(s.split), tri(s.splitAmt),
+					Math.max(0.0f, userStrength));
+		}
+	}
+
 	private static void write(FilmBase b, DR dr, float highlight, float shadow, int color, int clarity,
 			Tri chrome, Tri fxBlue, int wbR, int wbB, Tri grain, boolean grainLarge,
 			float fade, int monoToneWarm, SplitTone split, Tri splitAmt, float strength) {
@@ -337,8 +335,7 @@ public final class FilmParams {
 				.putVec4(wbR, wbB, monoToneWarm, b.mono ? 1.0f : 0.0f)
 				.putVec4(b.contrast, b.pivot, b.sat, strength)
 				.putVec4(b.tintR, b.tintG, b.tintB, grainBoost)
-				.putVec4(grainLarge ? 1.0f : 0.0f, filterPolarizer, filterMist,
-						PhotoModeSession.captureShakeBlur01())
+				.putVec4(grainLarge ? 1.0f : 0.0f, filterPolarizer, filterMist, PhotoModeSession.captureShakeBlur01())
 				.putVec4(split.sr, split.sg, split.sb, sAmt)
 				.putVec4(split.hr, split.hg, split.hb, 0.0f);
 		SCRATCH.rewind();
@@ -359,7 +356,7 @@ public final class FilmParams {
 					return true;
 				}
 				if (buffer == null) {
-					buffer = RenderSystem.getDevice().createBuffer(
+					buffer = Mc.buffer(
 							() -> "realcamera GradeConfig",
 							GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,
 							(long) SIZE);
@@ -369,7 +366,7 @@ public final class FilmParams {
 				return true;
 			}
 		} catch (Throwable t) {
-			PhotoMode.LOGGER.warn("[Photo Mode] Grade uniform setup failed: {}", t.toString());
+			PhotoControls.LOGGER.warn("[Photo Mode] Film uniform setup failed: {}", t.toString());
 		}
 		return false;
 	}

@@ -1,6 +1,5 @@
 package com.itsthejimjam.realcamera.client;
 
-import com.itsthejimjam.realcamera.PhotoMode;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.NativeImage;
 
@@ -9,15 +8,15 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Live histogram for the viewfinder. Every so often (the scene is frozen, so a few
- * updates a second is plenty) it reads the finished frame back from the GPU, bins it
- * on the CPU, and caches the result for {@link PhotoOverlay} to draw.
+ * Live histogram + reflected-light meter for the viewfinder. Every so often it reads the
+ * finished frame back from the GPU, bins it on the CPU, and caches the result for
+ * {@link SettingsOverlay} to draw. The meter's error-in-stops drives the P/A/S auto
+ * exposure ({@link FilterSession#driveAutoExposure()}).
  */
 public final class Histogram {
 	private static final int BINS = 128;
-	/** Readback cadence. Low enough that the light meter tracks a pan without feeling
-	 *  laggy; the scene's game ticks are frozen so this is cheap. */
-	private static final int SAMPLE_EVERY_FRAMES = 10;
+	/** Readback cadence, in frames. A few updates a second is plenty for a live graph. */
+	private static final int SAMPLE_EVERY_FRAMES = 12;
 	private static final int PIXEL_STRIDE = 4;
 
 	private static final int[] R = new int[BINS];
@@ -28,8 +27,7 @@ public final class Histogram {
 	private static int maxLum = 1;
 	private static boolean hasData = false;
 
-	/** Center-weighted mean display luma (0..1) of the last sampled frame, for the light
-	 *  meter. Reflected-light metering: it swings with whatever the lens is pointed at. */
+	/** Center-weighted mean display luma (0..1) of the last sampled frame, for the meter. */
 	private static volatile float meanLuma = 0.45f;
 	private static volatile boolean meterHasData = false;
 	/** Display luma we call a "correct" exposure — the meter reads 0 here. */
@@ -37,6 +35,9 @@ public final class Histogram {
 
 	private static int frame = 0;
 	private static volatile boolean busy = false;
+	/** Counts the steps auto exposure took; a reading belongs to the step its frame was drawn with. */
+	private static volatile int step = 0;
+	private static volatile int readingOf = -1;
 
 	private Histogram() {
 	}
@@ -48,28 +49,41 @@ public final class Histogram {
 	public static void clear() {
 		hasData = false;
 		meterHasData = false;
+		readingOf = -1;
+	}
+
+	/** Reset the sample cadence when the filter is re-enabled. */
+	public static void resetCadence() {
+		frame = 0;
 	}
 
 	/** Exposure error in stops from the active metering pattern: negative = the framed
-	 *  scene will render dark with the current settings, positive = bright. 0 until the
-	 *  first sample lands. */
+	 *  scene renders dark with the current settings, positive = bright. 0 until the first
+	 *  sample lands. */
 	public static float meterStops() {
 		return meterHasData
 				? (float) (Math.log(Math.max(meanLuma, 1.0e-3f) / METER_TARGET) / Math.log(2.0))
 				: 0.0f;
 	}
 
-	/** True once a frame has been metered — the P/A/S auto-exposure driver waits for this. */
+	/** True once a frame drawn with the current exposure has been metered — the auto-exposure driver waits for this. */
 	public static boolean meterReady() {
-		return meterHasData;
+		return meterHasData && readingOf == step;
 	}
 
-	/** Called at the end of the frame while photo mode is active and not capturing. */
+	/** Auto exposure changed a dial: the next reading has to come from a frame that shows it (using one reading twice
+	 *  overshoots, and the exposure swings back and forth). */
+	public static void stepped() {
+		step++;
+		frame = 0;
+	}
+
+	/** Called at the end of the frame while the filter is active and not capturing. */
 	public static void maybeSample(RenderTarget target) {
-		// Sample when the histogram or light meter is shown, and always when the
-		// exposure driver is live (an auto shooting mode, or Auto ISO).
-		boolean needed = DisplayAids.histogramOn() || DisplayAids.meterOn()
-				|| PhotoModeSession.shootModeIndex() != 3 || PhotoModeSession.isoAuto();
+		// Sample when the histogram or meter is shown, and always when an auto mode /
+		// Auto ISO needs a fresh reading to drive.
+		boolean needed = FilterSession.histogramOn() || FilterSession.meterOn()
+				|| FilterSession.shootModeIndex() != 3 || FilterSession.isoAuto();
 		if (target == null || busy || PhotoCapture.wantsBigFrame() || !needed) {
 			return;
 		}
@@ -77,12 +91,14 @@ public final class Histogram {
 			return;
 		}
 		busy = true;
+		int of = step;
 		try {
-			Screenshot.takeScreenshot(target, 1, image -> {
+			Mc.screenshot(target, 1, image -> {
 				try {
 					compute(image);
+					readingOf = of;
 				} catch (Throwable t) {
-					PhotoMode.LOGGER.warn("[Photo Mode] histogram compute failed: {}", t.toString());
+					PhotoControls.LOGGER.warn("[Photo Mode] histogram compute failed: {}", t.toString());
 				} finally {
 					image.close();
 					busy = false;
@@ -100,7 +116,7 @@ public final class Histogram {
 		int[] nl = new int[BINS];
 		int w = image.getWidth();
 		int h = image.getHeight();
-		// Meter only inside the framed crop — the letterbox bars aren't part of the shot.
+		// Meter inside the framing crop — the letterbox bars aren't part of the shot.
 		int[] crop = Framing.cropRect(w, h);
 		int mx0 = crop[0];
 		int my0 = crop[1];
@@ -109,15 +125,15 @@ public final class Histogram {
 		int mcx = (mx0 + mx1) / 2;
 		int mcy = (my0 + my1) / 2;
 		// Metering pattern: 0 matrix (flat), 1 centre-weighted, 2 spot at the focus point.
-		int meter = PhotoModeSession.meteringMode();
-		int spotCx = clamp(Math.round(PhotoModeSession.getFocusU() * w), mx0, mx1 - 1);
-		int spotCy = clamp(Math.round((1.0f - PhotoModeSession.getFocusV()) * h), my0, my1 - 1);
+		int meter = FilterSession.meteringMode();
+		int spotCx = clamp(Math.round(FilterSession.getFocusU() * w), mx0, mx1 - 1);
+		int spotCy = clamp(Math.round((1.0f - FilterSession.getFocusV()) * h), my0, my1 - 1);
 		double spotR2 = Math.pow(Math.max(crop[2], crop[3]) * 0.06, 2.0);
 		double lumaWeighted = 0.0;
 		double weightTotal = 0.0;
 		for (int y = 0; y < h; y += PIXEL_STRIDE) {
 			for (int x = 0; x < w; x += PIXEL_STRIDE) {
-				int p = image.getPixel(x, y);
+				int p = Mc.pixel(image, x, y);
 				int r = (p >> 16) & 0xFF;
 				int g = (p >> 8) & 0xFF;
 				int b = p & 0xFF;
@@ -140,7 +156,6 @@ public final class Histogram {
 				} else if (meter == 0) {
 					wgt = 1.0;
 				} else {
-					// Centre-weighted: the middle ~40% of the frame counts ~4x the edges.
 					boolean inner = Math.abs(x - mcx) * 5 < crop[2] && Math.abs(y - mcy) * 5 < crop[3];
 					wgt = inner ? 4.0 : 1.0;
 				}
@@ -167,15 +182,6 @@ public final class Histogram {
 		}
 	}
 
-	/** width of the graph = one pixel per bin, plus a small border. */
-	public static int width() {
-		return BINS + 10;
-	}
-
-	public static int height() {
-		return 100;
-	}
-
 	private static final int COMPACT_COLS = 64;
 
 	public static int compactWidth() {
@@ -195,37 +201,30 @@ public final class Histogram {
 		return (int) Math.round(Math.sqrt((double) count / max) * span);
 	}
 
-	public static void draw(GuiGraphicsExtractor graphics, int x, int y) {
-		drawScaled(graphics, x, y, BINS, height());
-	}
-
-	/** Smaller build for a pinned overlay corner (tight aspect ratios). */
-	public static void drawCompact(GuiGraphicsExtractor graphics, int x, int y) {
-		drawScaled(graphics, x, y, COMPACT_COLS, compactHeight());
-	}
-
-	private static synchronized void drawScaled(GuiGraphicsExtractor graphics, int x, int y, int cols, int h) {
+	/** Compact build for a pinned overlay corner. */
+	public static synchronized void drawCompact(GuiGraphicsExtractor graphics, int x, int y) {
+		int cols = COMPACT_COLS;
+		int h = compactHeight();
 		int w = cols + 10;
-		graphics.fill(x, y, x + w, y + h, DisplayAids.fade(0xC8000000));
-		graphics.fill(x, y, x + w, y + 1, DisplayAids.fade(0x40FFFFFF));
-		graphics.fill(x, y + h - 1, x + w, y + h, DisplayAids.fade(0x40FFFFFF));
+		graphics.fill(x, y, x + w, y + h, fade(0xC8000000));
+		graphics.fill(x, y, x + w, y + 1, fade(0x40FFFFFF));
+		graphics.fill(x, y + h - 1, x + w, y + h, fade(0x40FFFFFF));
 
 		int plotTop = y + 13;
 		int bottom = y + h - 4;
 		int span = bottom - plotTop;
 
-		graphics.text(Minecraft.getInstance().font,
-				DisplayAids.histogramMode() == 2 ? "LUMA" : "RGB", x + 5, y + 3, DisplayAids.fade(0xFF909090), false);
+		Ui.text(graphics, FilterSession.histogramMode() == 2 ? "LUMA" : "RGB", x + 5, y + 1, Ui.FONT, fade(0xFF909090), false);
 
-		graphics.fill(x + 5, bottom, x + 5 + cols, bottom + 1, DisplayAids.fade(0x33FFFFFF));
+		graphics.fill(x + 5, bottom, x + 5 + cols, bottom + 1, fade(0x33FFFFFF));
 		for (int q = 1; q < 4; q++) {
-			graphics.verticalLine(x + 5 + q * cols / 4, plotTop, bottom, DisplayAids.fade(0x18FFFFFF));
+			Mc.verticalLine(graphics, x + 5 + q * cols / 4, plotTop, bottom, fade(0x18FFFFFF));
 		}
 		if (!hasData) {
 			return;
 		}
 
-		boolean luma = DisplayAids.histogramMode() == 2;
+		boolean luma = FilterSession.histogramMode() == 2;
 		for (int c = 0; c < cols; c++) {
 			int b0 = c * BINS / cols;
 			int b1 = Math.max(b0 + 1, (c + 1) * BINS / cols);
@@ -241,17 +240,19 @@ public final class Histogram {
 			}
 			int bx = x + 5 + c;
 			if (luma) {
-				graphics.verticalLine(bx, bottom, bottom - barHeight(l, maxLum, span), DisplayAids.fade(0xE0FFFFFF));
+				Mc.verticalLine(graphics, bx, bottom, bottom - barHeight(l, maxLum, span), fade(0xE0FFFFFF));
 			} else {
-				graphics.verticalLine(bx, bottom, bottom - barHeight(b, maxRgb, span), DisplayAids.fade(0x907090FF));
-				graphics.verticalLine(bx, bottom, bottom - barHeight(g, maxRgb, span), DisplayAids.fade(0x9070FF70));
-				graphics.verticalLine(bx, bottom, bottom - barHeight(r, maxRgb, span), DisplayAids.fade(0x90FF7070));
+				Mc.verticalLine(graphics, bx, bottom, bottom - barHeight(b, maxRgb, span), fade(0x907090FF));
+				Mc.verticalLine(graphics, bx, bottom, bottom - barHeight(g, maxRgb, span), fade(0x9070FF70));
+				Mc.verticalLine(graphics, bx, bottom, bottom - barHeight(r, maxRgb, span), fade(0x90FF7070));
 			}
 		}
 	}
 
-	/** Reset the sample cadence when re-entering. */
-	public static void resetCadence() {
-		frame = 0;
+	/** Scale an ARGB colour's alpha by the overlay-opacity setting. */
+	static int fade(int argb) {
+		float a = FilterSession.hudAlpha();
+		int alpha = Math.round(((argb >>> 24) & 0xFF) * a);
+		return (alpha << 24) | (argb & 0x00FFFFFF);
 	}
 }

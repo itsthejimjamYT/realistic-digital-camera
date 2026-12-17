@@ -1,8 +1,9 @@
 package com.itsthejimjam.realcamera.client.mixin;
 
-import com.itsthejimjam.realcamera.client.PhotoModeSession;
-import com.itsthejimjam.realcamera.client.PhotoPanelScreen;
+import com.itsthejimjam.realcamera.client.Mc;
+import com.itsthejimjam.realcamera.client.FilterSession;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,23 +12,20 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * While photo mode is active the scroll wheel controls zoom instead of the hotbar.
- * With the settings panel open it instead steps the setting under the pointer, and
- * zoom is locked so it can't drift while you dial values in.
+ * While photo mode is active and no screen is open, the scroll wheel controls zoom
+ * instead of the hotbar. With the settings panel open, scroll is left alone — vanilla's
+ * own {@code onScroll} already forwards it to the open {@code Screen}, which
+ * {@code SettingsPanelScreen} handles itself (stepping the hovered control).
  */
 @Mixin(MouseHandler.class)
 public class MouseScrollMixin {
 
 	@Inject(method = "onScroll(JDD)V", at = @At("HEAD"), cancellable = true)
 	private void realcamera$scrollToZoom(long handle, double xOffset, double yOffset, CallbackInfo ci) {
-		if (!PhotoModeSession.isActive()) {
+		if (!FilterSession.isActive() || Mc.screen() != null) {
 			return;
 		}
-		if (PhotoPanelScreen.isOpen()) {
-			PhotoPanelScreen.scrollHovered(yOffset);
-		} else {
-			PhotoModeSession.adjustZoom(yOffset);
-		}
+		FilterSession.adjustZoom(yOffset);
 		ci.cancel();
 	}
 }

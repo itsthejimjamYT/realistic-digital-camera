@@ -69,9 +69,9 @@ import org.lwjgl.system.MemoryUtil;
  * rather than assuming the live render target, so callers can point it at whatever the
  * live grade chain itself is actually reading that frame. For a normal shot that's the
  * pristine {@code mainRenderTarget}, sampled BEFORE the grade chain (see
- * {@code CaptureHookMixin}) overwrites {@code minecraft:main} with the graded result each
+ * {@code ShaderPackEffectMixin}) overwrites {@code minecraft:main} with the graded result each
  * frame — by the time {@code PhotoCapture.grabIfReady} fires, that's already happened. For
- * a long exposure it's {@code PhotoModeSession.colorViewOverride()} — the CPU-stacked,
+ * a long exposure it's {@code FilterSession.colorViewOverride()} — the CPU-stacked,
  * peak-recovered result {@code PhotoCapture.developStack()} uploads, which is what the
  * live chain is ALSO reading during the develop phase (via
  * {@code mixin/PostPassInputMixin.java}, not the raw render target at all). Using the
@@ -99,17 +99,13 @@ public final class HdrCapture {
 	private static final String BLOCK = "ExposeConfig";
 	/** Padded to 16 bytes (two unused trailing floats) even though only two floats are
 	 *  actually used — every other uniform buffer in this mod (FilmConfig 16, GradeConfig
-	 *  128, DofConfig 48, AidConfig 16) is a multiple of 16, and an 8-byte one turned out
+	 *  128, DofConfig 80, AidConfig 16) is a multiple of 16, and an 8-byte one turned out
 	 *  to reliably crash the game the instant this pass ran, at any resolution — GPU APIs
 	 *  generally expect uniform buffers sized to a 16-byte multiple. */
 	private static final int UNIFORM_SIZE = 16;
 	private static final ByteBuffer SCRATCH = MemoryUtil.memAlloc(UNIFORM_SIZE);
 
 	private static final String DOF_BLOCK = "DofConfig";
-	/** Same layout/size as the live DofConfig block (see DofParams) — float + float + vec2
-	 *  + 5 float, rounded up to a multiple of 16. */
-	private static final int DOF_SIZE = 48;
-	private static final ByteBuffer DOF_SCRATCH = MemoryUtil.memAlloc(DOF_SIZE);
 
 	/** HARD KILL SWITCH for just the DoF reproduction below, independent of
 	 *  RAW_FILE_DISABLED — if this specific stage ever misbehaves, this falls back to
@@ -220,7 +216,7 @@ public final class HdrCapture {
 			dofUniformBuffer = RenderSystem.getDevice().createBuffer(
 					() -> "realcamera DofConfig (RAW)",
 					GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,
-					(long) DOF_SIZE);
+					(long) DofParams.SIZE);
 		} catch (Throwable t) {
 			dofPipelinesValid = false;
 			PhotoMode.LOGGER.error("[Photo Mode] HdrCapture DoF pipeline compile failed", t);
@@ -267,14 +263,14 @@ public final class HdrCapture {
 	 * so it's always current by the time a caller decides to read it back.
 	 *
 	 * @param colorView the frame to expose — the live pristine render target for a normal
-	 *                  shot, or {@code PhotoModeSession.colorViewOverride()} (the stacked
+	 *                  shot, or {@code FilterSession.colorViewOverride()} (the stacked
 	 *                  long-exposure result) when that's set. Callers resolve which one;
 	 *                  this class just exposes whatever view it's handed.
 	 * @param depthView scene depth for DoF reproduction, or {@code null} to skip it (the
 	 *                   RAW file then comes out sharp everywhere, as before).
 	 */
 	public static void capture(GpuTextureView colorView, int width, int height, GpuTextureView depthView,
-			float exposureMult, float whiteBalance, float aperture, float focusU, float focusV) {
+			float exposureMult, float whiteBalance) {
 		ensurePipeline();
 		if (!pipelineValid) {
 			return;
@@ -284,7 +280,7 @@ public final class HdrCapture {
 
 			GpuTextureView colorSource = colorView;
 			if (!RAW_DOF_DISABLED && dofPipelinesValid && depthView != null) {
-				colorSource = runDofGather(colorView, depthView, aperture, focusU, focusV);
+				colorSource = runDofGather(colorView, depthView);
 			}
 
 			SCRATCH.clear();
@@ -319,20 +315,11 @@ public final class HdrCapture {
 
 	/** Three private passes — separable pre-blur (H then V), then the same disc-gather
 	 *  shader the live preview uses — against our own textures, reusing the live DoF
-	 *  settings computed by {@link DofParams#compute}. See the class doc for why this is
+	 *  block the chain just got from {@link DofParams}. See the class doc for why this is
 	 *  NOT sourced from the live JSON chain instead. Returns the gathered texture's view,
 	 *  to feed into the expose pass in place of the pristine source. */
-	private static GpuTextureView runDofGather(GpuTextureView colorView, GpuTextureView depthView,
-			float aperture, float focusU, float focusV) {
-		DofParams.DofConfigValues v = DofParams.compute(aperture, focusU, focusV);
-		DOF_SCRATCH.clear();
-		Std140Builder.intoBuffer(DOF_SCRATCH)
-				.putFloat(v.blurStrength()).putFloat(v.maxRadius()).putVec2(v.focusU(), v.focusV())
-				.putFloat(v.farBlurGain()).putFloat(v.softKnee()).putFloat(v.hlBoost())
-				.putFloat(v.hlThreshold()).putFloat(v.onsetMaxPx())
-				.putFloat(0.0f).putFloat(0.0f).putFloat(0.0f);
-		DOF_SCRATCH.rewind();
-		RenderSystem.getDevice().createCommandEncoder().writeToBuffer(dofUniformBuffer.slice(), DOF_SCRATCH);
+	private static GpuTextureView runDofGather(GpuTextureView colorView, GpuTextureView depthView) {
+		DofParams.copyTo(dofUniformBuffer);
 
 		GpuSampler linear = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 		GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);

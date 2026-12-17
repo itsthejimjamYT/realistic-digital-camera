@@ -1,4 +1,4 @@
-package com.itsthejimjam.realcamera.client.config;
+package com.itsthejimjam.realcamera.client;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -11,34 +11,26 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import com.google.gson.Gson;
-import com.google.gson.annotations.SerializedName;
 import com.google.gson.GsonBuilder;
-import com.itsthejimjam.realcamera.PhotoMode;
+import com.google.gson.annotations.SerializedName;
 
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Mth;
 
 /**
- * User-tunable settings, saved to {@code config/realcamera.json}. Everything here is a
- * multiplier or offset applied on top of the built-in tuned formulas, so a fresh file
- * (all defaults) renders identically to having no config at all.
+ * User-tunable rendering settings, saved to {@code config/realcamera.json}.
+ * Everything here is a multiplier or offset on top of the built-in tuned formulas, so a
+ * fresh file (all defaults) renders identically to having no config at all.
  *
- * <p>Read live every frame by {@link com.itsthejimjam.realcamera.client.DofParams},
- * {@link com.itsthejimjam.realcamera.client.ExposureParams} and
- * {@link com.itsthejimjam.realcamera.client.PhotoModeSession}, so edits from the Mod Menu screen
- * take effect immediately. The getters clamp, so a hand-edited file can't break rendering.
+ * <p>Read live every frame by {@link DofParams} and {@link ExposureParams}, so edits
+ * from the panel's "Mod Settings" tab take effect immediately. The getters clamp, so a
+ * hand-edited file can't break rendering.
  */
-public final class PhotoConfig {
+public final class JbsConfig {
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final Path PATH =
-			FabricLoader.getInstance().getConfigDir().resolve("realcamera.json");
+			Loader.configDir().resolve("realcamera.json");
 
-	private static PhotoConfig instance = new PhotoConfig();
-
-	public static PhotoConfig get() {
-		return instance;
-	}
+	private static JbsConfig instance = new JbsConfig();
 
 	// ---- Depth of field ----
 	/** Multiplies the CoC ramp rate. 1 = as tuned. */
@@ -47,8 +39,6 @@ public final class PhotoConfig {
 	public float blurRadius = 1.0f;
 	/** Extra gain on the far "no depth" layer (sky + LOD terrain with no depth). */
 	public float backgroundBlurGain = 1.3f;
-
-	// ---- Depth of field (advanced) ----
 	/** Dioptric knee width — how gently blur eases in around the focus plane. */
 	public float focusTransitionSoftness = 0.045f;
 	/** How much out-of-focus highlights bloom toward bright discs. 0 = off. */
@@ -66,15 +56,12 @@ public final class PhotoConfig {
 	/** ISO at which grain begins to appear. */
 	public int grainOnsetIso = 3200;
 
+
 	// ---- Long exposure ----
-	/** How strongly a long exposure recovers transient highlights (star trails, sparks —
-	 *  anything bright that only passes through a given pixel in a few sub-frames) toward
-	 *  their peak brightness instead of the plain stacked average. 0 = plain average (a
-	 *  star trail dims by roughly the sub-frame count, same as before this existed); 1 =
-	 *  fully recovers to the brightest value any sub-frame saw at that pixel. Static
-	 *  content (peak ≈ average, since it doesn't flicker through the frame) is untouched
-	 *  either way — this only pulls up pixels where something briefly flashed brighter
-	 *  than the average, so it can't uniformly brighten the whole shot. */
+	/** How strongly transient highlights (star trails) are recovered above the plain
+	 *  average. 0 = off (plain averaged blur only), 1 = up to the brightest value seen.
+	 *  Default kept low — at full strength recovered stars read as noticeably harsher/
+	 *  punchier than a real trail should look. */
 	public float starTrailIntensity = 0.15f;
 
 	// ---- RAW Mode ----
@@ -96,77 +83,61 @@ public final class PhotoConfig {
 	 *  tools/settings themselves. */
 	public boolean autoMergeHdr = true;
 
-	// ---- Lens / zoom ----
-	/** Longest zoom the scroll wheel reaches, as a multiple of the base lens. */
-	public float maxZoom = 8.0f;
-	/** Widest field of view the lens reaches, in degrees. */
-	public float widestFov = 124.0f;
-	/** Field of view of the "normal" lens (zoom = 1), in degrees. */
-	public float baseFov = 70.0f;
+	/** The values as they are in the file (the settings screen edits them, then calls {@link #save}). */
+	public static JbsConfig get() {
+		return instance;
+	}
 
 	// ---- clamped accessors ----
 
-	public float blurIntensity() {
-		return Mth.clamp(blurIntensity, 0.25f, 3.0f);
+	public static float blurIntensity() {
+		return Mc.clamp(instance.blurIntensity, 0.25f, 3.0f);
 	}
 
-	public float blurRadius() {
-		return Mth.clamp(blurRadius, 0.25f, 3.0f);
+	public static float blurRadius() {
+		return Mc.clamp(instance.blurRadius, 0.25f, 3.0f);
 	}
 
-	public float backgroundBlurGain() {
-		return Mth.clamp(backgroundBlurGain, 0.5f, 3.0f);
+	public static float backgroundBlurGain() {
+		return Mc.clamp(instance.backgroundBlurGain, 0.5f, 3.0f);
 	}
 
-	public float focusTransitionSoftness() {
-		return Mth.clamp(focusTransitionSoftness, 0.01f, 0.15f);
+	public static float focusTransitionSoftness() {
+		return Mc.clamp(instance.focusTransitionSoftness, 0.01f, 0.15f);
 	}
 
-	public float highlightBloom() {
-		return Mth.clamp(highlightBloom, 0.0f, 1.0f);
+	public static float highlightBloom() {
+		return Mc.clamp(instance.highlightBloom, 0.0f, 1.0f);
 	}
 
-	public float highlightThreshold() {
-		return Mth.clamp(highlightThreshold, 0.5f, 0.95f);
+	public static float highlightThreshold() {
+		return Mc.clamp(instance.highlightThreshold, 0.5f, 0.95f);
 	}
 
-	public float blurOnsetPixels() {
-		return Mth.clamp(blurOnsetPixels, 1.0f, 15.0f);
+	public static float blurOnsetPixels() {
+		return Mc.clamp(instance.blurOnsetPixels, 1.0f, 15.0f);
 	}
 
-	public float grainAmount() {
-		return Mth.clamp(grainAmount, 0.0f, 3.0f);
+	public static float grainAmount() {
+		return Mc.clamp(instance.grainAmount, 0.0f, 3.0f);
 	}
 
-	public float grainSize() {
-		return Mth.clamp(grainSize, 0.5f, 3.0f);
+	public static float grainSize() {
+		return Mc.clamp(instance.grainSize, 0.5f, 3.0f);
 	}
 
-	public int grainOnsetIso() {
-		return Mth.clamp(grainOnsetIso, 200, 25600);
+	public static int grainOnsetIso() {
+		return Mc.clamp(instance.grainOnsetIso, 200, 25600);
 	}
 
-	public float starTrailIntensity() {
-		return Mth.clamp(starTrailIntensity, 0.0f, 1.0f);
+
+	public static float starTrailIntensity() {
+		return Mc.clamp(instance.starTrailIntensity, 0.0f, 1.0f);
 	}
 
-	public float maxZoom() {
-		return Mth.clamp(maxZoom, 2.0f, 20.0f);
-	}
-
-	public float widestFov() {
-		return Mth.clamp(widestFov, 90.0f, 150.0f);
-	}
-
-	public float baseFov() {
-		return Mth.clamp(baseFov, 40.0f, 90.0f);
-	}
-
-	// ---- load / save ----
-
-	// ---- panel wiring: each knob as a discrete option list, matching the settings panel's
-	//      cell model. Editing one writes the live value; PhotoConfig is re-saved when the
-	//      panel closes (see saveIfDirty). ----
+	// ---- panel wiring: each knob as a discrete option list, matching the panel's cell
+	//      model. Editing one writes the live value; the file is re-saved when the panel
+	//      closes (see saveIfDirty). ----
 
 	private static boolean dirty = false;
 
@@ -194,11 +165,11 @@ public final class PhotoConfig {
 		}
 
 		public int index() {
-			return Mth.clamp(Math.round((get.get() - min) / step), 0, options.length - 1);
+			return Mc.clamp(Math.round((get.get() - min) / step), 0, options.length - 1);
 		}
 
 		public void select(int i) {
-			set.accept(min + Mth.clamp(i, 0, options.length - 1) * step);
+			set.accept(min + Mc.clamp(i, 0, options.length - 1) * step);
 			dirty = true;
 		}
 
@@ -212,7 +183,7 @@ public final class PhotoConfig {
 		}
 	}
 
-	private static PhotoConfig c() {
+	private static JbsConfig c() {
 		return instance;
 	}
 
@@ -236,12 +207,6 @@ public final class PhotoConfig {
 			() -> c().grainSize, v -> c().grainSize = v);
 	public static final Knob STAR_TRAILS = new Knob(0.0f, 1.0f, 0.05f, 0.15f, "%.2f",
 			() -> c().starTrailIntensity, v -> c().starTrailIntensity = v);
-	public static final Knob MAX_ZOOM = new Knob(2.0f, 20.0f, 0.5f, 8.0f, "%.1fx",
-			() -> c().maxZoom, v -> c().maxZoom = v);
-	public static final Knob WIDEST_FOV = new Knob(90.0f, 150.0f, 1.0f, 124.0f, "%.0f deg",
-			() -> c().widestFov, v -> c().widestFov = v);
-	public static final Knob BASE_FOV = new Knob(40.0f, 90.0f, 1.0f, 70.0f, "%.0f deg",
-			() -> c().baseFov, v -> c().baseFov = v);
 
 	/** Grain-onset ISO, presented as full stops (ISO 200..25600). */
 	public static final String[] GRAIN_ISO_OPTIONS = {
@@ -249,11 +214,11 @@ public final class PhotoConfig {
 
 	public static int grainOnsetIsoIndex() {
 		int stop = (int) Math.round(Math.log(c().grainOnsetIso / 100.0) / Math.log(2.0));
-		return Mth.clamp(stop - 1, 0, GRAIN_ISO_OPTIONS.length - 1);
+		return Mc.clamp(stop - 1, 0, GRAIN_ISO_OPTIONS.length - 1);
 	}
 
 	public static void setGrainOnsetIsoIndex(int i) {
-		c().grainOnsetIso = 100 << (Mth.clamp(i, 0, GRAIN_ISO_OPTIONS.length - 1) + 1);
+		c().grainOnsetIso = 100 << (Mc.clamp(i, 0, GRAIN_ISO_OPTIONS.length - 1) + 1);
 		dirty = true;
 	}
 
@@ -264,6 +229,50 @@ public final class PhotoConfig {
 	public static void resetGrainOnsetIso() {
 		c().grainOnsetIso = 3200;
 		dirty = true;
+	}
+
+	/** Shot tab, Save To: where photos go; empty = the game's screenshots folder. */
+	private String photoDir = "";
+
+	public static String photoDir() {
+		return c().photoDir;
+	}
+
+	public static void setPhotoDir(String dir) {
+		c().photoDir = dir == null ? "" : dir;
+		save();
+	}
+
+	/** Side windows' place and size, by window: "x y width height" (x, y as screen fractions; -1 = default). */
+	private java.util.Map<String, String> sideLayout = new java.util.HashMap<>();
+
+	public static String sideLayout(String key) {
+		java.util.Map<String, String> m = c().sideLayout;
+		return m == null ? null : m.get(key);
+	}
+
+	public static void setSideLayout(String key, String value) {
+		if (c().sideLayout == null) {
+			c().sideLayout = new java.util.HashMap<>();
+		}
+		if (value == null) {
+			c().sideLayout.remove(key);
+		} else {
+			c().sideLayout.put(key, value);
+		}
+		save();
+	}
+
+	/** Shot > File Type: PNG 16-bit (spec default) or 8-bit. */
+	private boolean png16 = true;
+
+	public static boolean png16() {
+		return c().png16;
+	}
+
+	public static void setPng16(boolean on) {
+		c().png16 = on;
+		save();
 	}
 
 	public static final String[] TOGGLE = {"Off", "On"};
@@ -308,6 +317,8 @@ public final class PhotoConfig {
 		dirty = true;
 	}
 
+	// ---- load / save ----
+
 	/** Persist if a panel edit changed anything (called when the panel closes). */
 	public static void saveIfDirty() {
 		if (dirty) {
@@ -319,12 +330,13 @@ public final class PhotoConfig {
 	public static void load() {
 		if (Files.exists(PATH)) {
 			try (Reader r = Files.newBufferedReader(PATH, StandardCharsets.UTF_8)) {
-				PhotoConfig loaded = GSON.fromJson(r, PhotoConfig.class);
+				JbsConfig loaded = GSON.fromJson(r, JbsConfig.class);
 				if (loaded != null) {
 					instance = loaded;
 				}
 			} catch (Exception e) {
-				PhotoMode.LOGGER.warn("[Photo Mode] could not read {} — using defaults: {}",
+				PhotoControls.LOGGER.warn(
+						"[Photo Mode] could not read {} — using defaults: {}",
 						PATH.getFileName(), e.toString());
 			}
 		}
@@ -338,8 +350,11 @@ public final class PhotoConfig {
 				GSON.toJson(instance, w);
 			}
 		} catch (IOException e) {
-			PhotoMode.LOGGER.error("[Photo Mode] could not write {}: {}",
+			PhotoControls.LOGGER.error("[Photo Mode] could not write {}: {}",
 					PATH.getFileName(), e.toString());
 		}
+	}
+
+	private JbsConfig() {
 	}
 }

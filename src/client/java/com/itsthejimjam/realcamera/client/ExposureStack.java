@@ -1,9 +1,6 @@
 package com.itsthejimjam.realcamera.client;
 
-import com.itsthejimjam.realcamera.client.config.PhotoConfig;
 import com.mojang.blaze3d.platform.NativeImage;
-
-import net.minecraft.util.Mth;
 
 /**
  * CPU accumulator for a long exposure. Each sub-frame is read back from the GPU and
@@ -74,7 +71,7 @@ public final class ExposureStack {
 		int i = 0;
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
-				int p = image.getPixel(x, y);
+				int p = Mc.pixel(image, x, y);
 				fold(i, (p >> 16) & 0xFF);
 				fold(i + 1, (p >> 8) & 0xFF);
 				fold(i + 2, p & 0xFF);
@@ -107,7 +104,7 @@ public final class ExposureStack {
 	public NativeImage finish() {
 		NativeImage out = new NativeImage(width, height, false);
 		int denom = Math.max(1, frames);
-		float strength = PhotoConfig.get().starTrailIntensity();
+		float strength = JbsConfig.starTrailIntensity();
 
 		// Sub-frames are now sampled densely enough (LongExposure.subFrames, up to 160
 		// across the shutter range) that a star's path is mostly a fine dotted line
@@ -139,7 +136,7 @@ public final class ExposureStack {
 			// The peak buffer isn't needed past this point — let it go before the dilate
 			// allocates its scratch, so the two never coexist.
 			peak = null;
-			int radius = Mth.clamp(Math.round(strength * 2.0f * Math.max(width, height) / 2048.0f), 0, 4);
+			int radius = Mc.clamp(Math.round(strength * 2.0f * Math.max(width, height) / 2048.0f), 0, 4);
 			if (radius > 0) {
 				dilate(starSignal, radius);
 			}
@@ -152,7 +149,7 @@ public final class ExposureStack {
 				int r = starRecover(sum[i], starSignal, i, denom, strength);
 				int g = starRecover(sum[i + 1], starSignal, i + 1, denom, strength);
 				int b = starRecover(sum[i + 2], starSignal, i + 2, denom, strength);
-				out.setPixel(x, outY, 0xFF000000 | (r << 16) | (g << 8) | b);
+				Mc.setPixel(out, x, outY, 0xFF000000 | (r << 16) | (g << 8) | b);
 				i += 3;
 			}
 		}
@@ -221,7 +218,7 @@ public final class ExposureStack {
 			return avg;
 		}
 		float blend = Math.min(1.0f, excess / STAR_RAMP) * strength;
-		return Mth.clamp(Math.round(avg + (signal - avg) * blend), 0, 255);
+		return Mc.clamp(Math.round(avg + (signal - avg) * blend), 0, 255);
 	}
 
 	public void reset() {

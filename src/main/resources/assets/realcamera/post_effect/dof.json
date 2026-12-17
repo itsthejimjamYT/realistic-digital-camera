@@ -1,86 +1,708 @@
 {
-    "targets": { "preh": {}, "pre": {}, "swap": {} },
+    "targets": {
+        "lit": {},
+        "preh": {},
+        "pre": {},
+        "swap": {}
+    },
     "passes": [
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "realcamera:post/weather",
+            "inputs": [
+                {
+                    "sampler_name": "Main",
+                    "target": "minecraft:main"
+                },
+                {
+                    "sampler_name": "MainDepth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                }
+            ],
+            "output": "lit",
+            "uniforms": {
+                "WeatherConfig": [
+                    {
+                        "name": "Cam",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            0.0,
+                            0.05
+                        ]
+                    },
+                    {
+                        "name": "Misc",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "W0",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "W1",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "W2",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "W3",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "W4",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "W5",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
+        },
         {
             "vertex_shader": "minecraft:core/screenquad",
             "fragment_shader": "realcamera:post/prefilterh",
             "inputs": [
-                { "sampler_name": "In", "target": "minecraft:main", "bilinear": true }
+                {
+                    "sampler_name": "In",
+                    "target": "lit",
+                    "bilinear": true
+                }
             ],
             "output": "preh",
-            "uniforms": { "DofConfig": [
-                { "name": "BlurStrength", "type": "float", "value": 8.0 },
-                { "name": "MaxRadiusFrac", "type": "float", "value": 0.010 },
-                { "name": "FocusUV", "type": "vec2", "value": [0.5, 0.5] },
-                { "name": "FarBlurGain", "type": "float", "value": 1.3 },
-                { "name": "SoftKnee", "type": "float", "value": 0.045 },
-                { "name": "HlBoost", "type": "float", "value": 0.25 },
-                { "name": "HlThreshold", "type": "float", "value": 0.80 },
-                { "name": "OnsetMaxPx", "type": "float", "value": 5.5 } ] }
+            "uniforms": {
+                "DofConfig": [
+                    {
+                        "name": "BlurStrength",
+                        "type": "float",
+                        "value": 8.0
+                    },
+                    {
+                        "name": "MaxRadiusFrac",
+                        "type": "float",
+                        "value": 0.01
+                    },
+                    {
+                        "name": "FocusUV",
+                        "type": "vec2",
+                        "value": [
+                            0.5,
+                            0.5
+                        ]
+                    },
+                    {
+                        "name": "FarBlurGain",
+                        "type": "float",
+                        "value": 1.3
+                    },
+                    {
+                        "name": "SoftKnee",
+                        "type": "float",
+                        "value": 0.045
+                    },
+                    {
+                        "name": "HlBoost",
+                        "type": "float",
+                        "value": 0.25
+                    },
+                    {
+                        "name": "HlThreshold",
+                        "type": "float",
+                        "value": 0.8
+                    },
+                    {
+                        "name": "OnsetMaxPx",
+                        "type": "float",
+                        "value": 5.5
+                    },
+                    {
+                        "name": "LockedDist",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "UseLocked",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "Quality",
+                        "type": "float",
+                        "value": 1.0
+                    },
+                    {
+                        "name": "Tilt",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.5,
+                            0.5
+                        ]
+                    },
+                    {
+                        "name": "DepthMap",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.05,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
         },
         {
             "vertex_shader": "minecraft:core/screenquad",
             "fragment_shader": "realcamera:post/prefilterv",
             "inputs": [
-                { "sampler_name": "In", "target": "preh", "bilinear": true }
+                {
+                    "sampler_name": "In",
+                    "target": "preh",
+                    "bilinear": true
+                }
             ],
             "output": "pre",
-            "uniforms": { "DofConfig": [
-                { "name": "BlurStrength", "type": "float", "value": 8.0 },
-                { "name": "MaxRadiusFrac", "type": "float", "value": 0.010 },
-                { "name": "FocusUV", "type": "vec2", "value": [0.5, 0.5] },
-                { "name": "FarBlurGain", "type": "float", "value": 1.3 },
-                { "name": "SoftKnee", "type": "float", "value": 0.045 },
-                { "name": "HlBoost", "type": "float", "value": 0.25 },
-                { "name": "HlThreshold", "type": "float", "value": 0.80 },
-                { "name": "OnsetMaxPx", "type": "float", "value": 5.5 } ] }
+            "uniforms": {
+                "DofConfig": [
+                    {
+                        "name": "BlurStrength",
+                        "type": "float",
+                        "value": 8.0
+                    },
+                    {
+                        "name": "MaxRadiusFrac",
+                        "type": "float",
+                        "value": 0.01
+                    },
+                    {
+                        "name": "FocusUV",
+                        "type": "vec2",
+                        "value": [
+                            0.5,
+                            0.5
+                        ]
+                    },
+                    {
+                        "name": "FarBlurGain",
+                        "type": "float",
+                        "value": 1.3
+                    },
+                    {
+                        "name": "SoftKnee",
+                        "type": "float",
+                        "value": 0.045
+                    },
+                    {
+                        "name": "HlBoost",
+                        "type": "float",
+                        "value": 0.25
+                    },
+                    {
+                        "name": "HlThreshold",
+                        "type": "float",
+                        "value": 0.8
+                    },
+                    {
+                        "name": "OnsetMaxPx",
+                        "type": "float",
+                        "value": 5.5
+                    },
+                    {
+                        "name": "LockedDist",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "UseLocked",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "Quality",
+                        "type": "float",
+                        "value": 1.0
+                    },
+                    {
+                        "name": "Tilt",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.5,
+                            0.5
+                        ]
+                    },
+                    {
+                        "name": "DepthMap",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.05,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
         },
         {
             "vertex_shader": "minecraft:core/screenquad",
             "fragment_shader": "realcamera:post/dof",
             "inputs": [
-                { "sampler_name": "Main", "target": "minecraft:main", "bilinear": true },
-                { "sampler_name": "Pre", "target": "pre", "bilinear": true },
-                { "sampler_name": "MainDepth", "target": "minecraft:main", "use_depth_buffer": true }
+                {
+                    "sampler_name": "Main",
+                    "target": "lit",
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "Pre",
+                    "target": "pre",
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "MainDepth",
+                    "target": "minecraft:main",
+                    "use_depth_buffer": true
+                }
             ],
             "output": "swap",
-            "uniforms": { "DofConfig": [
-                { "name": "BlurStrength", "type": "float", "value": 8.0 },
-                { "name": "MaxRadiusFrac", "type": "float", "value": 0.010 },
-                { "name": "FocusUV", "type": "vec2", "value": [0.5, 0.5] },
-                { "name": "FarBlurGain", "type": "float", "value": 1.3 },
-                { "name": "SoftKnee", "type": "float", "value": 0.045 },
-                { "name": "HlBoost", "type": "float", "value": 0.25 },
-                { "name": "HlThreshold", "type": "float", "value": 0.80 },
-                { "name": "OnsetMaxPx", "type": "float", "value": 5.5 } ] }
+            "uniforms": {
+                "DofConfig": [
+                    {
+                        "name": "BlurStrength",
+                        "type": "float",
+                        "value": 8.0
+                    },
+                    {
+                        "name": "MaxRadiusFrac",
+                        "type": "float",
+                        "value": 0.01
+                    },
+                    {
+                        "name": "FocusUV",
+                        "type": "vec2",
+                        "value": [
+                            0.5,
+                            0.5
+                        ]
+                    },
+                    {
+                        "name": "FarBlurGain",
+                        "type": "float",
+                        "value": 1.3
+                    },
+                    {
+                        "name": "SoftKnee",
+                        "type": "float",
+                        "value": 0.045
+                    },
+                    {
+                        "name": "HlBoost",
+                        "type": "float",
+                        "value": 0.25
+                    },
+                    {
+                        "name": "HlThreshold",
+                        "type": "float",
+                        "value": 0.8
+                    },
+                    {
+                        "name": "OnsetMaxPx",
+                        "type": "float",
+                        "value": 5.5
+                    },
+                    {
+                        "name": "LockedDist",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "UseLocked",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "Quality",
+                        "type": "float",
+                        "value": 1.0
+                    },
+                    {
+                        "name": "Tilt",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.5,
+                            0.5
+                        ]
+                    },
+                    {
+                        "name": "DepthMap",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.05,
+                            0.0,
+                            0.0
+                        ]
+                    }
+                ]
+            }
         },
         {
             "vertex_shader": "minecraft:core/screenquad",
             "fragment_shader": "realcamera:post/blit",
-            "inputs": [ { "sampler_name": "In", "target": "swap" } ],
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "swap"
+                },
+                {
+                    "sampler_name": "EditLut",
+                    "location": "realcamera:editor_lut",
+                    "width": 1024,
+                    "height": 160,
+                    "bilinear": true
+                }
+            ],
             "output": "minecraft:main",
             "uniforms": {
                 "FilmConfig": [
-                    { "name": "ExposureMult", "type": "float", "value": 1.0 },
-                    { "name": "GrainAmount", "type": "float", "value": 0.0 },
-                    { "name": "GrainDensity", "type": "float", "value": 800.0 },
-                    { "name": "WhiteBalance", "type": "float", "value": 0.0 }
+                    {
+                        "name": "ExposureMult",
+                        "type": "float",
+                        "value": 1.0
+                    },
+                    {
+                        "name": "GrainAmount",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "GrainDensity",
+                        "type": "float",
+                        "value": 800.0
+                    },
+                    {
+                        "name": "WhiteBalance",
+                        "type": "float",
+                        "value": 0.0
+                    }
                 ],
                 "GradeConfig": [
-                    { "name": "G0", "type": "vec4", "value": [0.0, 0.0, 0.0, 0.0] },
-                    { "name": "G1", "type": "vec4", "value": [0.0, 0.0, 0.0, 0.0] },
-                    { "name": "G2", "type": "vec4", "value": [0.0, 0.0, 0.0, 0.0] },
-                    { "name": "G3", "type": "vec4", "value": [1.0, 0.5, 1.0, 0.0] },
-                    { "name": "G4", "type": "vec4", "value": [1.0, 1.0, 1.0, 0.0] },
-                    { "name": "G5", "type": "vec4", "value": [0.0, 0.0, 0.0, 0.0] },
-                    { "name": "G6", "type": "vec4", "value": [0.0, 0.0, 0.0, 0.0] },
-                    { "name": "G7", "type": "vec4", "value": [0.0, 0.0, 0.0, 0.0] }
+                    {
+                        "name": "G0",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "G1",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "G2",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "G3",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            0.5,
+                            1.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "G4",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "G5",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "G6",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "G7",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
                 ],
                 "AidConfig": [
-                    { "name": "Zebras", "type": "float", "value": 0.0 },
-                    { "name": "Peaking", "type": "float", "value": 0.0 },
-                    { "name": "AidTime", "type": "float", "value": 0.0 },
-                    { "name": "_aidpad", "type": "float", "value": 0.0 }
+                    {
+                        "name": "Zebras",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "Peaking",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "AidTime",
+                        "type": "float",
+                        "value": 0.0
+                    },
+                    {
+                        "name": "_aidpad",
+                        "type": "float",
+                        "value": 0.0
+                    }
+                ],
+                "EditConfig": [
+                    {
+                        "name": "E0",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "E1",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            1.0
+                        ]
+                    },
+                    {
+                        "name": "E2",
+                        "type": "vec4",
+                        "value": [
+                            0.5,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "E3",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            1.0,
+                            1.0
+                        ]
+                    },
+                    {
+                        "name": "EC",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "EG",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "EGS",
+                        "type": "vec4",
+                        "value": [
+                            1.0,
+                            1.0,
+                            1.0,
+                            1.0
+                        ]
+                    },
+                    {
+                        "name": "EGR",
+                        "type": "vec4",
+                        "value": [
+                            0.5,
+                            0.5,
+                            0.5,
+                            0.5
+                        ]
+                    },
+                    {
+                        "name": "M0",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "M1",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "M2",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "M3",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "M4",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "M5",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "M6",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    },
+                    {
+                        "name": "M7",
+                        "type": "vec4",
+                        "value": [
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0
+                        ]
+                    }
                 ]
             }
         }

@@ -2,6 +2,7 @@ package com.itsthejimjam.realcamera.client.mixin;
 
 import com.itsthejimjam.realcamera.client.FreeCameraEntity;
 import com.itsthejimjam.realcamera.client.PhotoCapture;
+import com.itsthejimjam.realcamera.client.FilterSession;
 import com.itsthejimjam.realcamera.client.PhotoModeSession;
 
 import net.minecraft.client.Minecraft;
@@ -34,9 +35,9 @@ public class PlayerFreezeMixin {
 			ci.cancel();
 			return;
 		}
-		if (PhotoModeSession.isFocusPicking()) {
+		if (FilterSession.isFocusPicking()) {
 			// Mouse drives the focus reticle, not the view.
-			PhotoModeSession.moveCursor(yaw, pitch);
+			FilterSession.moveCursor(yaw, pitch);
 			ci.cancel();
 			return;
 		}

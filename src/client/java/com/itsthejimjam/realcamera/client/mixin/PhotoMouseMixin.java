@@ -2,6 +2,7 @@ package com.itsthejimjam.realcamera.client.mixin;
 
 import com.itsthejimjam.realcamera.client.FreeCameraEntity;
 import com.itsthejimjam.realcamera.client.PhotoCapture;
+import com.itsthejimjam.realcamera.client.FilterSession;
 import com.itsthejimjam.realcamera.client.PhotoModeSession;
 
 import net.minecraft.client.Minecraft;
@@ -41,7 +42,7 @@ public abstract class PhotoMouseMixin {
 			return;
 		}
 		boolean capture = PhotoCapture.wantsBigFrame();
-		boolean focus = PhotoModeSession.isFocusPicking();
+		boolean focus = FilterSession.isFocusPicking();
 		boolean drone = PhotoModeSession.isDrone();
 		if (!capture && !focus && !drone) {
 			return; // handheld idle look — let vanilla turn the head
@@ -64,7 +65,7 @@ public abstract class PhotoMouseMixin {
 		}
 
 		if (focus) {
-			PhotoModeSession.moveCursor(yaw, pitch);
+			FilterSession.moveCursor(yaw, pitch);
 			return;
 		}
 		FreeCameraEntity cam = PhotoModeSession.getCamera();
