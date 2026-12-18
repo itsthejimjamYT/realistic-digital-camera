@@ -32,7 +32,6 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 
 	// The look of the game's own menus (James 2026-12-18): its slot and button pictures on a panel in its inventory screens'
 	// colours (those screens are one picture each, so the panel is drawn here).
-	private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
 	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
 	private static final Identifier BUTTON_HOT = Identifier.withDefaultNamespace("widget/button_highlighted");
 	private static final Identifier BUTTON_OFF = Identifier.withDefaultNamespace("widget/button_disabled");
@@ -343,15 +342,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		super.extractBackground(g, mx, my, partialTick);
 		int x = leftPos;
 		int y = topPos;
-		int w = imageWidth;
-		int h = imageHeight;
-		g.fill(x + 1, y, x + w - 1, y + h, 0xFF000000);
-		g.fill(x, y + 1, x + w, y + h - 1, 0xFF000000);
-		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFC6C6C6);
-		g.fill(x + 1, y + 1, x + w - 3, y + 3, 0xFFFFFFFF);
-		g.fill(x + 1, y + 1, x + 3, y + h - 3, 0xFFFFFFFF);
-		g.fill(x + 3, y + h - 3, x + w - 1, y + h - 1, 0xFF555555);
-		g.fill(x + w - 3, y + 3, x + w - 1, y + h - 1, 0xFF555555);
+		MenuLook.panel(g, x, y, imageWidth, imageHeight);
 
 		g.fill(x + GRID_X - 2, y + GRID_Y - 2, x + GRID_X + COLS * (CELL_W + GAP) - GAP + 2, y + GRID_Y + ROWS * (CELL_H + GAP) - GAP + 2, 0xFF373737);
 		g.fill(x + GRID_X - 1, y + GRID_Y - 1, x + GRID_X + COLS * (CELL_W + GAP) - GAP + 2, y + GRID_Y + ROWS * (CELL_H + GAP) - GAP + 2, 0xFFFFFFFF);
@@ -450,7 +441,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	}
 
 	private static void slotBox(GuiGraphicsExtractor g, int sx, int sy) {
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx - 1, sy - 1, 18, 18);
+		MenuLook.slot(g, sx, sy);
 	}
 
 	// ------------------------------------------------------------------ for the game test

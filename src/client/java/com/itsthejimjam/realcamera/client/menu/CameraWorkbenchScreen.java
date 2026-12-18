@@ -7,14 +7,10 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-/** The Camera Workbench: a wide 7×5 grid + result over the player inventory, flat-drawn. */
+/** The Camera Workbench: a wide 7×5 grid + result over the player inventory, in the look of the game's own menus. */
 public class CameraWorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu> {
 
-	private static final int BORDER = 0xFF000000;
-	private static final int PANEL = 0xF01C1C1C;
-	private static final int SLOT_EDGE = 0xFF555555;
-	private static final int SLOT_BG = 0xFF2A2A2A;
-	private static final int ARROW = 0xFF888888;
+	private static final int ARROW = 0xFF8B8B8B;
 
 	private static final int W = 184;
 	private static final int H = WorkbenchMenu.INV_Y + 3 * 18 + 4 + 18 + 8;
@@ -30,8 +26,7 @@ public class CameraWorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
 		super.extractBackground(g, mouseX, mouseY, partialTick);
 		int x = this.leftPos;
 		int y = this.topPos;
-		g.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, BORDER);
-		g.fill(x, y, x + this.imageWidth, y + this.imageHeight, PANEL);
+		MenuLook.panel(g, x, y, this.imageWidth, this.imageHeight);
 
 		for (int r = 0; r < WorkbenchMenu.GRID_H; r++) {
 			for (int c = 0; c < WorkbenchMenu.GRID_W; c++) {
@@ -56,7 +51,6 @@ public class CameraWorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
 	}
 
 	private static void slotBox(GuiGraphicsExtractor g, int sx, int sy) {
-		g.fill(sx - 1, sy - 1, sx + 17, sy + 17, SLOT_EDGE);
-		g.fill(sx, sy, sx + 16, sy + 16, SLOT_BG);
+		MenuLook.slot(g, sx, sy);
 	}
 }

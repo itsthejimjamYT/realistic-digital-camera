@@ -409,11 +409,23 @@ public class RdcClientTest implements FabricClientGameTest {
 		});
 		ctx.waitTicks(10);
 		shot("card_camera_menu");
+		check("the camera's menu is up", () -> net.minecraft.client.Minecraft.getInstance().gui.screen()
+				instanceof com.itsthejimjam.realcamera.client.menu.CameraBodyScreen);
 		server.runOnServer(s -> {
 			var p = s.getPlayerList().getPlayers().getFirst();
 			p.containerMenu.quickMoveStack(p, 2);
 			p.closeContainer();
 		});
+		ctx.waitTicks(5);
+		// the workbench's screen (ContainerLevelAccess.NULL: no block behind it, so it stays open)
+		server.runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> new com.itsthejimjam.realcamera.menu.WorkbenchMenu(
+					id, inv), net.minecraft.network.chat.Component.translatable("container.realcamera.camera_workbench")));
+		});
+		ctx.waitTicks(10);
+		shot("workbench_menu");
+		run(() -> net.minecraft.client.Minecraft.getInstance().player.closeContainer());
 		ctx.waitTicks(5);
 		List<String> loose = onServer(p -> com.itsthejimjam.realcamera.card.CardPayloads.looseCard(p.getInventory()));
 		List<String> left = onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem()));

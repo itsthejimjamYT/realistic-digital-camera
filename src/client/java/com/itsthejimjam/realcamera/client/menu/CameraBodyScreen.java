@@ -10,15 +10,11 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The camera-body loadout screen: lens / filter / memory card slots over the player inventory (a drone: the card slot),
- * drawn with flat fills (no texture) to match the mod's panel look.
+ * in the look of the game's own menus.
  */
 public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
 
-	private static final int BORDER = 0xFF000000;
-	private static final int PANEL = 0xF01C1C1C;
-	private static final int SLOT_EDGE = 0xFF555555;
-	private static final int SLOT_BG = 0xFF2A2A2A;
-	private static final int LABEL = 0xFF9A9A9A;
+	private static final int LABEL = MenuLook.TEXT;
 
 	public CameraBodyScreen(CameraBodyMenu menu, Inventory inv, Component title) {
 		super(menu, inv, title, 176, 166);
@@ -38,8 +34,7 @@ public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
 		int x = this.leftPos;
 		int y = this.topPos;
-		g.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, BORDER);
-		g.fill(x, y, x + this.imageWidth, y + this.imageHeight, PANEL);
+		MenuLook.panel(g, x, y, this.imageWidth, this.imageHeight);
 
 		int sy = CameraBodyMenu.SLOT_Y;
 		String[] labels = {"Lens", "Filter", "Card"};
@@ -65,7 +60,6 @@ public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
 	}
 
 	private static void slotBox(GuiGraphicsExtractor g, int sx, int sy) {
-		g.fill(sx - 1, sy - 1, sx + 17, sy + 17, SLOT_EDGE);
-		g.fill(sx, sy, sx + 16, sy + 16, SLOT_BG);
+		MenuLook.slot(g, sx, sy);
 	}
 }
