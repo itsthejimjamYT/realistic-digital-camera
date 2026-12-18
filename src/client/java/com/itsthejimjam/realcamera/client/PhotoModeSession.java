@@ -353,6 +353,8 @@ public final class PhotoModeSession {
 	}
 
 	private static int reloadPending = 0;
+	/** Ticks the drone stays in the hand on this side, waiting for its card slot to open. */
+	private static int droneSlotWait = 0;
 
 	/** The camera body in use: the one on the tripod, else the one in the hand. */
 	private static ItemStack bodyStack() {
@@ -369,7 +371,7 @@ public final class PhotoModeSession {
 
 	// --- memory card (the crafted cameras; the creative camera has none) ---
 
-	/** The card photos go on now: the one in the camera body or in the drone; a drone without one uses the first with room in the pockets. */
+	/** The card photos go on now: the one in the camera body or in the drone (James 2026-12-18: no card in it, no photo). */
 	public static ItemStack card() {
 		Minecraft mc = Minecraft.getInstance();
 		if (!active || studioTools() || mc.player == null) {
@@ -380,8 +382,7 @@ public final class PhotoModeSession {
 		}
 		// while it flies the drone is out of the hand, kept in stashMain
 		ItemStack drone = PhotoMode.isDrone(mc.player.getMainHandItem()) ? mc.player.getMainHandItem() : stashMain;
-		ItemStack own = PhotoMode.isDrone(drone) ? PhotoMode.loadoutCard(drone) : ItemStack.EMPTY;
-		return own.isEmpty() ? com.itsthejimjam.realcamera.card.CardPayloads.looseCard(mc.player.getInventory()) : own;
+		return PhotoMode.isDrone(drone) ? PhotoMode.loadoutCard(drone) : ItemStack.EMPTY;
 	}
 
 	/** The message that takes photo {@code name} (empty = all of them) off the card of the camera in use; null without a card. */
@@ -409,7 +410,8 @@ public final class PhotoModeSession {
 		ItemStack card = card();
 		if (card.isEmpty()) {
 			return deviceItem == PhotoMode.DRONE
-					? "No memory card in the drone" : "No memory card in the camera";
+					? "No memory card in the drone: press " + Minecraft.getInstance().options.keyInventory.getTranslatedKeyMessage().getString()
+					: "No memory card in the camera";
 		}
 		int room = com.itsthejimjam.realcamera.card.MemoryCard.room(card);
 		return room >= frames ? null : room == 0 ? "Memory card full"
@@ -662,7 +664,12 @@ public final class PhotoModeSession {
 			reloadLoadout();
 		}
 		// The world put the drone back in the hand (its card changed): out of sight again, and keep the newer one.
-		if (deviceItem == PhotoMode.DRONE && camera != null && PhotoMode.isDrone(mc.player.getMainHandItem())) {
+		// Not while its card slot is open or on its way: there the drone shows in the hand it is in.
+		if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) {
+			droneSlotWait = 1;
+		} else if (droneSlotWait > 0) {
+			droneSlotWait--;
+		} else if (deviceItem == PhotoMode.DRONE && camera != null && PhotoMode.isDrone(mc.player.getMainHandItem())) {
 			stashMain = mc.player.getMainHandItem().copy();
 			mc.player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 		}
@@ -686,6 +693,21 @@ public final class PhotoModeSession {
 				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
 						new com.itsthejimjam.realcamera.OpenLoadoutPayload(
 								tripodPos == null ? java.util.Optional.empty() : java.util.Optional.of(tripodPos)));
+			}
+		} else if (deviceItem == PhotoMode.DRONE) {
+			// The drone: the inventory key opens its card slot. The drone goes back in the hand on this side for as long as
+			// the slot is open (the world never saw it leave), so the menu shows what the world has.
+			boolean open = false;
+			while (mc.options.keyInventory.consumeClick()) {
+				open = true;
+			}
+			if (open && mc.gui.screen() == null) {
+				if (PhotoMode.isDrone(stashMain)) {
+					mc.player.setItemInHand(InteractionHand.MAIN_HAND, stashMain);
+				}
+				droneSlotWait = 40;   // until the world has opened the menu
+				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+						new com.itsthejimjam.realcamera.OpenLoadoutPayload(java.util.Optional.empty()));
 			}
 		} else {
 			// Other devices: don't let the inventory key do anything odd mid-session.

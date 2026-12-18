@@ -92,7 +92,7 @@ public final class CardPayloads {
 
 	/**
 	 * Change the card of the camera in use: the one on the stand, else the camera body or drone in the hand. {@code search}: also
-	 * look through the pockets (a photo saved after the camera was put away). A drone without a card of its own uses a loose one.
+	 * look through the pockets (a photo saved after the camera was put away).
 	 */
 	private static void onCard(ServerPlayer player, Optional<BlockPos> tripod, boolean drone, boolean search,
 			java.util.function.Consumer<ItemStack> change) {
@@ -116,12 +116,6 @@ public final class CardPayloads {
 				return;
 			}
 		}
-		if (drone) {
-			ItemStack loose = looseCard(inv);
-			if (!loose.isEmpty()) {
-				change.accept(loose);
-			}
-		}
 	}
 
 	/** Change the card inside this camera body (or drone); false when it is not one or holds no card. */
@@ -141,7 +135,7 @@ public final class CardPayloads {
 		return true;
 	}
 
-	/** The card a drone without one of its own records on: the first in the player's pockets with room, else the first full one, else none. */
+	/** The first card in the player's pockets with room, else the first full one, else none. Nothing records on it (the drone did once). */
 	public static ItemStack looseCard(Inventory inv) {
 		ItemStack full = ItemStack.EMPTY;
 		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {

@@ -305,8 +305,9 @@ public class RdcClientTest implements FabricClientGameTest {
 	}
 
 	private void drone() {
-		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().setItem(20, new ItemStack(PhotoMode.CARD_BASIC)));
-		hold(new ItemStack(PhotoMode.DRONE));
+		ItemStack loaded = new ItemStack(PhotoMode.DRONE);
+		PhotoMode.setLoadout(loaded, List.of(ItemStack.EMPTY, ItemStack.EMPTY, new ItemStack(PhotoMode.CARD_BASIC)));
+		hold(loaded);
 		click(RIGHT);
 		check("drone flies", () -> PhotoModeSession.isDrone());
 		ctx.getInput().holdKeyFor(GLFW.GLFW_KEY_SPACE, 20);
@@ -453,19 +454,35 @@ public class RdcClientTest implements FabricClientGameTest {
 		server.runCommand("fill 0 200 2 0 201 2 air");
 		server.runCommand("kill @e[type=item]");
 
-		// the drone records on a card in the pockets
+		// the drone needs a card in it: one in the pockets does not count; the inventory key opens its card slot in flight
 		hold(new ItemStack(PhotoMode.DRONE));
 		click(RIGHT);
 		refused("drone without a card");
 		server.runOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory().setItem(20, card(PhotoMode.CARD_LARGE, names(3))));
 		ctx.waitTicks(10);
+		refused("drone with a card only in the pockets");
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_E);
+		ctx.waitTicks(10);
+		shot("drone_card_slot");
+		check("in flight the inventory key opens the drone's card slot", () -> net.minecraft.client.Minecraft.getInstance().gui.screen()
+				instanceof com.itsthejimjam.realcamera.client.menu.CameraBodyScreen s && s.getMenu().drone() && PhotoModeSession.isDrone());
+		server.runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			p.containerMenu.quickMoveStack(p, 3 + 20 - 9);   // the card in pocket slot 20 (the menu lists the pockets before the hotbar)
+			p.containerMenu.broadcastChanges();
+		});
+		ctx.waitTicks(5);
+		run(() -> net.minecraft.client.Minecraft.getInstance().player.closeContainer());
+		ctx.waitTicks(10);
+		check("card put in: counted, the drone out of the hand again", () -> PhotoModeSession.cardLabel().equals("CARD 3/100")
+				&& net.minecraft.client.Minecraft.getInstance().player.getMainHandItem().isEmpty());
 		photo("photo_drone_card");
 		ctx.waitTicks(10);
-		took("drone", onServer(p -> p.getInventory().getItem(20)), 4);
+		took("drone", onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem())), 4);
 		click(RIGHT);
 		ctx.waitTicks(10);
 
-		// ... and on its own card first; View Photos looks at that card, deletes from it and formats it
+		// View Photos looks at that card, deletes from it and formats it
 		ItemStack drone = new ItemStack(PhotoMode.DRONE);
 		PhotoMode.setLoadout(drone, List.of(ItemStack.EMPTY, ItemStack.EMPTY, card(PhotoMode.CARD_BASIC, "old_0.png")));
 		hold(drone);
