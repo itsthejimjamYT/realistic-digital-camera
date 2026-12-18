@@ -286,6 +286,8 @@ public final class SettingsPanelScreen extends Screen {
 								() -> PhotoCapture.doubleBalance, i -> PhotoCapture.doubleBalance = i,
 								d -> PhotoCapture.doubleBalance = Mc.clamp(PhotoCapture.doubleBalance + d, 0, 9),
 								() -> PhotoCapture.doubleBalance = 4)),
+						hiddenUnless(() -> !PhotoModeSession.studioTools(), action("View Photos", PhotoModeSession::cardCount,
+								SettingsPanelScreen::viewPhotos, () -> false)),
 						action("Save To", SettingsPanelScreen::saveToLabel, SettingsPanelScreen::pickSaveDir,
 								() -> PhotoCapture.setSaveDir(null), () -> false),
 				}),
@@ -373,6 +375,12 @@ public final class SettingsPanelScreen extends Screen {
 	private static String saveToLabel() {
 		String p = PhotoCapture.saveDir().getAbsolutePath();
 		return p.length() > 15 ? "..." + p.substring(p.length() - 12) : p;
+	}
+
+	/** The photos on the card in the camera: look, delete, format. */
+	public static void viewPhotos() {
+		Minecraft mc = Minecraft.getInstance();
+		mc.gui.setScreen(new com.itsthejimjam.realcamera.client.menu.CardViewScreen(mc.gui.screen()));
 	}
 
 	public static void testPickSaveDir() {

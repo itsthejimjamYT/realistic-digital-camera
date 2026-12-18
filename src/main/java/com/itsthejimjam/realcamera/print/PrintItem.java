@@ -76,6 +76,14 @@ public class PrintItem extends Item {
 		}
 		builder.accept(Component.translatable("item.realcamera.print.size", print.blocksWide(), print.blocksHigh())
 				.withStyle(ChatFormatting.GRAY));
+		if (!print.frame().isEmpty()) {
+			net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(print.frame());
+			if (id != null && net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) {
+				builder.accept(Component.translatable("item.realcamera.print.frame",
+						new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id)).getHoverName())
+						.withStyle(ChatFormatting.GRAY));
+			}
+		}
 		if (!print.by().isEmpty()) {
 			builder.accept(Component.translatable("item.realcamera.print.by", print.by(), print.day())
 					.withStyle(ChatFormatting.GRAY));

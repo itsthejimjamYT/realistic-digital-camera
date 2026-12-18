@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.ExtractItemDecorationsCallbac
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,7 +27,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	private static final float EDGE = 0.035f, Z = 1.0f / 32.0f;
 
 	/** Also what tells one picture in the interface's item cache from another. {@code photo} null = still on its way. */
-	public record Shown(int w, int h, Identifier photo) {
+	public record Shown(int w, int h, Identifier photo, String frame) {
 	}
 
 	public record Unbaked() implements SpecialModelRenderer.Unbaked<Shown> {
@@ -62,7 +63,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	@Override
 	public Shown extractArgument(ItemStack stack) {
 		Print print = stack.get(PhotoMode.PRINT);
-		return print == null ? null : new Shown(print.pixelW(), print.pixelH(), PrintPhotos.texture(print.photo()));
+		return print == null ? null : new Shown(print.pixelW(), print.pixelH(), PrintPhotos.texture(print.photo()), print.frame());
 	}
 
 	@Override
@@ -82,10 +83,15 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		boolean shown = print.photo != null;
 		pose.pushPose();
 		pose.translate(0.5f, 0.5f, 0.5f);
-		out.submitCustomGeometry(pose, RenderTypes.entitySolid(PAPER), (p, b) -> {
+		PrintFrame.Look look = PrintFrame.of(print.frame);
+		TextureAtlasSprite sprite = look.sprite();
+		float edge = sprite == null ? EDGE : PrintFrame.BLOCK_EDGE;
+		out.submitCustomGeometry(pose, RenderTypes.entitySolid(sprite == null ? PAPER : sprite.atlasLocation()), (p, b0) -> {
+			// a block's frame: its texture once over the whole item, so the frame is the texture's own edge
+			VertexConsumer b = sprite == null ? new Painted(b0, null, look.color()) : new Painted(b0, sprite, look.color());
 			if (shown) {
-				float px = x - EDGE;
-				float py = y - EDGE;
+				float px = x - edge;
+				float py = y - edge;
 				front(p, b, -x, -y, x, -py, light, overlay);
 				front(p, b, -x, py, x, y, light, overlay);
 				front(p, b, -x, -py, -px, py, light, overlay);
@@ -101,7 +107,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		});
 		if (shown) {
 			out.submitCustomGeometry(pose, RenderTypes.entitySolid(print.photo),
-					(p, b) -> front(p, b, EDGE - x, EDGE - y, x - EDGE, y - EDGE, light, overlay));
+					(p, b) -> front(p, b, edge - x, edge - y, x - edge, y - edge, light, overlay));
 		}
 		pose.popPose();
 	}
@@ -113,8 +119,82 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	/** Corners from the bottom left, anticlockwise as seen from outside. */
 	private static void quad(PoseStack.Pose p, VertexConsumer b, int light, int overlay, int nx, int ny, int nz, float... c) {
 		for (int i = 0; i < 4; i++) {
+			if (b instanceof Painted painted && painted.sprite != null) {
+				painted.at(c[i * 3] + 0.5f, 0.5f - c[i * 3 + 1]);
+			}
 			b.addVertex(p, c[i * 3], c[i * 3 + 1], c[i * 3 + 2]).setColor(-1).setUv(i == 1 || i == 2 ? 1 : 0, i < 2 ? 1 : 0)
 					.setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+		}
+	}
+
+	/** Passes vertices on in the frame's colour, and with a sprite at the place {@link #at} gave instead of the corner's own. */
+	private static final class Painted implements VertexConsumer {
+		private final VertexConsumer to;
+		private final TextureAtlasSprite sprite;
+		private final int color;
+		private float u, v;
+
+		Painted(VertexConsumer to, TextureAtlasSprite sprite, int color) {
+			this.to = to;
+			this.sprite = sprite;
+			this.color = color;
+		}
+
+		void at(float u, float v) {
+			this.u = Math.clamp(u, 0.0f, 1.0f);
+			this.v = Math.clamp(v, 0.0f, 1.0f);
+		}
+
+		@Override
+		public VertexConsumer addVertex(float x, float y, float z) {
+			to.addVertex(x, y, z);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int r, int g, int b, int a) {
+			to.setColor(color);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int white) {
+			to.setColor(color);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv(float cornerU, float cornerV) {
+			if (sprite == null) {
+				to.setUv(cornerU, cornerV);
+			} else {
+				to.setUv(sprite.getU(u), sprite.getV(v));
+			}
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv1(int a, int b) {
+			to.setUv1(a, b);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv2(int a, int b) {
+			to.setUv2(a, b);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setNormal(float x, float y, float z) {
+			to.setNormal(x, y, z);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setLineWidth(float width) {
+			to.setLineWidth(width);
+			return this;
 		}
 	}
 }

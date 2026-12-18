@@ -369,15 +369,36 @@ public final class PhotoModeSession {
 
 	// --- memory card (the crafted cameras; the creative camera has none) ---
 
-	/** The card photos go on now: in the camera body, or for the drone the first one with room in the pockets. */
+	/** The card photos go on now: the one in the camera body or in the drone; a drone without one uses the first with room in the pockets. */
 	public static ItemStack card() {
 		Minecraft mc = Minecraft.getInstance();
 		if (!active || studioTools() || mc.player == null) {
 			return ItemStack.EMPTY;
 		}
-		return deviceItem == PhotoMode.DRONE
-				? com.itsthejimjam.realcamera.card.CardPayloads.looseCard(mc.player.getInventory())
-				: PhotoMode.loadoutCard(bodyStack());
+		if (deviceItem != PhotoMode.DRONE) {
+			return PhotoMode.loadoutCard(bodyStack());
+		}
+		// while it flies the drone is out of the hand, kept in stashMain
+		ItemStack drone = PhotoMode.isDrone(mc.player.getMainHandItem()) ? mc.player.getMainHandItem() : stashMain;
+		ItemStack own = PhotoMode.isDrone(drone) ? PhotoMode.loadoutCard(drone) : ItemStack.EMPTY;
+		return own.isEmpty() ? com.itsthejimjam.realcamera.card.CardPayloads.looseCard(mc.player.getInventory()) : own;
+	}
+
+	/** The message that takes photo {@code name} (empty = all of them) off the card of the camera in use; null without a card. */
+	public static java.util.function.Function<String, com.itsthejimjam.realcamera.card.CardPayloads.Erase> cardEraser() {
+		if (card().isEmpty()) {
+			return null;
+		}
+		var stand = java.util.Optional.ofNullable(tripodPos);
+		boolean drone = deviceItem == PhotoMode.DRONE;
+		return name -> new com.itsthejimjam.realcamera.card.CardPayloads.Erase(stand, drone, name);
+	}
+
+	/** For the menu's View Photos row: "5 / 12", or "No card". */
+	public static String cardCount() {
+		ItemStack card = card();
+		return card.isEmpty() ? "No card" : com.itsthejimjam.realcamera.card.MemoryCard.photos(card).size() + " / "
+				+ com.itsthejimjam.realcamera.card.MemoryCard.capacity(card);
 	}
 
 	/** Why {@code frames} more photos cannot be taken (a short line for the player), or null. Creative mode needs a card too. */
@@ -388,7 +409,7 @@ public final class PhotoModeSession {
 		ItemStack card = card();
 		if (card.isEmpty()) {
 			return deviceItem == PhotoMode.DRONE
-					? "No memory card: the drone needs one in your inventory" : "No memory card in the camera";
+					? "No memory card in the drone" : "No memory card in the camera";
 		}
 		int room = com.itsthejimjam.realcamera.card.MemoryCard.room(card);
 		return room >= frames ? null : room == 0 ? "Memory card full"
@@ -639,6 +660,11 @@ public final class PhotoModeSession {
 		if (reloadPending > 0) {
 			reloadPending--;
 			reloadLoadout();
+		}
+		// The world put the drone back in the hand (its card changed): out of sight again, and keep the newer one.
+		if (deviceItem == PhotoMode.DRONE && camera != null && PhotoMode.isDrone(mc.player.getMainHandItem())) {
+			stashMain = mc.player.getMainHandItem().copy();
+			mc.player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 		}
 		// F is the mod's focus key but also vanilla "swap item to offhand" — drain the
 		// swap presses so the camera never jumps to the offhand while in photo mode.

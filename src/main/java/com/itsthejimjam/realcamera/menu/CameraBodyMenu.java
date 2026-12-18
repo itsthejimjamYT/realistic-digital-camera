@@ -20,7 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * The camera-body loadout: a lens, a filter and a memory card slot, backed by the held body's
  * {@link PhotoMode#LOADOUT} component. Contents write straight back to the item whenever
  * a slot changes and again when the screen closes, so the loadout survives a crash. The
- * tripod is a placeable block, not a loadout item.
+ * tripod is a placeable block, not a loadout item. A drone opens the same menu with only its card slot.
  */
 public class CameraBodyMenu extends AbstractContainerMenu {
 
@@ -34,6 +34,12 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 	private final Player player;
 	/** Non-null: edit the camera body mounted on this tripod instead of the held one. */
 	private final BlockPos tripodPos;
+	/** A drone: only the card slot is there. */
+	private final boolean drone;
+
+	public boolean drone() {
+		return drone;
+	}
 
 	/** Client factory (empty; slots sync from the server). */
 	public CameraBodyMenu(int id, Inventory playerInv) {
@@ -54,6 +60,8 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		super(PhotoMode.CAMERA_BODY_MENU, id);
 		this.player = playerInv.player;
 		this.tripodPos = tripodPos;
+		// the player's side is handed no camera: it goes by what is in the hand
+		this.drone = tripodPos == null && PhotoMode.isDrone(cameraBody.isEmpty() ? playerInv.player.getMainHandItem() : cameraBody);
 		if (!cameraBody.isEmpty()) {
 			var contents = PhotoMode.loadoutContents(cameraBody);
 			for (int i = 0; i < GEAR_SLOTS; i++) {
@@ -73,10 +81,16 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 	}
 
 	private Slot gearSlot(int idx) {
-		return new Slot(gear, idx, SLOT_X[idx], SLOT_Y) {
+		boolean used = !drone || idx == PhotoMode.SLOT_CARD;
+		return new Slot(gear, idx, drone ? SLOT_X[1] : SLOT_X[idx], SLOT_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return PhotoMode.loadoutSlot(stack) == idx;
+				return used && PhotoMode.loadoutSlot(stack) == idx;
+			}
+
+			@Override
+			public boolean isActive() {
+				return used;
 			}
 
 			@Override
@@ -119,7 +133,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		}
 
 		ItemStack body = player.getMainHandItem();
-		if (PhotoMode.isCameraBody(body)) {
+		if (drone ? PhotoMode.isDrone(body) : PhotoMode.isCameraBody(body)) {
 			PhotoMode.setLoadout(body, load);
 		}
 	}
@@ -131,7 +145,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 			return st.is(PhotoMode.TRIPOD) && st.getValue(TripodBlock.MOUNTED)
 					&& p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(tripodPos)) < 96.0;
 		}
-		return PhotoMode.isCameraBody(p.getMainHandItem());
+		return drone ? PhotoMode.isDrone(p.getMainHandItem()) : PhotoMode.isCameraBody(p.getMainHandItem());
 	}
 
 	@Override
@@ -152,7 +166,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 			}
 		} else {
 			int dest = PhotoMode.loadoutSlot(inSlot);
-			if (dest < 0 || !moveItemStackTo(inSlot, dest, dest + 1, false)) {
+			if (dest < 0 || drone && dest != PhotoMode.SLOT_CARD || !moveItemStackTo(inSlot, dest, dest + 1, false)) {
 				return ItemStack.EMPTY;
 			}
 		}

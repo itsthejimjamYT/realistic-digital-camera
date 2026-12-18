@@ -74,6 +74,19 @@ public final class CardFiles {
 		return loaded;
 	}
 
+	/** Delete these photos of a card, off the game's thread (the card was formatted). */
+	public static void deleteAll(java.util.List<File> photos) {
+		net.minecraft.util.Util.ioPool().execute(() -> {
+			for (File photo : photos) {
+				try {
+					delete(photo);
+				} catch (Exception e) {
+					com.itsthejimjam.realcamera.PhotoMode.LOGGER.warn("[Photo Mode] could not delete {}", photo.getName(), e);
+				}
+			}
+		});
+	}
+
 	/** Copy the photo as it looks now (edited, if it was) to the photo folder, and its RAW file when it has one.
 	 *  @return false when the same picture is there already */
 	public static boolean export(File photo) throws IOException {

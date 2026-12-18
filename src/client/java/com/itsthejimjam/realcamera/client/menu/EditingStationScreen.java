@@ -2,10 +2,7 @@ package com.itsthejimjam.realcamera.client.menu;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -19,13 +16,13 @@ import com.itsthejimjam.realcamera.client.print.PhotoImages;
 import com.itsthejimjam.realcamera.menu.EditingStationMenu;
 import com.itsthejimjam.realcamera.print.Print;
 import com.itsthejimjam.realcamera.print.PrintPayloads;
-import com.mojang.blaze3d.platform.NativeImage;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -33,8 +30,15 @@ import net.minecraft.world.item.ItemStack;
 /** The editing station: the photos of the memory card in it on the left; the picked one, its print size and what that costs on the right. */
 public class EditingStationScreen extends AbstractContainerScreen<EditingStationMenu> {
 
-	private static final int BORDER = 0xFF000000, PANEL = 0xF01C1C1C, SLOT_EDGE = 0xFF555555, SLOT_BG = 0xFF2A2A2A;
-	private static final int TEXT = 0xFFE0E0E0, LABEL = 0xFF9A9A9A, SHORT = 0xFFE06C5A, PICKED = 0xFFFFC94D, HOVER = 0xFF8A8A8A;
+	// The look of the game's own menus (James 2026-12-18): its slot and button pictures on a panel in its inventory screens'
+	// colours (those screens are one picture each, so the panel is drawn here).
+	private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
+	private static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
+	private static final Identifier BUTTON_HOT = Identifier.withDefaultNamespace("widget/button_highlighted");
+	private static final Identifier BUTTON_OFF = Identifier.withDefaultNamespace("widget/button_disabled");
+	/** The game's own label colour on its grey panels. */
+	private static final int TEXT = 0xFF404040, LABEL = 0xFF404040, SHORT = 0xFFB02E26, PICKED = 0xFFFFFFFF, HOVER = 0xFF555555;
+	private static final int WELL = 0xFF8B8B8B, PHOTO_BG = 0xFF202020;
 
 	private static final int COLS = 4, ROWS = 4, CELL_W = 40, CELL_H = 27, GAP = 3;
 	private static final int GRID_X = 8, GRID_Y = 18;
@@ -43,13 +47,13 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private static final int SIZES_Y = 90, SIZE_W = 25, BUTTON_H = 14;
 	private static final int ACTION_Y = 131, ACTION_W = 52, PRINT_X = SIDE + SIDE_W - ACTION_W;
 	private static final int CARD_X = SIDE + 4, CARD_Y = EditingStationMenu.INV_Y + 36, REMOVE_Y = CARD_Y + 22;
+	private static final int FORMAT_W = 44, FORMAT_X = SIDE + SIDE_W - FORMAT_W, FORMAT_Y = CARD_Y + 1;
 	private static final int SAVE_W = 64, DELETE_W = 40, DELETE_X = SIDE + SIDE_W - DELETE_W;
 	private static final int SAID_MS = 2500;
 	private static final int FOLDER_Y = REMOVE_Y + BUTTON_H + 2, FOLDER_H = 9;
 	private static final String[] SIZE_NAMES = {"S", "M", "L", "XL"};
 	/** Long edge in pixels of a print, for every block it is long. */
 	private static final int PIXELS_PER_BLOCK = 384;
-	private static final int THUMB_EDGE = 320, THUMBS_KEPT = 64;
 
 	/** One at a time and off the game's threads: reading a large photo takes a moment. */
 	static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
@@ -59,17 +63,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		return t;
 	});
 
-	private static final class Thumb {
-		Identifier texture;
-		int w, h;             // of the picture as saved
-		boolean failed;
-	}
-
 	private final List<File> photos = new ArrayList<>();
-	/** Per photo what to show of it: its edited picture when it has one. */
-	private final Map<File, File> shown = new java.util.HashMap<>();
-	private final Map<File, Thumb> thumbs = new LinkedHashMap<>(32, 0.75f, true);
-	private static int nextThumb;
+	private final PhotoThumbs thumbs = new PhotoThumbs();
 	private File picked;
 	private int topRow;
 	private int size = 2;
@@ -79,6 +74,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private List<String> listed = NOTHING;
 	private static final List<String> NOTHING = new ArrayList<>();
 	private boolean sureToRemove;
+	private boolean sureToFormat;
 	/** What the Save to PC button says for a moment after it was pressed (a text key). */
 	private String said = "";
 	private long saidAt;
@@ -98,7 +94,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	public void added() {
 		super.added();
 		closed = false;        // back from the edit screen
-		shown.clear();
+		thumbs.open();
 	}
 
 	@Override
@@ -117,6 +113,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		listed = now;
 		photos.clear();
 		sureToRemove = false;
+		sureToFormat = false;
 		for (String name : now.reversed()) {
 			photos.add(CardFiles.find(name));
 		}
@@ -131,7 +128,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	}
 
 	private void edit() {
-		Thumb t = picked == null ? null : thumb(picked);
+		PhotoThumbs.Thumb t = picked == null ? null : thumb(picked);
 		if (t != null && t.w > 0 && !busy && picked.isFile()) {
 			this.minecraft.gui.setScreen(new PhotoEditScreen(this, picked));
 		}
@@ -185,81 +182,45 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			});
 		}
 		sureToRemove = !sureToRemove;
+		sureToFormat = false;
+	}
+
+	/** Format the card: every photo off it, at the second press. Copies saved to the PC stay. */
+	private void format() {
+		if (!onCard() || photos.isEmpty()) {
+			return;
+		}
+		if (sureToFormat) {
+			ClientPlayNetworking.send(new CardPayloads.Remove(menu.containerId, ""));
+			CardFiles.deleteAll(List.copyOf(photos));
+		}
+		sureToFormat = !sureToFormat;
+		sureToRemove = false;
 	}
 
 	@Override
 	public void removed() {
 		super.removed();
 		closed = true;
-		thumbs.values().forEach(this::release);
-		thumbs.clear();
+		thumbs.close();
 	}
 
-	private void release(Thumb t) {
-		if (t.texture != null) {
-			this.minecraft.getTextureManager().release(t.texture);
-			t.texture = null;
-		}
-	}
-
-	/** The small picture of a photo; asked for the first time it is drawn. */
-	private Thumb thumb(File photo) {
-		File file = shown.computeIfAbsent(photo, PhotoEdit::shown);
-		Thumb known = thumbs.get(file);
-		if (known != null) {
-			return known;
-		}
-		Thumb t = new Thumb();
-		thumbs.put(file, t);
-		if (thumbs.size() > THUMBS_KEPT) {
-			Iterator<Map.Entry<File, Thumb>> it = thumbs.entrySet().iterator();
-			release(it.next().getValue());
-			it.remove();
-		}
-		READER.execute(() -> {
-			if (closed) {
-				return;
-			}
-			if (!file.isFile()) {   // on the card, but its file is gone or on another PC
-				this.minecraft.execute(() -> t.failed = true);
-				return;
-			}
-			try {
-				PhotoImages.Loaded loaded = CardFiles.thumb(file, THUMB_EDGE);
-				NativeImage[] mips = PhotoImages.mips(loaded.image());
-				this.minecraft.execute(() -> {
-					if (closed || thumbs.get(file) != t) {
-						for (NativeImage level : mips) {
-							level.close();
-						}
-						return;
-					}
-					Identifier id = PhotoMode.id("thumb/" + nextThumb++);
-					this.minecraft.getTextureManager().register(id, new PhotoImages.PhotoTexture(id.toString(), mips));
-					t.texture = id;
-					t.w = loaded.fullW();
-					t.h = loaded.fullH();
-				});
-			} catch (Exception e) {
-				PhotoMode.LOGGER.warn("[Photo Mode] could not read {}", file.getName(), e);
-				this.minecraft.execute(() -> t.failed = true);
-			}
-		});
-		return t;
+	private PhotoThumbs.Thumb thumb(File photo) {
+		return thumbs.get(photo);
 	}
 
 	// ------------------------------------------------------------------ printing
 
 	/** Pixels the picked photo would be printed with, or null while it is not read yet. */
 	private int[] printPixels() {
-		Thumb t = picked == null ? null : thumb(picked);
+		PhotoThumbs.Thumb t = picked == null ? null : thumb(picked);
 		return t == null || t.w == 0 ? null : PhotoImages.fit(t.w, t.h, PIXELS_PER_BLOCK * size);
 	}
 
 	private boolean canPrint() {
 		int[] px = printPixels();
 		return px != null && !busy && menu.outputFree() && (free() || menu.paper() >= Print.paperFor(px[0], px[1], size)
-				&& menu.dye() >= Print.dyeFor(px[0], px[1], size));
+				&& menu.frame() >= Print.frameFor(px[0], px[1], size));
 	}
 
 	private boolean free() {
@@ -319,6 +280,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			if (i >= 0) {
 				picked = photos.get(i);
 				sureToRemove = false;
+				sureToFormat = false;
 				return true;
 			}
 			for (int s = 1; s <= Print.MAX_SIZE; s++) {
@@ -345,6 +307,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			}
 			if (over(event.x(), event.y(), DELETE_X, REMOVE_Y, DELETE_W, BUTTON_H)) {
 				remove();
+				return true;
+			}
+			if (over(event.x(), event.y(), FORMAT_X, FORMAT_Y, FORMAT_W, BUTTON_H)) {
+				format();
 				return true;
 			}
 		}
@@ -377,34 +343,44 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		super.extractBackground(g, mx, my, partialTick);
 		int x = leftPos;
 		int y = topPos;
-		g.fill(x - 1, y - 1, x + imageWidth + 1, y + imageHeight + 1, BORDER);
-		g.fill(x, y, x + imageWidth, y + imageHeight, PANEL);
+		int w = imageWidth;
+		int h = imageHeight;
+		g.fill(x + 1, y, x + w - 1, y + h, 0xFF000000);
+		g.fill(x, y + 1, x + w, y + h - 1, 0xFF000000);
+		g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFFC6C6C6);
+		g.fill(x + 1, y + 1, x + w - 3, y + 3, 0xFFFFFFFF);
+		g.fill(x + 1, y + 1, x + 3, y + h - 3, 0xFFFFFFFF);
+		g.fill(x + 3, y + h - 3, x + w - 1, y + h - 1, 0xFF555555);
+		g.fill(x + w - 3, y + 3, x + w - 1, y + h - 1, 0xFF555555);
 
+		g.fill(x + GRID_X - 2, y + GRID_Y - 2, x + GRID_X + COLS * (CELL_W + GAP) - GAP + 2, y + GRID_Y + ROWS * (CELL_H + GAP) - GAP + 2, 0xFF373737);
+		g.fill(x + GRID_X - 1, y + GRID_Y - 1, x + GRID_X + COLS * (CELL_W + GAP) - GAP + 2, y + GRID_Y + ROWS * (CELL_H + GAP) - GAP + 2, 0xFFFFFFFF);
+		g.fill(x + GRID_X - 1, y + GRID_Y - 1, x + GRID_X + COLS * (CELL_W + GAP) - GAP + 1, y + GRID_Y + ROWS * (CELL_H + GAP) - GAP + 1, 0xFF6A6A6A);
 		int hover = photoAt(mx, my);
 		for (int n = 0; n < ROWS * COLS; n++) {
 			int i = topRow * COLS + n;
 			int cx = x + GRID_X + n % COLS * (CELL_W + GAP);
 			int cy = y + GRID_Y + n / COLS * (CELL_H + GAP);
 			if (i >= photos.size()) {
-				g.fill(cx, cy, cx + CELL_W, cy + CELL_H, 0xFF242424);
+				g.fill(cx, cy, cx + CELL_W, cy + CELL_H, WELL);
 				continue;
 			}
 			File file = photos.get(i);
 			if (file.equals(picked) || i == hover) {
 				g.fill(cx - 1, cy - 1, cx + CELL_W + 1, cy + CELL_H + 1, file.equals(picked) ? PICKED : HOVER);
 			}
-			picture(g, thumb(file), cx, cy, CELL_W, CELL_H);
+			PhotoThumbs.picture(g, this.font, thumb(file), cx, cy, CELL_W, CELL_H, PHOTO_BG, 0xFFA0A0A0);
 		}
 		if (photos.isEmpty()) {
 			g.textWithWordWrap(this.font, Component.translatable(listed == NOTHING ? "gui.realcamera.no_card"
-					: "gui.realcamera.card_empty"), x + GRID_X + 8, y + GRID_Y + 48, 150, TEXT);
+					: "gui.realcamera.card_empty"), x + GRID_X + 8, y + GRID_Y + 48, 150, 0xFFFFFFFF);
 		}
 
 		int sx = x + SIDE;
 		if (picked != null) {
-			picture(g, thumb(picked), sx, y + GRID_Y, SIDE_W, PREVIEW_H);
+			PhotoThumbs.picture(g, this.font, thumb(picked), sx, y + GRID_Y, SIDE_W, PREVIEW_H, PHOTO_BG, 0xFFA0A0A0);
 		} else {
-			g.fill(sx, y + GRID_Y, sx + SIDE_W, y + GRID_Y + PREVIEW_H, SLOT_BG);
+			g.fill(sx, y + GRID_Y, sx + SIDE_W, y + GRID_Y + PREVIEW_H, WELL);
 		}
 		for (int s = 1; s <= Print.MAX_SIZE; s++) {
 			button(g, SIDE + (s - 1) * (SIZE_W + 2), SIZES_Y, SIZE_W, SIZE_NAMES[s - 1], s == size, true, mx, my);
@@ -412,23 +388,26 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		int[] px = printPixels();
 		if (px != null) {
 			int paper = Print.paperFor(px[0], px[1], size);
-			int dye = Print.dyeFor(px[0], px[1], size);
+			int dye = Print.frameFor(px[0], px[1], size);
 			g.text(this.font, Component.translatable("item.realcamera.print.size", Print.blocksWide(px[0], px[1], size),
 					Print.blocksHigh(px[0], px[1], size)), sx, y + 108, TEXT, false);
 			Component p = Component.translatable("gui.realcamera.cost_paper", paper);
 			g.text(this.font, p, sx, y + 119, free() || menu.paper() >= paper ? LABEL : SHORT, false);
-			g.text(this.font, Component.translatable("gui.realcamera.cost_dye", dye), sx + this.font.width(p) + 8, y + 119,
-					free() || menu.dye() >= dye ? LABEL : SHORT, false);
+			g.text(this.font, Component.translatable("gui.realcamera.cost_frame", dye), sx + this.font.width(p) + 8, y + 119,
+					free() || menu.frame() >= dye ? LABEL : SHORT, false);
 		}
 		button(g, SIDE, ACTION_Y, ACTION_W, Component.translatable("gui.realcamera.edit").getString(), false, px != null && !busy, mx, my);
 		button(g, PRINT_X, ACTION_Y, ACTION_W, Component.translatable(busy ? "gui.realcamera.printing" : "gui.realcamera.print").getString(),
 				false, canPrint(), mx, my);
 		slotBox(g, x + CARD_X, y + CARD_Y);
 		ItemStack card = menu.card();
-		g.text(this.font, Component.translatable("gui.realcamera.slot_card"), x + CARD_X + 22, y + CARD_Y, LABEL, false);
-		if (MemoryCard.is(card)) {
+		if (!MemoryCard.is(card)) {
+			g.text(this.font, Component.translatable("gui.realcamera.slot_card"), x + CARD_X + 22, y + CARD_Y + 4, LABEL, false);
+		} else {
 			g.text(this.font, Component.literal(MemoryCard.photos(card).size() + " / " + MemoryCard.capacity(card)), x + CARD_X + 22,
-					y + CARD_Y + 9, MemoryCard.room(card) == 0 ? SHORT : TEXT, false);
+					y + CARD_Y + 4, MemoryCard.room(card) == 0 ? SHORT : TEXT, false);
+			button(g, FORMAT_X, FORMAT_Y, FORMAT_W, Component.translatable(sureToFormat ? "gui.realcamera.remove_sure" : "gui.realcamera.format")
+					.getString(), sureToFormat, !photos.isEmpty(), mx, my);
 			button(g, SIDE, REMOVE_Y, SAVE_W, Component.translatable(System.currentTimeMillis() - saidAt < SAID_MS ? said
 					: "gui.realcamera.save_pc").getString(), false, px != null && !busy, mx, my);
 			button(g, DELETE_X, REMOVE_Y, DELETE_W, Component.translatable(sureToRemove ? "gui.realcamera.remove_sure" : "gui.realcamera.remove")
@@ -439,12 +418,17 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		g.text(this.font, to + FolderPickScreen.tail(this.font, PhotoCapture.saveDir().getAbsolutePath(), SIDE_W - this.font.width(to)),
 				sx, y + FOLDER_Y, over(mx, my, SIDE, FOLDER_Y, SIDE_W, FOLDER_H) ? PICKED : LABEL, false);
 
-		String[] names = {"gui.realcamera.slot_paper", "gui.realcamera.slot_dye", "gui.realcamera.slot_print"};
+		String[] names = {"gui.realcamera.slot_paper", "gui.realcamera.slot_frame", "gui.realcamera.slot_print"};
 		for (int i = 0; i < names.length; i++) {
 			int at = x + EditingStationMenu.SLOT_X[i];
 			slotBox(g, at, y + EditingStationMenu.INV_Y);
+			// smaller: the three names do not fit side by side at full size
 			String name = Component.translatable(names[i]).getString();
-			g.text(this.font, name, at + 8 - this.font.width(name) / 2, y + EditingStationMenu.INV_Y + 20, LABEL, false);
+			g.pose().pushMatrix();
+			g.pose().translate(at + 8 - this.font.width(name) * 0.75f / 2.0f, y + EditingStationMenu.INV_Y + 21);
+			g.pose().scale(0.75f, 0.75f);
+			g.text(this.font, name, 0, 0, LABEL, false);
+			g.pose().popMatrix();
 		}
 		for (int r = 0; r < 3; r++) {
 			for (int c = 0; c < 9; c++) {
@@ -456,32 +440,17 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		}
 	}
 
-	/** A photo whole inside a box, in its own shape. */
-	private void picture(GuiGraphicsExtractor g, Thumb t, int x, int y, int w, int h) {
-		g.fill(x, y, x + w, y + h, 0xFF0E0E0E);
-		if (t.texture == null) {
-			String s = t.failed ? "?" : "...";
-			g.text(this.font, s, x + (w - this.font.width(s)) / 2, y + h / 2 - 4, LABEL, false);
-			return;
-		}
-		float fit = Math.min((float) w / t.w, (float) h / t.h);
-		int pw = Math.max(1, Math.round(t.w * fit));
-		int ph = Math.max(1, Math.round(t.h * fit));
-		int px = x + (w - pw) / 2;
-		int py = y + (h - ph) / 2;
-		g.blit(t.texture, px, py, px + pw, py + ph, 0, 1, 0, 1);
-	}
-
+	/** One of the game's own buttons; {@code on} = the one picked of a row. */
 	private void button(GuiGraphicsExtractor g, int x, int y, int w, String label, boolean on, boolean enabled, int mx, int my) {
 		boolean hover = enabled && over(mx, my, x, y, w, BUTTON_H);
-		g.fill(leftPos + x, topPos + y, leftPos + x + w, topPos + y + BUTTON_H, on ? PICKED : hover ? 0xFF4A4A4A : 0xFF343434);
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, !enabled ? BUTTON_OFF : on || hover ? BUTTON_HOT : BUTTON,
+				leftPos + x, topPos + y, w, BUTTON_H);
 		g.text(this.font, label, leftPos + x + (w - this.font.width(label)) / 2, topPos + y + 3,
-				on ? 0xFF1C1C1C : enabled ? TEXT : 0xFF6A6A6A, false);
+				!enabled ? 0xFFA0A0A0 : on ? 0xFFFFFFA0 : 0xFFFFFFFF, true);
 	}
 
 	private static void slotBox(GuiGraphicsExtractor g, int sx, int sy) {
-		g.fill(sx - 1, sy - 1, sx + 17, sy + 17, SLOT_EDGE);
-		g.fill(sx, sy, sx + 16, sy + 16, SLOT_BG);
+		g.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, sx - 1, sy - 1, 18, 18);
 	}
 
 	// ------------------------------------------------------------------ for the game test
@@ -501,6 +470,12 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 
 	public void testSave() {
 		saveToPc();
+	}
+
+	/** Press Format twice. */
+	public void testFormat() {
+		format();
+		format();
 	}
 
 	/** Press Delete twice. */

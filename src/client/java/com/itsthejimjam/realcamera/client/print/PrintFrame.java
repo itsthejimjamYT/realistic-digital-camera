@@ -1,0 +1,72 @@
+package com.itsthejimjam.realcamera.client.print;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** What a print's frame looks like, from the item it was made with ({@code Print.frame}). */
+final class PrintFrame {
+
+	/** {@code sprite} null: the paper's own white border in {@code color}; else a frame cut from that block texture. */
+	record Look(TextureAtlasSprite sprite, int color) {
+	}
+
+	static final Look PAPER = new Look(null, -1);
+	/** Width of a block's frame in blocks: one texel, as a painting's. The paper's border is thinner. */
+	static final float BLOCK_EDGE = 1.0f / 16.0f;
+
+	private PrintFrame() {
+	}
+
+	/** Looked up each time: a resource reload moves the sprites. */
+	static Look of(String frame) {
+		Identifier id = frame.isEmpty() ? null : Identifier.tryParse(frame);
+		if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
+			return PAPER;
+		}
+		Item item = BuiltInRegistries.ITEM.getValue(id);
+		DyeColor dye = new ItemStack(item).get(DataComponents.DYE);
+		if (dye != null) {
+			return new Look(null, 0xFF000000 | dye.getTextureDiffuseColor());
+		}
+		if (!(item instanceof BlockItem block)) {
+			return PAPER;
+		}
+		Minecraft mc = Minecraft.getInstance();
+		BlockState state = block.getBlock().defaultBlockState();
+		// the texture the block's break particles use: its most telling one (bark for a log, planks for planks)
+		TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+		int color = -1;
+		// grey textures that the game colours (leaves, grass plants) get their colour away from any biome; the grass block's
+		// particle texture is dirt, which the game leaves alone too
+		BlockTintSource tint = state.is(Blocks.GRASS_BLOCK) ? null : mc.getBlockColors().getTintSource(state, 0);
+		if (tint != null) {
+			color = 0xFF000000 | tint.color(state);
+		}
+		return new Look(sprite, color);
+	}
+
+	/** Two colours multiplied, alpha too. */
+	static int mul(int a, int b) {
+		if (a == -1) {
+			return b;
+		}
+		if (b == -1) {
+			return a;
+		}
+		int out = 0;
+		for (int s = 0; s < 32; s += 8) {
+			out |= ((a >>> s & 255) * (b >>> s & 255) + 127) / 255 << s;
+		}
+		return out;
+	}
+}

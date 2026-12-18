@@ -463,6 +463,64 @@ public class RdcClientTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 		took("drone", onServer(p -> p.getInventory().getItem(20)), 4);
 		click(RIGHT);
+		ctx.waitTicks(10);
+
+		// ... and on its own card first; View Photos looks at that card, deletes from it and formats it
+		ItemStack drone = new ItemStack(PhotoMode.DRONE);
+		PhotoMode.setLoadout(drone, List.of(ItemStack.EMPTY, ItemStack.EMPTY, card(PhotoMode.CARD_BASIC, "old_0.png")));
+		hold(drone);
+		server.runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> new com.itsthejimjam.realcamera.menu.CameraBodyMenu(
+					id, inv, pl.getMainHandItem()), net.minecraft.network.chat.Component.translatable("container.realcamera.drone")));
+		});
+		ctx.waitTicks(10);
+		shot("card_drone_menu");
+		server.runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			note((p.containerMenu instanceof com.itsthejimjam.realcamera.menu.CameraBodyMenu m && m.drone() && !m.getSlot(0).isActive()
+					&& !m.getSlot(1).isActive() && m.getSlot(2).isActive() && !m.getSlot(0).mayPlace(new ItemStack(PhotoMode.LENS_35MM))
+					? "ok    " : "WRONG ") + "the drone's menu has the card slot alone");
+			p.closeContainer();
+		});
+		ctx.waitTicks(5);
+		click(RIGHT);
+		ctx.waitTicks(20);
+		check("drone: its own card is the one in use", () -> PhotoModeSession.isDrone() && PhotoModeSession.cardLabel().equals("CARD 1/12"));
+		photo("photo_drone_own");
+		ctx.waitTicks(20);
+		took("drone's own card", onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem())), 2);
+		check("the drone is out of the hand while it flies, its count is up", () -> net.minecraft.client.Minecraft.getInstance().player
+				.getMainHandItem().isEmpty() && PhotoModeSession.cardLabel().equals("CARD 2/12"));
+		File taken = get(() -> PhotoCapture.lastSavedFile());
+		run(() -> SettingsPanelScreen.testOpenTab("Shot"));
+		ctx.waitTicks(3);
+		run(() -> SettingsPanelScreen.viewPhotos());
+		for (int i = 0; i < 200 && get(() -> view() == null ? -1 : view().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(20);
+		check("view photos: the card's photos, newest picked", () -> view().testReady() == 2 && view().testPicked().equals(taken.getName()));
+		shot("view_photos");
+		run(() -> view().testPress(0));
+		ctx.waitTicks(20);
+		List<String> after = onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem()));
+		note((after.equals(List.of("old_0.png")) && !taken.exists() ? "ok    " : "WRONG ") + "view photos: delete takes it off the card and deletes its file: " + after);
+		check("view photos: one left", () -> view().testReady() == 1);
+		run(() -> view().testPress(1));
+		ctx.waitTicks(20);
+		after = onServer(p -> PhotoMode.loadoutCard(p.getMainHandItem()));
+		note((after.isEmpty() ? "ok    " : "WRONG ") + "view photos: format empties the card: " + after);
+		shot("view_formatted");
+		ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+		ctx.waitTicks(5);
+		check("view photos: escape goes back to the camera's menu", () -> net.minecraft.client.Minecraft.getInstance().gui.screen()
+				instanceof SettingsPanelScreen && PhotoModeSession.isDrone() && PhotoModeSession.cardLabel().equals("CARD 0/12"));
+		run(() -> net.minecraft.client.Minecraft.getInstance().gui.setScreen(null));
+		ctx.waitTicks(3);
+		click(RIGHT);
+		check("drone lands with its card", () -> !PhotoModeSession.isActive()
+				&& PhotoMode.isDrone(net.minecraft.client.Minecraft.getInstance().player.getMainHandItem()));
 
 		// a bigger card keeps the photos
 		server.runOnServer(s -> {
@@ -804,11 +862,18 @@ public class RdcClientTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		check("a missing photo can be taken off the card", () -> station().testReady() == 4);
 		check("no paper: no print", () -> !station().testPrint(3));
-		menu(m -> {
-			m.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.PAPER, 20));
-			m.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.DYE.pick(net.minecraft.world.item.DyeColor.BLACK), 8));
-		});
+		check("a block or a dye goes in the frame slot, nothing else", () -> com.itsthejimjam.realcamera.print.Print.isFrame(
+				new ItemStack(net.minecraft.world.item.Items.STONE)) && com.itsthejimjam.realcamera.print.Print.isFrame(
+				new ItemStack(net.minecraft.world.item.Items.DYE.pick(net.minecraft.world.item.DyeColor.RED)))
+				&& !com.itsthejimjam.realcamera.print.Print.isFrame(new ItemStack(net.minecraft.world.item.Items.PAPER))
+				&& !com.itsthejimjam.realcamera.print.Print.isFrame(new ItemStack(net.minecraft.world.item.Items.STICK)));
+		menu(m -> m.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.PAPER, 20)));
 		for (int size : new int[] {3, 2, 4}) {
+			// a frame of oak planks, one of stone, a border in red dye
+			ItemStack frame = new ItemStack(size == 3 ? net.minecraft.world.item.Items.OAK_PLANKS : size == 2 ? net.minecraft.world.item.Items.STONE
+					: net.minecraft.world.item.Items.DYE.pick(net.minecraft.world.item.DyeColor.RED), 8);
+			String frameId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(frame.getItem()).toString();
+			menu(m -> m.getSlot(1).set(frame.copy()));
 			run(() -> station().testPick(size == 2 ? "upright" : size == 3 ? "photo_f22" : "photo_drone"));
 			for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
 				ctx.waitTicks(2);
@@ -819,11 +884,36 @@ public class RdcClientTest implements FabricClientGameTest {
 				shot("station_print");
 			}
 			menu(m -> {
-				note("  came out: " + m.getSlot(2).getItem().get(PhotoMode.PRINT) + ", left: " + m.paper() + " paper, " + m.dye() + " dye");
+				var out = m.getSlot(2).getItem().get(PhotoMode.PRINT);
+				note((out != null && out.frame().equals(frameId) ? "ok    " : "WRONG ") + "the print's frame is what was in the slot: " + frameId);
+				note("  came out: " + out + ", left: " + m.paper() + " paper, " + m.frame() + " for the frame");
+				m.getSlot(1).set(ItemStack.EMPTY);
 				m.quickMoveStack(m.slots.getLast().container instanceof net.minecraft.world.entity.player.Inventory inv ? inv.player : null, 2);
 			});
 			ctx.waitTicks(5);
 		}
+		// format: every photo off the card, and the files it has in the world deleted
+		File mine = get(() -> new File(com.itsthejimjam.realcamera.client.print.CardFiles.dir(), "format_me.png"));
+		try {
+			Files.write(mine.toPath(), Files.readAllBytes(outDir.resolve("photo_f22.png")));
+		} catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+		menu(m -> m.getSlot(3).set(card(PhotoMode.CARD_BASIC, "upright.png", "format_me.png")));
+		for (int i = 0; i < 200 && get(() -> station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(20);
+		shot("station_look");
+		run(() -> station().testFormat());
+		ctx.waitTicks(20);
+		menu(m -> note((com.itsthejimjam.realcamera.card.MemoryCard.photos(m.card()).isEmpty() ? "ok    " : "WRONG ")
+				+ "format: nothing left on the card"));
+		note((!mine.exists() && outDir.resolve("upright.png").toFile().isFile() ? "ok    " : "WRONG ")
+				+ "format: the card's own file is deleted, the photo folder is left alone");
+		shot("station_formatted");
+		menu(m -> m.getSlot(3).set(ItemStack.EMPTY));
+		shot("station_no_card");
 		run(() -> net.minecraft.client.Minecraft.getInstance().player.closeContainer());
 		ctx.waitTicks(5);
 		List<ItemStack> made = new ArrayList<>();
@@ -934,6 +1024,11 @@ public class RdcClientTest implements FabricClientGameTest {
 	private static com.itsthejimjam.realcamera.client.menu.EditingStationScreen station() {
 		return net.minecraft.client.Minecraft.getInstance().gui.screen()
 				instanceof com.itsthejimjam.realcamera.client.menu.EditingStationScreen s ? s : null;
+	}
+
+	private static com.itsthejimjam.realcamera.client.menu.CardViewScreen view() {
+		return net.minecraft.client.Minecraft.getInstance().gui.screen()
+				instanceof com.itsthejimjam.realcamera.client.menu.CardViewScreen s ? s : null;
 	}
 
 	private void menu(java.util.function.Consumer<com.itsthejimjam.realcamera.menu.EditingStationMenu> what) {

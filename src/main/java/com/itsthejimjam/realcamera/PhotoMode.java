@@ -82,7 +82,8 @@ public class PhotoMode implements ModInitializer {
 	public static final Item CAMERA_BODY = register("camera_body",
 			new Item.Properties().stacksTo(1).component(LOADOUT, ItemContainerContents.EMPTY));
 	/** Same photo interface, flight movement — for aerial shots. */
-	public static final Item DRONE = register("drone", new Item.Properties().stacksTo(1));
+	public static final Item DRONE = register("drone",
+			new Item.Properties().stacksTo(1).component(LOADOUT, ItemContainerContents.EMPTY));   // only the card slot is used
 
 	// --- lenses (primes) ---
 	public static final Item LENS_14MM = lens("lens_14mm", 14, 14, "f/1.8");
@@ -185,6 +186,11 @@ public class PhotoMode implements ModInitializer {
 		return stack.is(DRONE);
 	}
 
+	/** What carries a loadout: the camera body (lens, filter, card) and the drone (card only). */
+	public static boolean hasLoadout(ItemStack stack) {
+		return isCameraBody(stack) || isDrone(stack);
+	}
+
 	public static boolean isLens(ItemStack stack) {
 		return LENS_SPECS.containsKey(stack.getItem());
 	}
@@ -272,7 +278,7 @@ public class PhotoMode implements ModInitializer {
 				return InteractionResult.PASS;
 			}
 			ItemStack held = player.getItemInHand(hand);
-			if (isCameraBody(held) && player.isShiftKeyDown()) {
+			if (hasLoadout(held) && player.isShiftKeyDown()) {
 				openLoadout(player);
 				return InteractionResult.SUCCESS;
 			}
@@ -292,7 +298,7 @@ public class PhotoMode implements ModInitializer {
 							(id, inv, pl) -> new CameraBodyMenu(id, inv, pos),
 							Component.translatable("container.realcamera.camera_body")));
 				}
-			} else if (isCameraBody(p.getMainHandItem())) {
+			} else if (hasLoadout(p.getMainHandItem())) {
 				openLoadout(p);
 			}
 		});
@@ -307,7 +313,8 @@ public class PhotoMode implements ModInitializer {
 	private static void openLoadout(net.minecraft.world.entity.player.Player player) {
 		player.openMenu(new SimpleMenuProvider(
 				(id, inv, p) -> new CameraBodyMenu(id, inv, p.getMainHandItem()),
-				Component.translatable("container.realcamera.camera_body")));
+				Component.translatable(isDrone(player.getMainHandItem()) ? "container.realcamera.drone"
+						: "container.realcamera.camera_body")));
 	}
 
 	/** Point a camera body's item model at the installed lens (or clear it). Shared by

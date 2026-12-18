@@ -10,7 +10,6 @@ import com.itsthejimjam.realcamera.print.Print;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -20,22 +19,23 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** The editing station: a memory card with photos, paper and dye go in, the photo picked on the screen comes out as a print. */
+/** The editing station: a memory card with photos, paper and a dye or a block for the frame go in, the photo picked on the screen comes out as a print. */
 public class EditingStationMenu extends AbstractContainerMenu {
 
 	public static final int PAPER = 0;
-	public static final int DYE = 1;
+	/** The frame: a dye or a block. */
+	public static final int FRAME = 1;
 	public static final int OUT = 2;
 	public static final int CARD = 3;
 	private static final int SLOTS = 4;
 
 	/** Layout shared with {@code EditingStationScreen}. */
 	public static final int W = 300;
-	public static final int H = 236;
+	public static final int H = 240;
 	public static final int SIDE_X = 186;
 	public static final int INV_X = 8;
 	public static final int INV_Y = 152;
-	public static final int[] SLOT_X = {SIDE_X + 4, SIDE_X + 34, SIDE_X + 80, SIDE_X + 4};
+	public static final int[] SLOT_X = {SIDE_X + 2, SIDE_X + 44, SIDE_X + 86, SIDE_X + 4};
 	public static final int[] SLOT_Y = {INV_Y, INV_Y, INV_Y, INV_Y + 36};
 
 	private final SimpleContainer items = new SimpleContainer(SLOTS);
@@ -49,7 +49,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		super(PhotoMode.EDITING_STATION_MENU, id);
 		this.access = access;
 		addSlot(slot(PAPER, stack -> stack.is(Items.PAPER)));
-		addSlot(slot(DYE, stack -> stack.is(ItemTags.DYES)));
+		addSlot(slot(FRAME, Print::isFrame));
 		addSlot(slot(OUT, stack -> false));
 		addSlot(slot(CARD, MemoryCard::is));
 		addStandardInventorySlots(inv, INV_X, INV_Y);
@@ -70,8 +70,8 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		return this.slots.get(PAPER).getItem().getCount();
 	}
 
-	public int dye() {
-		return this.slots.get(DYE).getItem().getCount();
+	public int frame() {
+		return this.slots.get(FRAME).getItem().getCount();
 	}
 
 	/** The memory card in the station, or empty. */
@@ -79,11 +79,11 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		return this.slots.get(CARD).getItem();
 	}
 
-	/** Server: free one place on the card. The player's game deletes the file. */
+	/** Server: free one place on the card, or all of them (empty name = format). The player's game deletes the files. */
 	public void removePhoto(String name) {
 		ItemStack card = card();
 		if (MemoryCard.is(card)) {
-			MemoryCard.remove(card, name);
+			MemoryCard.erase(card, name);
 			this.slots.get(CARD).setChanged();
 			broadcastChanges();
 		}
@@ -93,16 +93,16 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		return !this.slots.get(OUT).hasItem();
 	}
 
-	/** Server: take the paper and dye, keep the picture with the world, put the print in the output. */
+	/** Server: take the paper and the dye or blocks, keep the picture with the world, put the print in the output. */
 	public void print(ServerPlayer player, int size, byte[] jpeg) {
 		int[] px = PhotoStore.checkedSize(jpeg);
 		if (px == null || size < 1 || size > Print.MAX_SIZE || !outputFree()) {
 			return;
 		}
 		int paper = Print.paperFor(px[0], px[1], size);
-		int dye = Print.dyeFor(px[0], px[1], size);
+		int frame = Print.frameFor(px[0], px[1], size);
 		boolean free = player.hasInfiniteMaterials();
-		if (!free && (paper() < paper || dye() < dye)) {
+		if (!free && (paper() < paper || frame() < frame)) {
 			return;
 		}
 		UUID id = PhotoStore.idOf(jpeg);
@@ -112,13 +112,15 @@ public class EditingStationMenu extends AbstractContainerMenu {
 			PhotoMode.LOGGER.error("[Photo Mode] could not store the printed photo", e);
 			return;   // nothing taken
 		}
+		ItemStack made = this.slots.get(FRAME).getItem();
+		String frameOf = made.isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(made.getItem()).toString();
 		if (!free) {
 			items.removeItem(PAPER, paper);
-			items.removeItem(DYE, dye);
+			items.removeItem(FRAME, frame);
 		}
 		ItemStack out = new ItemStack(PhotoMode.PRINT_ITEM);
 		out.set(PhotoMode.PRINT, new Print(id, px[0], px[1], size, player.getGameProfile().name(),
-				player.level().getServer().overworld().getGameTime() / 24000L + 1));
+				player.level().getServer().overworld().getGameTime() / 24000L + 1, frameOf));
 		items.setItem(OUT, out);
 		access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
 				SoundSource.BLOCKS, 1.0f, 1.0f));
@@ -152,7 +154,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		} else if (MemoryCard.is(in)) {
 			moved = moveItemStackTo(in, CARD, CARD + 1, false);
 		} else {
-			moved = in.is(ItemTags.DYES) && moveItemStackTo(in, DYE, DYE + 1, false);
+			moved = Print.isFrame(in) && moveItemStackTo(in, FRAME, FRAME + 1, false);
 		}
 		if (!moved) {
 			return ItemStack.EMPTY;

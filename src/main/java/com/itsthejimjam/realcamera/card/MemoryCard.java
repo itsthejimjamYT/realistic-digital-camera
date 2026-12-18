@@ -64,6 +64,15 @@ public class MemoryCard extends Item {
 		}
 	}
 
+	/** Take one photo off the card, or with an empty name all of them (format). */
+	public static void erase(ItemStack stack, String name) {
+		if (name.isEmpty()) {
+			stack.remove(PhotoMode.CARD_PHOTOS);
+		} else {
+			remove(stack, name);
+		}
+	}
+
 	/** A plain file name: no folders in it, a photo's ending. */
 	public static boolean goodName(String name) {
 		return !name.isEmpty() && name.length() <= MAX_NAME && name.chars().noneMatch(c -> c < 32 || "/\\:".indexOf(c) >= 0)

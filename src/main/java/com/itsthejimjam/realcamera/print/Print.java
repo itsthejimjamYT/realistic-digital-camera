@@ -13,9 +13,10 @@ import net.minecraft.util.Mth;
 
 /**
  * What a printed photo is: which stored picture ({@link PhotoStore}), its shape, how many blocks its long edge takes,
- * who printed it and on which day of the world.
+ * who printed it and on which day of the world, and what its frame is made of: the id of a dye (a border in that colour) or
+ * of a block (a frame that looks like it); empty = the white border of prints made before frames could be chosen.
  */
-public record Print(UUID photo, int pixelW, int pixelH, int size, String by, long day) {
+public record Print(UUID photo, int pixelW, int pixelH, int size, String by, long day, String frame) {
 
 	/** Long edge in blocks of the largest print. */
 	public static final int MAX_SIZE = 4;
@@ -26,7 +27,8 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 			Codec.intRange(1, PhotoStore.MAX_EDGE).fieldOf("height").forGetter(Print::pixelH),
 			Codec.intRange(1, MAX_SIZE).fieldOf("size").forGetter(Print::size),
 			Codec.STRING.optionalFieldOf("by", "").forGetter(Print::by),
-			Codec.LONG.optionalFieldOf("day", 0L).forGetter(Print::day)
+			Codec.LONG.optionalFieldOf("day", 0L).forGetter(Print::day),
+			Codec.STRING.optionalFieldOf("frame", "").forGetter(Print::frame)
 	).apply(i, Print::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Print> STREAM_CODEC = StreamCodec.composite(
@@ -36,6 +38,7 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 			ByteBufCodecs.VAR_INT, Print::size,
 			ByteBufCodecs.STRING_UTF8, Print::by,
 			ByteBufCodecs.VAR_LONG, Print::day,
+			ByteBufCodecs.STRING_UTF8, Print::frame,
 			Print::new);
 
 	/** Whole blocks of wall the print takes. */
@@ -64,8 +67,14 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 		return blocksWide(w, h, size) * blocksHigh(w, h, size);
 	}
 
-	/** Dye a print costs: one for every four blocks or part of them. */
-	public static int dyeFor(int w, int h, int size) {
+	/** What can go in the station's frame slot: any dye, any block. */
+	public static boolean isFrame(net.minecraft.world.item.ItemStack stack) {
+		return stack.has(net.minecraft.core.component.DataComponents.DYE)
+				|| stack.getItem() instanceof net.minecraft.world.item.BlockItem;
+	}
+
+	/** Dye or blocks a print costs: one for every four blocks of wall or part of them. */
+	public static int frameFor(int w, int h, int size) {
 		return (paperFor(w, h, size) + 3) / 4;
 	}
 

@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
- * The camera-body loadout screen: lens / filter / memory card slots over the player inventory,
+ * The camera-body loadout screen: lens / filter / memory card slots over the player inventory (a drone: the card slot),
  * drawn with flat fills (no texture) to match the mod's panel look.
  */
 public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
@@ -41,14 +41,17 @@ public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
 		g.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, BORDER);
 		g.fill(x, y, x + this.imageWidth, y + this.imageHeight, PANEL);
 
-		int[] sx = CameraBodyMenu.SLOT_X;
 		int sy = CameraBodyMenu.SLOT_Y;
 		String[] labels = {"Lens", "Filter", "Card"};
 		for (int i = 0; i < labels.length; i++) {
-			slotBox(g, x + sx[i], y + sy);
+			if (!menu.getSlot(i).isActive()) {
+				continue;   // a drone: the card slot alone
+			}
+			int at = x + menu.getSlot(i).x;
+			slotBox(g, at, y + sy);
 			String l = labels[i];
 			g.text(this.font, Component.literal(l),
-					x + sx[i] + 8 - this.font.width(l) / 2, y + sy - 11, LABEL, false);
+					at + 8 - this.font.width(l) / 2, y + sy - 11, LABEL, false);
 		}
 
 		for (int r = 0; r < 3; r++) {

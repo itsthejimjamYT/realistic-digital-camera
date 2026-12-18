@@ -54,6 +54,9 @@ public class PhotoModeClient implements ClientModInitializer {
 			ItemStack held = player.getItemInHand(hand);
 
 			if (PhotoMode.isDrone(held)) {
+				if (player.isShiftKeyDown()) {
+					return InteractionResult.SUCCESS; // server opens its card slot
+				}
 				PhotoModeSession.toggle(PhotoModeSession.Mode.DRONE, held.getItem(), null, null, false);
 				return InteractionResult.SUCCESS;
 			}

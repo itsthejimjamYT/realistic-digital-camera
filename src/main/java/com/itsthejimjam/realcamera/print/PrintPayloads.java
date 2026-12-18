@@ -76,10 +76,11 @@ public final class PrintPayloads {
 		});
 		ServerPlayNetworking.registerGlobalReceiver(Ask.TYPE, (payload, context) -> {
 			MinecraftServer server = context.player().level().getServer();
+			java.nio.file.Path file = PhotoStore.file(server, payload.photo());   // here, on the server's thread
 			Util.ioPool().execute(() -> {
 				byte[] jpeg = null;
 				try {
-					jpeg = PhotoStore.load(server, payload.photo());
+					jpeg = PhotoStore.load(file);
 				} catch (Exception e) {
 					PhotoMode.LOGGER.warn("[Photo Mode] could not read printed photo {}", payload.photo(), e);
 				}

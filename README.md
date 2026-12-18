@@ -23,10 +23,11 @@ renders real optical depth of field. Every photo is written out as a PNG on your
 - **Filters** — ND (long exposures in daylight), circular polarizer, and mist / diffusion.
 - **Memory cards** — the camera body and the drone save to a card: 12, 36, 100 or 250 photos. Each bigger card is
   made from the one before it and keeps its photos. The photos stay on the card (kept with
-  the world) until you save them to your PC at the Editing Station; delete them there to make room.
+  the world) until you save them to your PC at the Editing Station. Delete photos or format the card there, or from
+  **View Photos** in the camera's menu. The drone takes a card too: sneak + right-click it.
 - **Editing Station** (glass panes, iron, redstone, planks) — put in a card, pick a photo and grade it with the full
   editor (Ctrl+Z undoes, Ctrl+Y redoes), then save it to your PC (the game's `screenshots` folder, or one you pick there). The original on the card is always kept.
-- **Prints** — the station also turns photos into prints, 1 to 4 blocks long, for paper and dye. Right-click a wall to hang one.
+- **Prints** — the station also turns photos into prints, 1 to 4 blocks long, for paper and a frame: a dye for a border in that colour, or any block for a frame that looks like it. Right-click a wall to hang one.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on
   a point you pick from the scene. Works with vanilla rendering and with shader packs.
 - **Focus** — pick a point, or let the focus follow you or a creature. Tilt and shift work

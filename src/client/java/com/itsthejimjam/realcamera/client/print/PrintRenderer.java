@@ -14,13 +14,14 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
-/** A print on the wall: a thin sheet of paper in the photo's own shape, with a white edge around the picture. */
+/** A print on the wall: a thin sheet in the photo's own shape, with a border in its dye's colour or a frame of its block around the picture. */
 public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState> {
 
 	private static final Identifier PAPER = PhotoMode.id("textures/entity/print_paper.png");
@@ -51,6 +52,7 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 			return;
 		}
 		state.photo = PrintPhotos.texture(print.photo());
+		state.frame = PrintFrame.of(print.frame());
 		int w = print.blocksWide();
 		int h = print.blocksHigh();
 		if (state.light.length != w * h) {
@@ -82,25 +84,28 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		}
 		float x = print.paperWidth() / 2;
 		float y = print.paperHeight() / 2;
-		float px = x - EDGE;
-		float py = y - EDGE;
+		TextureAtlasSprite sprite = state.frame.sprite();
+		float edge = sprite == null ? EDGE : PrintFrame.BLOCK_EDGE;
+		float px = x - edge;
+		float py = y - edge;
 		boolean shown = state.photo != null;
+		int color = PrintFrame.mul(state.tint, state.frame.color());
 		pose.pushPose();
 		pose.mulPose(Axis.YP.rotationDegrees(180 - state.direction.get2DDataValue() * 90));
-		out.submitCustomGeometry(pose, type(state, PAPER), (p, b) -> {
+		out.submitCustomGeometry(pose, type(state, sprite == null ? PAPER : sprite.atlasLocation()), (p, b) -> {
 			if (shown) {
-				front(p, b, state, -x, -y, x, -py);
-				front(p, b, state, -x, py, x, y);
-				front(p, b, state, -x, -py, -px, py);
-				front(p, b, state, px, -py, x, py);
+				front(p, b, state, sprite, color, -x, -y, x, -py);
+				front(p, b, state, sprite, color, -x, py, x, y);
+				front(p, b, state, sprite, color, -x, -py, -px, py);
+				front(p, b, state, sprite, color, px, -py, x, py);
 			} else {
-				front(p, b, state, -x, -y, x, y);
+				front(p, b, state, sprite, color, -x, -y, x, y);
 			}
-			rim(p, b, state, x, y);
+			rim(p, b, state, sprite, color, x, y);
 		});
 		if (shown) {
 			out.submitCustomGeometry(pose, type(state, state.photo),
-					(p, b) -> front(p, b, state, -px, -py, px, py));
+					(p, b) -> front(p, b, state, null, state.tint, -px, -py, px, py));
 		}
 		pose.popPose();
 	}
@@ -109,8 +114,12 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		return state.tint == -1 ? RenderTypes.entitySolidZOffsetForward(texture) : RenderTypes.entityTranslucent(texture);
 	}
 
-	/** A rectangle facing the viewer, cut along the blocks so each part gets its own block's light. */
-	private static void front(PoseStack.Pose pose, VertexConsumer b, PrintRenderState s, float x0, float y0, float x1, float y1) {
+	/**
+	 * A rectangle facing the viewer, cut along the blocks so each part gets its own block's light. With a {@code sprite} every
+	 * block of wall shows that texture once, as the block itself would; without, the texture is spread over the rectangle.
+	 */
+	private static void front(PoseStack.Pose pose, VertexConsumer b, PrintRenderState s, TextureAtlasSprite sprite, int color,
+			float x0, float y0, float x1, float y1) {
 		int w = s.print.blocksWide();
 		int h = s.print.blocksHigh();
 		for (int j = 0; j < h; j++) {
@@ -127,38 +136,104 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 				float ur = (x1 - r) / (x1 - x0);
 				float vLo = (y1 - lo) / (y1 - y0);
 				float vHi = (y1 - hi) / (y1 - y0);
-				vertex(pose, b, l, lo, -Z, ul, vLo, 0, 0, -1, light, s.tint);
-				vertex(pose, b, r, lo, -Z, ur, vLo, 0, 0, -1, light, s.tint);
-				vertex(pose, b, r, hi, -Z, ur, vHi, 0, 0, -1, light, s.tint);
-				vertex(pose, b, l, hi, -Z, ul, vHi, 0, 0, -1, light, s.tint);
+				if (sprite != null) {
+					// the model's x runs to the viewer's left, a texture's u to the right
+					float bx = i + 1 - w / 2.0f;
+					float by = j + 1 - h / 2.0f;
+					ul = sprite.getU(bx - l);
+					ur = sprite.getU(bx - r);
+					vLo = sprite.getV(by - lo);
+					vHi = sprite.getV(by - hi);
+				}
+				vertex(pose, b, l, lo, -Z, ul, vLo, 0, 0, -1, light, color);
+				vertex(pose, b, r, lo, -Z, ur, vLo, 0, 0, -1, light, color);
+				vertex(pose, b, r, hi, -Z, ur, vHi, 0, 0, -1, light, color);
+				vertex(pose, b, l, hi, -Z, ul, vHi, 0, 0, -1, light, color);
 			}
 		}
 	}
 
 	/** The four thin sides. The back lies on the wall and is never seen. */
-	private static void rim(PoseStack.Pose pose, VertexConsumer b, PrintRenderState s, float x, float y) {
+	private static void rim(PoseStack.Pose pose, VertexConsumer b0, PrintRenderState s, TextureAtlasSprite sprite, int color, float x, float y) {
 		int light = s.light[s.light.length / 2];
-		vertex(pose, b, x, y, -Z, 0, 0, 0, 1, 0, light, s.tint);
-		vertex(pose, b, -x, y, -Z, 1, 0, 0, 1, 0, light, s.tint);
-		vertex(pose, b, -x, y, Z, 1, 1, 0, 1, 0, light, s.tint);
-		vertex(pose, b, x, y, Z, 0, 1, 0, 1, 0, light, s.tint);
-		vertex(pose, b, x, -y, Z, 0, 0, 0, -1, 0, light, s.tint);
-		vertex(pose, b, -x, -y, Z, 1, 0, 0, -1, 0, light, s.tint);
-		vertex(pose, b, -x, -y, -Z, 1, 1, 0, -1, 0, light, s.tint);
-		vertex(pose, b, x, -y, -Z, 0, 1, 0, -1, 0, light, s.tint);
-		vertex(pose, b, x, y, Z, 1, 0, 1, 0, 0, light, s.tint);
-		vertex(pose, b, x, -y, Z, 1, 1, 1, 0, 0, light, s.tint);
-		vertex(pose, b, x, -y, -Z, 0, 1, 1, 0, 0, light, s.tint);
-		vertex(pose, b, x, y, -Z, 0, 0, 1, 0, 0, light, s.tint);
-		vertex(pose, b, -x, y, -Z, 1, 0, -1, 0, 0, light, s.tint);
-		vertex(pose, b, -x, -y, -Z, 1, 1, -1, 0, 0, light, s.tint);
-		vertex(pose, b, -x, -y, Z, 0, 1, -1, 0, 0, light, s.tint);
-		vertex(pose, b, -x, y, Z, 0, 0, -1, 0, 0, light, s.tint);
+		// a block's frame: one texel of its texture deep, the texture once along each side
+		VertexConsumer b = sprite == null ? b0 : new Mapped(b0, sprite);
+		Tint t = new Tint(color);
+		vertex(pose, b, x, y, -Z, 0, 0, 0, 1, 0, light, t.color);
+		vertex(pose, b, -x, y, -Z, 1, 0, 0, 1, 0, light, t.color);
+		vertex(pose, b, -x, y, Z, 1, 1, 0, 1, 0, light, t.color);
+		vertex(pose, b, x, y, Z, 0, 1, 0, 1, 0, light, t.color);
+		vertex(pose, b, x, -y, Z, 0, 0, 0, -1, 0, light, t.color);
+		vertex(pose, b, -x, -y, Z, 1, 0, 0, -1, 0, light, t.color);
+		vertex(pose, b, -x, -y, -Z, 1, 1, 0, -1, 0, light, t.color);
+		vertex(pose, b, x, -y, -Z, 0, 1, 0, -1, 0, light, t.color);
+		vertex(pose, b, x, y, Z, 1, 0, 1, 0, 0, light, t.color);
+		vertex(pose, b, x, -y, Z, 1, 1, 1, 0, 0, light, t.color);
+		vertex(pose, b, x, -y, -Z, 0, 1, 1, 0, 0, light, t.color);
+		vertex(pose, b, x, y, -Z, 0, 0, 1, 0, 0, light, t.color);
+		vertex(pose, b, -x, y, -Z, 1, 0, -1, 0, 0, light, t.color);
+		vertex(pose, b, -x, -y, -Z, 1, 1, -1, 0, 0, light, t.color);
+		vertex(pose, b, -x, -y, Z, 0, 1, -1, 0, 0, light, t.color);
+		vertex(pose, b, -x, y, Z, 0, 0, -1, 0, 0, light, t.color);
 	}
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer b, float x, float y, float z, float u, float v,
 			int nx, int ny, int nz, int light, int tint) {
 		b.addVertex(pose, x, y, z).setColor(tint).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
 				.setNormal(pose, nx, ny, nz);
+	}
+
+	private record Tint(int color) {
+	}
+
+	/** Passes vertices on with their 0..1 texture coordinates moved onto a sprite: v onto its first texel row. */
+	private record Mapped(VertexConsumer to, TextureAtlasSprite sprite) implements VertexConsumer {
+		@Override
+		public VertexConsumer addVertex(float x, float y, float z) {
+			to.addVertex(x, y, z);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int r, int g, int b, int a) {
+			to.setColor(r, g, b, a);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int color) {
+			to.setColor(color);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv(float u, float v) {
+			to.setUv(sprite.getU(u), sprite.getV(v / 16.0f));
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv1(int u, int v) {
+			to.setUv1(u, v);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv2(int u, int v) {
+			to.setUv2(u, v);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setNormal(float x, float y, float z) {
+			to.setNormal(x, y, z);
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setLineWidth(float width) {
+			to.setLineWidth(width);
+			return this;
+		}
 	}
 }

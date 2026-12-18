@@ -28,7 +28,8 @@ public final class PhotoStore {
 	private PhotoStore() {
 	}
 
-	private static Path file(MinecraftServer server, UUID id) {
+	/** Where a picture is kept. Ask on the server's own thread only: the game's look-up of the world folder is not safe from others. */
+	public static Path file(MinecraftServer server, UUID id) {
 		return server.getWorldPath(DIR).resolve(id + ".jpg");
 	}
 
@@ -49,7 +50,11 @@ public final class PhotoStore {
 
 	/** The stored picture, or null. */
 	public static byte[] load(MinecraftServer server, UUID id) throws IOException {
-		Path file = file(server, id);
+		return load(file(server, id));
+	}
+
+	/** The picture in a file from {@link #file}; this part may run on any thread. */
+	public static byte[] load(Path file) throws IOException {
 		return Files.isRegularFile(file) && Files.size(file) <= MAX_BYTES ? Files.readAllBytes(file) : null;
 	}
 
