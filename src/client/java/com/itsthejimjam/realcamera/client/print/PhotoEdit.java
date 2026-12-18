@@ -32,7 +32,7 @@ import net.minecraft.resources.Identifier;
  */
 public final class PhotoEdit {
 
-	/** Long edge of an edited picture at most; a larger photo is brought down to it. */
+	/** Long edge of an edited picture at most; a larger photo is brought down to it. The camera makes none larger (PhotoCapture.MAX_EDGE). */
 	public static final int MAX_EDGE = 8192;
 
 	private static final Identifier CHAIN = PhotoControls.id("photo_edit");

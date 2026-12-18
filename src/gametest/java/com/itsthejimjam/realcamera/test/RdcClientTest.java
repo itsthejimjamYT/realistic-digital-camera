@@ -161,6 +161,18 @@ public class RdcClientTest implements FabricClientGameTest {
 		ctx.waitTicks(2);
 		note("wheel: " + before + " -> " + get(() -> FilterSession.currentFocalMm()) + " mm");
 
+		// no photo longer than the cap, whatever the size asked for
+		note((get(() -> PhotoCapture.MAX_EDGE) == 8192 ? "ok    " : "WRONG ") + "the longest side of a photo is 8192");
+		int[] capped = get(() -> {
+			PhotoCapture.MAX_EDGE = 1200;
+			int[] r = PhotoCapture.realSizeFor(1);
+			int[] out = {r[0], r[1], Framing.maxSizeIndex()};
+			PhotoCapture.MAX_EDGE = 8192;
+			return out;
+		});
+		note((Math.max(capped[0], capped[1]) <= 1200 && capped[2] == 1 ? "ok    " : "WRONG ") + "a cap of 1200: 2x gives "
+				+ capped[0] + "x" + capped[1] + ", sizes offered " + (capped[2] + 1));
+
 		// Photo Size 2x
 		run(() -> Framing.setSizeIndex(1));
 		photo("photo_2x");
@@ -769,6 +781,20 @@ public class RdcClientTest implements FabricClientGameTest {
 		ctx.waitTicks(60);
 		shot("station_card");
 		check("the card's photos are listed", () -> station().testReady() == 5);
+		File small = get(() -> new File(com.itsthejimjam.realcamera.client.print.CardFiles.dir(), "thumbs/photo_f22.png.jpg"));
+		note((small.isFile() ? "ok    " : "WRONG ") + "a small copy is kept for the list: " + small.length() + " bytes");
+		long smallMade = small.lastModified();
+		run(() -> net.minecraft.client.Minecraft.getInstance().player.closeContainer());
+		ctx.waitTicks(10);
+		click(RIGHT);
+		ctx.waitTicks(10);
+		menu(m -> m.getSlot(3).set(card(PhotoMode.CARD_BASIC, "photo_f1.4.png", "gone.png", "photo_drone.png", "upright.png", "photo_f22.png")));
+		for (int i = 0; i < 200 && get(() -> station() == null ? -1 : station().testReady()) < 0; i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(40);
+		shot("station_reopened");
+		check("opened again: listed from the small copies", () -> station().testReady() == 5 && small.lastModified() == smallMade);
 		run(() -> {
 			station().testPick("gone");
 			station().testRemove();

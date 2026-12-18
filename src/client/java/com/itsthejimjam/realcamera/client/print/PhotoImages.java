@@ -53,6 +53,23 @@ public final class PhotoImages {
 		}
 	}
 
+	/** {width, height} of a picture file, from its header alone. */
+	public static int[] size(File file) throws IOException {
+		try (ImageInputStream in = ImageIO.createImageInputStream(file)) {
+			Iterator<ImageReader> readers = in == null ? null : ImageIO.getImageReaders(in);
+			if (readers == null || !readers.hasNext()) {
+				throw new IOException("not a picture");
+			}
+			ImageReader reader = readers.next();
+			try {
+				reader.setInput(in, true, true);
+				return new int[] {reader.getWidth(0), reader.getHeight(0)};
+			} finally {
+				reader.dispose();
+			}
+		}
+	}
+
 	public static BufferedImage read(byte[] jpeg) throws IOException {
 		if (PhotoStore.checkedSize(jpeg) == null) {
 			throw new IOException("not a stored photo");

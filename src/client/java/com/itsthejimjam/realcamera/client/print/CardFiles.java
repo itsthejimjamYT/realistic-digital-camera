@@ -43,6 +43,37 @@ public final class CardFiles {
 		return own;
 	}
 
+	private static File small(File picture) {
+		return new File(new File(dir(), "thumbs"), picture.getName() + ".jpg");
+	}
+
+	/** A picture file for the station's list. Its small copy is kept in {@code cards/thumbs}, so a large photo is read whole only once;
+	 *  a copy older than its picture (edited again since) is made anew. */
+	public static PhotoImages.Loaded thumb(File picture, int edge) throws IOException {
+		File small = small(picture);
+		if (small.isFile() && small.lastModified() >= picture.lastModified()) {
+			try {
+				java.awt.image.BufferedImage kept = javax.imageio.ImageIO.read(small);
+				if (kept != null && Math.max(kept.getWidth(), kept.getHeight()) <= edge) {
+					int[] full = PhotoImages.size(picture);
+					return new PhotoImages.Loaded(kept, full[0], full[1]);
+				}
+			} catch (IOException | RuntimeException e) {
+				// unreadable: made anew below
+			}
+		}
+		PhotoImages.Loaded loaded = PhotoImages.read(picture, edge);
+		try {
+			Files.createDirectories(small.getParentFile().toPath());
+			Path part = small.toPath().resolveSibling(small.getName() + ".part");
+			Files.write(part, PhotoImages.jpeg(loaded.image()));
+			Files.move(part, small.toPath(), StandardCopyOption.REPLACE_EXISTING);
+		} catch (IOException | RuntimeException e) {
+			// no small copy: the photo is read again next time
+		}
+		return loaded;
+	}
+
 	/** Copy the photo as it looks now (edited, if it was) to the photo folder, and its RAW file when it has one.
 	 *  @return false when the same picture is there already */
 	public static boolean export(File photo) throws IOException {
@@ -78,6 +109,8 @@ public final class CardFiles {
 
 	/** Delete a photo taken off its card, with its edit and RAW file. Files in the player's photo folder are never touched. */
 	public static void delete(File photo) throws IOException {
+		Files.deleteIfExists(small(photo).toPath());
+		Files.deleteIfExists(small(PhotoEdit.picture(photo)).toPath());
 		if (dir().equals(photo.getParentFile())) {
 			PhotoEdit.forget(photo);
 			Files.deleteIfExists(raw(photo).toPath());

@@ -225,7 +225,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 				return;
 			}
 			try {
-				PhotoImages.Loaded loaded = PhotoImages.read(file, THUMB_EDGE);
+				PhotoImages.Loaded loaded = CardFiles.thumb(file, THUMB_EDGE);
 				NativeImage[] mips = PhotoImages.mips(loaded.image());
 				this.minecraft.execute(() -> {
 					if (closed || thumbs.get(file) != t) {

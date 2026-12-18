@@ -297,8 +297,8 @@ public final class PhotoCapture {
 	private static double learnedPack = 0.0;
 	/** Memory left alone for the rest of the PC (this mod's choice, not a measurement). */
 	static final int RESERVE_MB = 1024;
-	/** Long-edge cap of a shader-pack photo: Realistic Digital Camera's MAX_CAPTURE_EDGE (Framing.java). */
-	public static int PACK_MAX_EDGE = 8192;
+	/** Long-edge cap of every photo (James 2026-12-18: "we really dont need bigger"); before that of shader-pack photos only. */
+	public static int MAX_EDGE = 8192;
 	/** Where the driver can't say how much is free (not NVIDIA or AMD): the most pixels drawn with a shader pack,
 	 *  2560x1708 = about 2.7 GB at the measured 640 bytes a pixel. ESTIMATE: what such a card has free is not known. */
 	static final long BLIND_PIXELS_PACK = 2560L * 1708L;
@@ -369,14 +369,13 @@ public final class PhotoCapture {
 		Window win = Minecraft.getInstance().getWindow();
 		long live = (long) win.getScreenWidth() * win.getScreenHeight();
 		most = Math.max(most, live);   // never below the live view
-		int maxEdge = GpuMemory.maxTextureSize();
+		int maxEdge = Math.min(GpuMemory.maxTextureSize(), MAX_EDGE);
 		if (pack) {
 			// With a shader pack: one frame at the size asked for (hotsampling), as James's Realistic Digital Camera
 			// does it ("we had it working fine with my camera mod", 2026-12-14): no free-memory cut (the driver pages
-			// what doesn't fit), long edge capped at its MAX_CAPTURE_EDGE 8192 (its note: 15360 crashed a 12 GB card).
+			// what doesn't fit), the long edge capped as for every photo (15360 crashed a 12 GB card).
 			// No tiles: the pack's own exposure, clouds and frame-to-frame smoothing differ in every tile.
 			most = Long.MAX_VALUE;
-			maxEdge = Math.min(maxEdge, PACK_MAX_EDGE);
 		}
 		tiled = false;
 		sizeNote = "";
@@ -426,8 +425,8 @@ public final class PhotoCapture {
 				outH = base[1];
 			}
 			if (n != asked) {
-				sizeNote = "Photo Size " + Framing.SIZE_OPTIONS[n - 1] + " used: not enough graphics memory for "
-						+ Framing.SIZE_OPTIONS[asked - 1];
+				sizeNote = "Photo Size " + Framing.SIZE_OPTIONS[n - 1] + " used: " + (Math.max(base[0], base[1]) * asked > maxEdge
+						? MAX_EDGE + " pixels a side is the most" : "not enough graphics memory for " + Framing.SIZE_OPTIONS[asked - 1]);
 			}
 		}
 		if (!tiled) {
@@ -436,7 +435,7 @@ public final class PhotoCapture {
 				double k = Math.min(Math.sqrt((double) most / ((double) w * h)), (double) maxEdge / Math.max(w, h));
 				w = Math.max(2, (int) (w * k) & ~1);
 				h = Math.max(2, (int) (h * k) & ~1);
-				sizeNote = "Photo made " + w + "x" + h + (pack ? ": " + PACK_MAX_EDGE + " pixels is the most with a shader pack"
+				sizeNote = "Photo made " + w + "x" + h + (Math.max(outW, outH) > maxEdge ? ": " + MAX_EDGE + " pixels a side is the most"
 						: ": not enough graphics memory for " + outW + "x" + outH);
 			}
 			planSs = 1;
@@ -469,7 +468,7 @@ public final class PhotoCapture {
 		}
 		long now = System.currentTimeMillis();
 		String key = Framing.outputWidth() + "x" + Framing.outputHeight() + " " + ShaderPackCompat.shaderPackActive()
-				+ " " + doubleExposure + " " + PACK_MAX_EDGE + " " + bracketing() + longExposing();
+				+ " " + doubleExposure + " " + MAX_EDGE + " " + bracketing() + longExposing();
 		if (previewSize == null || now - previewAt > 1000 || !key.equals(previewKey)) {
 			previewAt = now;
 			previewKey = key;
@@ -496,7 +495,7 @@ public final class PhotoCapture {
 		long now = System.currentTimeMillis();
 		int[] base = Framing.baseSize();
 		String key = base[0] + "x" + base[1] + " " + ShaderPackCompat.shaderPackActive() + " " + doubleExposure + " "
-				+ PACK_MAX_EDGE + " " + bracketing() + longExposing();
+				+ MAX_EDGE + " " + bracketing() + longExposing();
 		if (phase == IDLE && (SIZE_FOR[0] == null || now - sizeForAt > 1000 || !key.equals(sizeForKey))) {
 			sizeForAt = now;
 			sizeForKey = key;
