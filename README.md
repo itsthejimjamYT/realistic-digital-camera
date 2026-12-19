@@ -49,8 +49,8 @@ renders real optical depth of field. Every photo is written out as a PNG on your
 
 ## Crafting
 
-The **camera body** and the **Camera Workbench** itself are crafted at a normal crafting
-table. **Lenses, filters, the tripod and the camera drone** are crafted at the **Camera
+The **camera body**, the **Camera Workbench**, the **Editing Station** and the **memory cards** are crafted
+at a normal crafting table. **Lenses, filters, the tripod and the camera drone** are crafted at the **Camera
 Workbench**. Install [JEI](https://modrinth.com/mod/jei) to browse the recipes in-game —
 its **+** button lays one straight into the bench from your inventory.
 
@@ -59,6 +59,38 @@ its **+** button lays one straight into the bench from your inventory.
 | Camera Body | Camera Workbench |
 | :---: | :---: |
 | ![Camera Body recipe](Docs/CameraBodyCraftingRecipe.png) | ![Camera Workbench recipe](Docs/CameraWorkbenchCraftingRecipe.png) |
+
+### Editing Station &nbsp;·&nbsp; *crafting table*
+
+Any planks work.
+
+| Editing Station |
+| :---: |
+| ![Editing Station recipe](Docs/EditingStationCraftingRecipe.png) |
+
+### Memory cards &nbsp;·&nbsp; *crafting table*
+
+Each bigger card is made from the one before it and keeps its photos.
+
+| Basic (12 photos) | Standard (36) |
+| :---: | :---: |
+| ![Basic memory card recipe](Docs/MemoryCardBasicCraftingRecipe.png) | ![Standard memory card recipe](Docs/MemoryCardStandardCraftingRecipe.png) |
+
+| Large (100) | Pro (250) |
+| :---: | :---: |
+| ![Large memory card recipe](Docs/MemoryCardLargeCraftingRecipe.png) | ![Pro memory card recipe](Docs/MemoryCardProCraftingRecipe.png) |
+
+### Prints &nbsp;·&nbsp; *Editing Station*
+
+Pick a photo on the card and a size. A print costs 1 paper per block of print, plus a frame item: 1 dye or block per
+4 blocks of print (at least 1). A dye gives a coloured paper border, a block gives a frame made from that block.
+
+| Size | Long edge |
+| :---: | :---: |
+| S | 1 block |
+| M | 2 blocks |
+| L | 3 blocks |
+| XL | 4 blocks |
 
 ### Tripod &amp; drone &nbsp;·&nbsp; *Camera Workbench*
 
@@ -102,15 +134,17 @@ its **+** button lays one straight into the bench from your inventory.
 
 ## Where your photos go
 
-Photos are saved as timestamped `.png` files in a **`photos`** folder inside your
-Minecraft game directory:
+The camera body and the drone save to their **memory card**. The card's photos are kept with the world until you
+save them to your PC at the **Editing Station** (**Save to PC**). The creative camera saves straight to your PC.
+
+Photos saved to the PC go to the game's **`screenshots`** folder:
 
 ```
-C:\Users\<you>\AppData\Roaming\.minecraft\photos\
+C:\Users\<you>\AppData\Roaming\.minecraft\screenshots\
 ```
 
-If you run a custom launcher (Modrinth App, Prism, MultiMC, …), it's the `photos` folder
-inside that instance / profile's game folder instead. **Shot → Save To** picks another folder.
+If you run a custom launcher (CurseForge, Modrinth App, Prism, MultiMC, …), it's the `screenshots` folder
+inside that instance / profile's game folder instead. Pick another folder at the station or on the **Shot** tab.
 
 **Bracketing** is merged into one 16-bit HDR file (`..._HDR.png`) by default. Set **Bracket
 Files** (Shot tab) to *Save Each* to get every exposure as its own JPEG with real EXIF
@@ -126,7 +160,7 @@ active. Without one, a bracket saves its frames as separate JPEGs and RAW mode i
 ## Install
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.2.
-2. Download the mod `.jar` from the [Releases](../../releases) page — pick the build
+2. Download the mod `.jar` from CurseForge or the [Releases](../../releases) page — pick the build
    tagged for 26.2.
 3. Drop it, along with [Fabric API](https://modrinth.com/mod/fabric-api) for 26.2, into
    your `mods/` folder.
@@ -150,6 +184,10 @@ Right-click a camera to pick it up. Then:
 | `B` | keep the blur on while the menu is open |
 | `F6` | show the game's own HUD |
 | `Ctrl` + `H` | all keys, and change them |
+
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Building
 

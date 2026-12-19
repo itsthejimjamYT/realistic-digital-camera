@@ -3,7 +3,7 @@
 	"id": "realcamera",
 	"version": "${version}",
 	"name": "Realistic Digital Camera",
-	"description": "A working in-game camera with a full manual photo mode: aperture, shutter speed, ISO, exposure compensation and a picked focus point, with real depth of field, long exposure and film-grade rendering. Craft camera bodies, lenses and filters at the Camera Workbench and shoot handheld or from a tripod.",
+	"description": "A working in-game camera with a full manual photo mode: aperture, shutter speed, ISO, exposure compensation and a picked focus point, with real depth of field, long exposure and film-grade rendering. Craft camera bodies, lenses and filters at the Camera Workbench, shoot handheld or from a tripod onto memory cards, then edit, print and hang your photos.",
 	"authors": [
 		"ItsTheJimJam"
 	],

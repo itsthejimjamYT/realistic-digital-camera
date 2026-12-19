@@ -1,0 +1,51 @@
+# Changelog
+
+## 1.1.0 (Minecraft 26.2, Fabric)
+
+The camera now has a full survival loop: **shoot on a memory card, edit at the Editing Station, print, and hang
+your photos on the wall.**
+
+### Memory cards
+- Four cards: **Basic** (12 photos), **Standard** (36), **Large** (100) and **Pro** (250), made at the ordinary
+  crafting table. Each bigger card is crafted from the one before it and keeps its photos and name.
+- The camera body and the drone need a card to take photos. With no card, or a full one, the shutter doesn't fire
+  and a message tells you why. The creative camera doesn't use a card and saves straight to your PC.
+- Photos stay on the card (kept with the world) until you save them to your PC at the Editing Station.
+- **View Photos** (Shot tab) shows the card's photos inside the camera: look through them, delete one, or format the card.
+- The drone has its own card slot: press the inventory key while it flies, or sneak + right-click it.
+
+### Editing Station (new block)
+- Put a card in to list its photos. Pick one to see it large, then **Edit**, **Print** or **Save to PC**.
+- **Edit** opens the full editor on that photo (grade, curves, masks, LUTs) with undo / redo (Ctrl+Z, Ctrl+Y).
+  The original on the card is never changed; the edit is kept beside it and can be reset.
+- **Save to PC** writes the photo to the game's `screenshots` folder, or to a folder you pick in the game.
+- Delete photos or format the card here too.
+
+### Prints
+- Print a photo at the station in four sizes, 1 to 4 blocks along the long edge, for paper plus a frame item.
+- The frame item sets the look: a **dye** gives a paper border in that colour, any **block** gives a thin frame
+  made from that block's texture.
+- Right-click a wall to hang a print. Holding one shows a see-through preview where it will go (red if it doesn't fit).
+- In your inventory a print shows the photo itself, with its size in the corner.
+
+### Camera
+- The menu, editor, focus, weather and photo engine now match the Photomode mod: the same tabs and side windows,
+  the tone curve, masks, `.cube` LUT import, recipe import / export, 16-bit PNG photos, and fog, rain, snow and
+  storm overlays.
+- The Editor, Time / Weather and Freeze Time belong to the creative camera. Settings made there are kept, but have
+  no effect on the camera body or the drone.
+- The camera, drone and workbench screens now look like the game's own menus.
+- Photos are capped at 8192 pixels on the long side, with or without a shader pack.
+- The default save folder is now the game's `screenshots` folder (it was `photos`). Pick another one in the game
+  on the Shot tab or at the station.
+
+### Fixes
+- The ND filter made pictures nearly black at any shutter speed.
+- A right-click shorter than one game tick was missed.
+
+## 1.0.2
+
+- Long exposures save at the resolution you picked (they were capped at 4096 px).
+- Long exposures without a shader pack no longer get the colour grade twice.
+- "Enhanced" is now called RAW (`..._RAW.png`).
+- A bracket with HDR Merge on but no shader pack says it saves each frame separately.
