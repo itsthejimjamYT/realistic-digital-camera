@@ -129,21 +129,38 @@ public final class PhotoEdit {
 	public AbstractTexture texture() {
 		return new AbstractTexture() {
 			{
+				//? if >=1.21.5 {
 				this.texture = edited.getColorTexture();
 				this.textureView = edited.getColorTextureView();
+				//?} else {
+				/*this.id = edited.getColorTextureId();   // the picture's own OpenGL texture
+				*///?}
 				//? if >=1.21.11 {
 				this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-				//?} else {
+				//?} else if >=1.21.2 {
 				/*setClamp(true);
 				setFilter(true, false);
+				*///?} else {
+				/*setFilter(true, false);
+				com.mojang.blaze3d.platform.GlStateManager._texParameter(3553, 10242, 33071);   // GL_TEXTURE_WRAP_S: clamp to edge
+				com.mojang.blaze3d.platform.GlStateManager._texParameter(3553, 10243, 33071);   // GL_TEXTURE_WRAP_T
 				*///?}
 			}
 
 			@Override
 			public void close() {
+				//? if >=1.21.5 {
 				this.texture = null;
 				this.textureView = null;
+				//?} else
+				/*this.id = -1;   // the picture keeps its texture*/
 			}
+
+			//? if <1.21.2 {
+			/*@Override
+			public void load(net.minecraft.server.packs.resources.ResourceManager resources) {
+			}
+			*///?}
 		};
 	}
 	//?}

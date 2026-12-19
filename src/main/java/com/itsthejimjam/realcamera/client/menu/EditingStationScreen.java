@@ -250,7 +250,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			this.minecraft.execute(() -> {
 				busy = false;
 				if (!closed && ready != null) {
-					ClientPlayNetworking.send(new PrintPayloads.Make(menu.containerId, wanted, ready));
+					com.itsthejimjam.realcamera.client.print.PrintLink.send(new PrintPayloads.Make(menu.containerId, wanted, ready));
 				}
 			});
 		});

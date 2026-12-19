@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if >=1.21.5
 import net.minecraft.world.item.component.TooltipDisplay;
 
 /** A memory card: the names of the photos taken on it, up to its size. The pictures themselves are kept with the world. */
@@ -79,9 +80,24 @@ public class MemoryCard extends Item {
 				&& (name.endsWith(".png") || name.endsWith(".jpg"));
 	}
 
+	/** A bigger card made from a smaller one keeps its photos and its name. */
+	public static void copyContents(ItemStack from, ItemStack to) {
+		if (from.has(PhotoMode.CARD_PHOTOS)) {
+			to.set(PhotoMode.CARD_PHOTOS, from.get(PhotoMode.CARD_PHOTOS));
+		}
+		if (from.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
+			to.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, from.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME));
+		}
+	}
+
 	@Override
+	//? if >=1.21.5 {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
 			Consumer<Component> builder, TooltipFlag flag) {
+	//?} else {
+	/*public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip, TooltipFlag flag) {
+		Consumer<Component> builder = tooltip::add;
+	*///?}
 		builder.accept(Component.translatable("item.realcamera.card.photos", photos(stack).size(), capacity)
 				.withStyle(ChatFormatting.GRAY));
 	}

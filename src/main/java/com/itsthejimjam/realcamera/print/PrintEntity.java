@@ -23,7 +23,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 //?} else
 /*import net.minecraft.world.level.GameRules;*/
+//? if >=1.21.6
 import net.minecraft.world.level.storage.ValueInput;
+//? if >=1.21.6
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -57,6 +59,7 @@ public class PrintEntity extends HangingEntity {
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		//? if >=1.21.5
 		super.defineSynchedData(builder);
 		builder.define(DATA_ITEM, ItemStack.EMPTY);
 	}
@@ -69,6 +72,7 @@ public class PrintEntity extends HangingEntity {
 		}
 	}
 
+	//? if >=1.21.6 {
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
 		output.store("facing", Direction.LEGACY_ID_CODEC_2D, getDirection());
@@ -85,6 +89,26 @@ public class PrintEntity extends HangingEntity {
 		this.entityData.set(DATA_ITEM, input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
 		setDirection(direction);
 	}
+	//?} else {
+	/*// "facing" as the game's own painting writes it before 1.21.6
+	@Override
+	public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+		tag.putByte("facing", (byte) getDirection().get2DDataValue());
+		super.addAdditionalSaveData(tag);
+		if (!getItem().isEmpty()) {
+			tag.put("Item", getItem().save(registryAccess()));
+		}
+	}
+
+	@Override
+	public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+		Direction direction = Direction.from2DDataValue(tag.getByte("facing"));
+		super.readAdditionalSaveData(tag);
+		this.entityData.set(DATA_ITEM, tag.contains("Item")
+				? ItemStack.parseOptional(registryAccess(), tag.getCompound("Item")) : ItemStack.EMPTY);
+		setDirection(direction);
+	}
+	*///?}
 
 	@Override
 	protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {

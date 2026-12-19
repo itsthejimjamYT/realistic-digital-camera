@@ -129,12 +129,14 @@ public class ShaderPackEffectMixin {
 					// ungraded; only at the photo's final size, or their big buffers would be made anew at every size
 					// the window passes through. A long exposure's develop phase reads the stacked picture, as the
 					// chain does.
+					//? if >=26.2 {
 					GpuTextureView stackedView = FilterSession.colorViewOverride();
 					HdrCapture.capture(stackedView != null ? stackedView : Mc.main().getColorTextureView(),
 							Mc.main().width, Mc.main().height, sceneDepth,
 							ExposureParams.exposureMultiplier(FilterSession.getAperture(), FilterSession.getShutterSeconds(),
 									FilterSession.getIso(), FilterSession.getExposureComp(), FilterSession.ndStops()),
 							ExposureParams.whiteBalanceShift(FilterSession.getWhiteBalance()));
+					//?}
 				}
 				if (sixteen) {
 					com.itsthejimjam.realcamera.client.Photo16.process(chain, Mc.main(), this.resourcePool);

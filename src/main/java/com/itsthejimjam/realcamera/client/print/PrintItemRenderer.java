@@ -83,6 +83,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		return print == null ? null : new Shown(print.pixelW(), print.pixelH(), PrintPhotos.texture(print.photo()), print.frame());
 	}
 
+	//? if >=1.21.5
 	@Override
 	//? if >=1.21.11 {
 	public void getExtents(Consumer<Vector3fc> output) {

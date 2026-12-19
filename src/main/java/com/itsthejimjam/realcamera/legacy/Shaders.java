@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.itsthejimjam.realcamera.client.Photomode;
+import com.itsthejimjam.realcamera.client.PhotoControls;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -53,7 +53,7 @@ final class Shaders {
 			GL20.glDeleteProgram(p);
 			throw new IllegalStateException("shader " + fragment + " did not link: " + log);
 		}
-		Photomode.LOGGER.info("[Photomode] post shader {} compiled", fragment);
+		PhotoControls.LOGGER.info("[realcamera] post shader {} compiled", fragment);
 		return p;
 	}
 

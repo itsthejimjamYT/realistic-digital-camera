@@ -62,18 +62,57 @@ public final class PrintPayloads {
 		}
 	}
 
-	public static void register() {
-		int limit = PhotoStore.MAX_BYTES + 1024;
-		PayloadTypeRegistry.serverboundPlay().registerLarge(Make.TYPE, Make.CODEC, limit);
-		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
-		PayloadTypeRegistry.clientboundPlay().registerLarge(Photo.TYPE, Photo.CODEC, limit);
+	/** Messages as big as a photo go whole (Fabric API's large messages); before 1.21.5 in parts ({@link Chunks}). */
+	//? if >=1.21.5 {
+	public static final boolean LARGE = true;
+	//?} else
+	/*public static final boolean LARGE = false;*/
+	public static final int LIMIT = PhotoStore.MAX_BYTES + 1024;
+	/** Parts from each player, by player. */
+	private static final java.util.Map<UUID, Chunks.Joiner> FROM = new java.util.concurrent.ConcurrentHashMap<>();
+	private static int streams;
 
-		ServerPlayNetworking.registerGlobalReceiver(Make.TYPE, (payload, context) -> {
-			if (context.player().containerMenu instanceof EditingStationMenu menu
-					&& menu.containerId == payload.containerId() && menu.stillValid(context.player())) {
-				menu.print(context.player(), payload.size(), payload.jpeg());
+	private static void make(net.minecraft.server.level.ServerPlayer player, Make payload) {
+		if (player.containerMenu instanceof EditingStationMenu menu
+				&& menu.containerId == payload.containerId() && menu.stillValid(player)) {
+			menu.print(player, payload.size(), payload.jpeg());
+		}
+	}
+
+	/** A photo to a player: whole, or in parts. */
+	public static void send(net.minecraft.server.level.ServerPlayer player, Photo photo) {
+		if (LARGE) {
+			ServerPlayNetworking.send(player, photo);
+			return;
+		}
+		java.util.List<byte[]> parts = Chunks.split(Chunks.encode(Photo.CODEC, photo, player.registryAccess()));
+		int stream = ++streams;
+		for (int i = 0; i < parts.size(); i++) {
+			ServerPlayNetworking.send(player, new Chunks.Down(stream, i, parts.size(), parts.get(i)));
+		}
+	}
+
+	public static void register() {
+		//? if >=1.21.5 {
+		PayloadTypeRegistry.serverboundPlay().registerLarge(Make.TYPE, Make.CODEC, LIMIT);
+		PayloadTypeRegistry.clientboundPlay().registerLarge(Photo.TYPE, Photo.CODEC, LIMIT);
+		//?} else {
+		/*PayloadTypeRegistry.serverboundPlay().register(Chunks.Up.TYPE, Chunks.Up.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(Chunks.Down.TYPE, Chunks.Down.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(Chunks.Up.TYPE, (part, context) -> {
+			byte[] whole = FROM.computeIfAbsent(context.player().getUUID(), id -> new Chunks.Joiner(LIMIT))
+					.add(part.stream(), part.index(), part.count(), part.data());
+			if (whole != null) {
+				make(context.player(), Chunks.decode(Make.CODEC, whole, context.player().registryAccess()));
 			}
 		});
+		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+				FROM.remove(handler.getPlayer().getUUID()));
+		*///?}
+		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
+
+		//? if >=1.21.5
+		ServerPlayNetworking.registerGlobalReceiver(Make.TYPE, (payload, context) -> make(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(Ask.TYPE, (payload, context) -> {
 			MinecraftServer server = context.player().level().getServer();
 			java.nio.file.Path file = PhotoStore.file(server, payload.photo());   // here, on the server's thread
@@ -87,7 +126,7 @@ public final class PrintPayloads {
 				byte[] found = jpeg == null ? new byte[0] : jpeg;
 				server.execute(() -> {
 					if (!context.player().hasDisconnected()) {
-						ServerPlayNetworking.send(context.player(), new Photo(payload.photo(), found));
+						send(context.player(), new Photo(payload.photo(), found));
 					}
 				});
 			});

@@ -55,8 +55,7 @@ public class CardRecipe extends ShapedRecipe {
 		if (MemoryCard.is(out)) {
 			for (ItemStack in : input.items()) {
 				if (MemoryCard.is(in)) {
-					out.copyFrom(PhotoMode.CARD_PHOTOS, in);
-					out.copyFrom(DataComponents.CUSTOM_NAME, in);
+					MemoryCard.copyContents(in, out);
 				}
 			}
 		}

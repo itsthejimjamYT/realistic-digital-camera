@@ -9,8 +9,10 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+//? if >=1.21.6 {
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+//?}
 
 /** Holds the camera body mounted on a tripod (its full item + components), synced to
  *  the client so photo mode can read the loadout when you climb behind it. */
@@ -34,6 +36,7 @@ public class TripodBlockEntity extends BlockEntity {
 		}
 	}
 
+	//? if >=1.21.6 {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
@@ -47,6 +50,22 @@ public class TripodBlockEntity extends BlockEntity {
 			output.store("Camera", ItemStack.CODEC, camera);
 		}
 	}
+	//?} else {
+	/*// the same "Camera" entry as the 1.21.1 port of this mod
+	@Override
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.loadAdditional(tag, registries);
+		this.camera = tag.contains("Camera") ? ItemStack.parseOptional(registries, tag.getCompound("Camera")) : ItemStack.EMPTY;
+	}
+
+	@Override
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.saveAdditional(tag, registries);
+		if (!camera.isEmpty()) {
+			tag.put("Camera", camera.save(registries));
+		}
+	}
+	*///?}
 
 	@Override
 	public ClientboundBlockEntityDataPacket getUpdatePacket() {

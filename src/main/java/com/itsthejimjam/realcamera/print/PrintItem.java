@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if >=1.21.5
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -71,8 +72,13 @@ public class PrintItem extends Item {
 	}
 
 	@Override
+	//? if >=1.21.5 {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
 			Consumer<Component> builder, TooltipFlag flag) {
+	//?} else {
+	/*public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip, TooltipFlag flag) {
+		Consumer<Component> builder = tooltip::add;
+	*///?}
 		Print print = stack.get(PhotoMode.PRINT);
 		if (print == null) {
 			return;

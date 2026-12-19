@@ -186,8 +186,7 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 		if (MemoryCard.is(out)) {   // a bigger card keeps what was on the smaller one
 			for (ItemStack in : input.items()) {
 				if (MemoryCard.is(in)) {
-					out.copyFrom(PhotoMode.CARD_PHOTOS, in);
-					out.copyFrom(net.minecraft.core.component.DataComponents.CUSTOM_NAME, in);
+					MemoryCard.copyContents(in, out);
 				}
 			}
 		}

@@ -48,6 +48,7 @@ stonecutter parameters {
 			replace("RenderPipelines.POST_PROCESSING_SNIPPET", "RenderPipelines.GLOBALS_SNIPPET")
 		}
 		string(current.parsed < "1.21.11") { replace("Identifier", "ResourceLocation") }
+		string(current.parsed < "1.21.5") { replace(".snapTo(", ".moveTo(") ; replace("public void snapTo(", "public void moveTo(") }
 		string(current.parsed < "1.21.9") { replace("net.minecraft.client.input.", "com.itsthejimjam.realcamera.oldinput.") }   // stand-ins
 		string(current.parsed < "1.21.9") {   // no submit queue: realcamera's prints draw into the buffer source (client/print/Geometry)
 			replace("renderer.SubmitNodeCollector;", "renderer.MultiBufferSource;")

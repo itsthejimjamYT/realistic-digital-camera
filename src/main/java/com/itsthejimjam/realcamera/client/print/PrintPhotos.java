@@ -35,8 +35,11 @@ public final class PrintPhotos {
 	}
 
 	public static void init() {
-		ClientPlayNetworking.registerGlobalReceiver(PrintPayloads.Photo.TYPE, (payload, context) -> arrived(payload));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(PrintPhotos::clear));
+		PrintLink.init(PrintPhotos::arrived);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
+			PrintLink.clear();
+			mc.execute(PrintPhotos::clear);
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (++ticks % 100 == 0) {
 				sweep();

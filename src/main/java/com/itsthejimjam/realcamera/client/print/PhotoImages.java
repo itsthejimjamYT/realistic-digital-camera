@@ -200,18 +200,38 @@ public final class PhotoImages {
 		public PhotoTexture(String label, NativeImage[] mips) {
 			this.width = mips[0].getWidth();
 			this.height = mips[0].getHeight();
+			//? if >=1.21.5 {
 			var device = RenderSystem.getDevice();
+			//?}
 			//? if >=26.2 {
 			this.texture = device.createTexture(label, 5, GpuFormat.RGBA8_UNORM, width, height, 1, mips.length);
-			//?} else
-			/*this.texture = device.createTexture(label, 5, com.mojang.blaze3d.textures.TextureFormat.RGBA8, width, height, 1, mips.length);*/
+			//?} else if >=1.21.5 {
+			/*this.texture = device.createTexture(label, 5, com.mojang.blaze3d.textures.TextureFormat.RGBA8, width, height, 1, mips.length);
+			*///?}
+			//? if >=1.21.5 {
 			this.textureView = device.createTextureView(this.texture);
+			//?} else {
+			/*// before 1.21.5: a plain OpenGL texture with its mip levels (prepareImage binds it)
+			com.mojang.blaze3d.platform.TextureUtil.prepareImage(getId(), mips.length - 1, width, height);
+			for (int i = 0; i < mips.length; i++) {
+				mips[i].upload(i, 0, 0, true);   // closes the image
+			}
+			setFilter(true, true);
+			//? if >=1.21.2 {
+			setClamp(true);
+			//?} else {
+			/^bind();
+			com.mojang.blaze3d.platform.GlStateManager._texParameter(3553, 10242, 33071);   // GL_TEXTURE_WRAP_S: clamp to edge
+			com.mojang.blaze3d.platform.GlStateManager._texParameter(3553, 10243, 33071);   // GL_TEXTURE_WRAP_T
+			^///?}
+			*///?}
 			//? if >=1.21.11 {
 			this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true);
-			//?} else {
+			//?} else if >=1.21.5 {
 			/*setClamp(true);
 			setFilter(true, true);
 			*///?}
+			//? if >=1.21.5 {
 			for (int i = 0; i < mips.length; i++) {
 				try (NativeImage level = mips[i]) {
 					//? if >=26.4 {
@@ -222,6 +242,13 @@ public final class PhotoImages {
 					/*device.createCommandEncoder().writeToTexture(this.texture, level, i, 0, 0, 0, level.getWidth(), level.getHeight(), 0, 0);*/
 				}
 			}
+			//?}
 		}
+
+		//? if <1.21.2 {
+		/*@Override
+		public void load(net.minecraft.server.packs.resources.ResourceManager resources) {
+		}
+		*///?}
 	}
 }

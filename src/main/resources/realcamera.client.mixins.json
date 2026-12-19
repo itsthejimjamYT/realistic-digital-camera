@@ -20,6 +20,8 @@
 		"HeldFrameMixin",
 		"HudSuppressMixin",
 		"ItemDecorationsMixin",
+		"ItemLayerAccessor",
+		"ItemLayersAccessor",
 		"ItemInHandMixin",
 		"LevelPostMixin",
 		"MouseHandlerAccessor",
