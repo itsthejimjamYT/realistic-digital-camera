@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (Fabric: Minecraft 1.19.2 to 26.4)
 
-- More Minecraft versions (Fabric): 1.19.2 to 26.4.
+- More Minecraft versions: 1.19.2, 1.20.1, 1.20.4, 1.20.6, 1.21.1, 1.21.4, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3
+  and 26.4, each with everything from 1.1.0 (memory cards, the Editing Station, prints and frames).
 - HDR bracketing and RAW files are taken out for now. They were still experimental and didn't work properly yet;
   they'll come back once they do.
 

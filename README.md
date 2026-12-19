@@ -2,9 +2,8 @@
 
 A Fabric mod that adds a **fully functional digital camera** to Minecraft.
 
-> **This branch (`main-26.2`) targets Minecraft 26.2.** Playing a different version? Switch
-> to the [`26.3`](../../tree/26.3), [`1.21.1`](../../tree/1.21.1) or
-> [`1.20.4`](../../tree/1.20.4) branch instead — the install steps below are branch-specific.
+> **Minecraft versions (Fabric):** 1.19.2, 1.20.1, 1.20.4, 1.20.6, 1.21.1, 1.21.4, 1.21.8, 1.21.10, 1.21.11,
+> 26.1.2, 26.2, 26.3 and 26.4. One build per version: pick the jar whose name ends in your Minecraft version.
 
 Pick an exposure mode, dial in aperture / shutter / ISO (or let the
 camera do it), fit a lens and a filter, choose your focus point, and take a shot that
@@ -147,10 +146,10 @@ inside that instance / profile's game folder instead. Pick another folder at the
 
 ## Install
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.2.
-2. Download the mod `.jar` from CurseForge or the [Releases](../../releases) page — pick the build
-   tagged for 26.2.
-3. Drop it, along with [Fabric API](https://modrinth.com/mod/fabric-api) for 26.2, into
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for your Minecraft version.
+2. Download the mod `.jar` from CurseForge or the [Releases](../../releases) page: pick the build
+   for your version (`realcamera-fabric-1.1.1+<version>.jar`).
+3. Drop it, along with [Fabric API](https://modrinth.com/mod/fabric-api) for the same version, into
    your `mods/` folder.
 4. Optional: **Mod Menu** + **Cloth Config** for the in-game settings screen, and **JEI**
    for the Camera Workbench recipes.
