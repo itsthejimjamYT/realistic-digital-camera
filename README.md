@@ -21,8 +21,8 @@ renders real optical depth of field. Every photo is written out as a PNG on your
   range; primes lock it. Zooms with a variable maximum aperture lose light as you zoom
   in, like the real thing. Long teles carry a tripod foot.
 - **Filters** — ND (long exposures in daylight), circular polarizer, and mist / diffusion.
-- **Memory cards** — the camera body and the drone save to a card: 12, 36, 100 or 250 photos. Each bigger card is
-  made from the one before it and keeps its photos. The photos stay on the card (kept with
+- **Memory cards** — the camera body and the drone save to a card: 12, 36, 100 or 250 photos. Made at the ordinary crafting table;
+  each bigger card is made from the one before it and keeps its photos. The photos stay on the card (kept with
   the world) until you save them to your PC at the Editing Station. Delete photos or format the card there, or from
   **View Photos** in the camera's menu. The drone takes a card too: press the inventory key while it flies, or sneak + right-click it.
 - **Editing Station** (glass panes, iron, redstone, planks) — put in a card, pick a photo and grade it with the full

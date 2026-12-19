@@ -1,14 +1,16 @@
 {
-  "type": "realcamera:camera_workbench",
+  "type": "realcamera:memory_card",
+  "category": "misc",
   "pattern": [
-    "GLG",
-    "RKR"
+    "GGG",
+    "GKG",
+    "GGG"
   ],
   "key": {
     "G": "minecraft:gold_ingot",
-    "L": "minecraft:lapis_lazuli",
-    "R": "minecraft:redstone",
     "K": "realcamera:memory_card_standard"
   },
-  "result": "realcamera:memory_card_large"
+  "result": {
+    "id": "realcamera:memory_card_large"
+  }
 }

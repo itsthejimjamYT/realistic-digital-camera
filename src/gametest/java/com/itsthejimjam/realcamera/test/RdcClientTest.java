@@ -417,6 +417,42 @@ public class RdcClientTest implements FabricClientGameTest {
 			p.closeContainer();
 		});
 		ctx.waitTicks(5);
+		// cards are made at the ordinary crafting table (James 2026-12-19), each from the one before, photos kept
+		String[] madeBox = new String[1];
+		server.runOnServer(s -> {
+			var p = s.getPlayerList().getPlayers().getFirst();
+			java.util.function.BiFunction<String, ItemStack, String> craft = (rows, k) -> {
+				List<ItemStack> grid = new java.util.ArrayList<>();
+				for (char c : rows.toCharArray()) {
+					grid.add(switch (c) {
+						case 'C' -> new ItemStack(net.minecraft.world.item.Items.COPPER_INGOT);
+						case 'R' -> new ItemStack(net.minecraft.world.item.Items.REDSTONE);
+						case 'P' -> new ItemStack(net.minecraft.world.item.Items.PAPER);
+						case 'I' -> new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
+						case 'G' -> new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT);
+						case 'D' -> new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+						case 'K' -> k.copy();
+						default -> ItemStack.EMPTY;
+					});
+				}
+				var in = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid);
+				var level = (net.minecraft.server.level.ServerLevel) p.level();
+				return level.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, in, level)
+						.map(h -> {
+							ItemStack out = h.value().assemble(in);
+							return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(out.getItem()).getPath()
+									+ com.itsthejimjam.realcamera.card.MemoryCard.photos(out);
+						}).orElse("nothing");
+			};
+			madeBox[0] = craft.apply("CRCCPCCCC", ItemStack.EMPTY) + " " + craft.apply("IIIIKIIII", card(PhotoMode.CARD_BASIC, "a.png"))
+					+ " " + craft.apply("GGGGKGGGG", card(PhotoMode.CARD_STANDARD, "a.png", "b.png"))
+					+ " " + craft.apply(" D DKD D ", card(PhotoMode.CARD_LARGE, "a.png"))
+					+ " " + craft.apply("IIIIKIIII", card(PhotoMode.CARD_LARGE, "a.png"));
+		});
+		String made = madeBox[0];
+		note((made.equals("memory_card_basic[] memory_card_standard[a.png] memory_card_large[a.png, b.png] memory_card_pro[a.png] nothing")
+				? "ok    " : "WRONG ") + "cards at the crafting table: " + made);
+
 		// the workbench's screen (ContainerLevelAccess.NULL: no block behind it, so it stays open)
 		server.runOnServer(s -> {
 			var p = s.getPlayerList().getPlayers().getFirst();
@@ -551,25 +587,7 @@ public class RdcClientTest implements FabricClientGameTest {
 		check("drone lands with its card", () -> !PhotoModeSession.isActive()
 				&& PhotoMode.isDrone(net.minecraft.client.Minecraft.getInstance().player.getMainHandItem()));
 
-		// a bigger card keeps the photos
-		server.runOnServer(s -> {
-			net.minecraft.world.item.Item[] kinds = {PhotoMode.CARD_BASIC, PhotoMode.CARD_STANDARD, PhotoMode.CARD_LARGE, PhotoMode.CARD_PRO};
-			ItemStack r = new ItemStack(net.minecraft.world.item.Items.REDSTONE), l = new ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI),
-					g = new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT), d = new ItemStack(net.minecraft.world.item.Items.DIAMOND),
-					n = new ItemStack(net.minecraft.world.item.Items.IRON_NUGGET), p = new ItemStack(net.minecraft.world.item.Items.PAPER);
-			ItemStack copper = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
-					net.minecraft.resources.Identifier.withDefaultNamespace("copper_ingot")));
-			List<List<ItemStack>> grids = List.of(List.of(n, n, n, n, r, n, p, p, p),
-					List.of(copper, r, copper, ItemStack.EMPTY, card(kinds[0], names(12)), ItemStack.EMPTY),
-					List.of(g, l, g, r, card(kinds[1], names(12)), r), List.of(l, d, l, r, card(kinds[2], names(12)), r));
-			for (int i = 0; i < 4; i++) {
-				var in = net.minecraft.world.item.crafting.CraftingInput.of(3, grids.get(i).size() / 3, grids.get(i));
-				ItemStack out = s.getRecipeManager().getRecipeFor(PhotoMode.WORKBENCH_RECIPE_TYPE, in, s.overworld())
-						.map(h -> h.value().assemble(in)).orElse(ItemStack.EMPTY);
-				int has = com.itsthejimjam.realcamera.card.MemoryCard.photos(out).size();
-				note((out.is(kinds[i]) && has == (i == 0 ? 0 : 12) ? "ok    " : "WRONG ") + "crafted " + out + " with " + has + " photos");
-			}
-		});
+		// (a bigger card keeps the photos: checked with the crafting table recipes)
 		server.runCommand("clear @p");
 		server.runCommand("gamemode creative @p");
 		server.runCommand("tp @p 0.5 200 0.5 0 2");

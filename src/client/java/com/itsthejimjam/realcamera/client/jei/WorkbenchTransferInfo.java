@@ -19,9 +19,8 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  * Powers the JEI "+" transfer button on the Camera Workbench category — one click lays a
  * recipe out in the live crafting grid from the player's inventory.
  *
- * <p>The recipe grid is trimmed to its own bounds (a tripod is 5×5, a lens 7×5), so each
- * recipe cell is mapped to the top-left of the menu's fixed 7×5 grid rather than assuming
- * a single contiguous slot range like JEI's basic transfer handler does.
+ * <p>The category shows the whole 7×5 grid with the recipe in its middle, so the recipe's slots are the
+ * menu's 35 grid slots in the same order.
  */
 public final class WorkbenchTransferInfo
 		implements IRecipeTransferInfo<WorkbenchMenu, RecipeHolder<WorkbenchRecipe>> {
@@ -53,14 +52,11 @@ public final class WorkbenchTransferInfo
 
 	@Override
 	public List<Slot> getRecipeSlots(WorkbenchMenu menu, RecipeHolder<WorkbenchRecipe> holder) {
-		WorkbenchRecipe r = holder.value();
-		int w = r.gridWidth();
-		int h = r.gridHeight();
-		List<Slot> out = new ArrayList<>(w * h);
-		for (int row = 0; row < h; row++) {
-			for (int col = 0; col < w; col++) {
-				out.add(menu.getSlot(CRAFT_START + row * WorkbenchMenu.GRID_W + col));
-			}
+		// every cell of the grid, in the order WorkbenchRecipeCategory shows them
+		int cells = WorkbenchMenu.GRID_W * WorkbenchMenu.GRID_H;
+		List<Slot> out = new ArrayList<>(cells);
+		for (int i = 0; i < cells; i++) {
+			out.add(menu.getSlot(CRAFT_START + i));
 		}
 		return out;
 	}

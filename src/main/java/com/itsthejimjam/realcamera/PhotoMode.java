@@ -154,6 +154,9 @@ public class PhotoMode implements ModInitializer {
 	public static final RecipeSerializer<WorkbenchRecipe> WORKBENCH_SERIALIZER = Registry.register(
 			BuiltInRegistries.RECIPE_SERIALIZER, id("camera_workbench"), WorkbenchRecipe.SERIALIZER);
 
+	public static final RecipeSerializer<net.minecraft.world.item.crafting.ShapedRecipe> CARD_SERIALIZER = Registry.register(
+			BuiltInRegistries.RECIPE_SERIALIZER, id("memory_card"), com.itsthejimjam.realcamera.recipe.CardRecipe.SERIALIZER);
+
 	// --- menus ---
 	public static final MenuType<CameraBodyMenu> CAMERA_BODY_MENU = Registry.register(
 			BuiltInRegistries.MENU, id("camera_body"),
@@ -252,6 +255,8 @@ public class PhotoMode implements ModInitializer {
 		// or the server never syncs those recipes to clients (JEI / recipe book see none).
 		net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization
 				.synchronizeRecipeSerializer(WORKBENCH_SERIALIZER);
+		net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization
+				.synchronizeRecipeSerializer(CARD_SERIALIZER);
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> {

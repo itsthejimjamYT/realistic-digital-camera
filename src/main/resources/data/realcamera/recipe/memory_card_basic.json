@@ -1,14 +1,17 @@
 {
-  "type": "realcamera:camera_workbench",
+  "type": "realcamera:memory_card",
+  "category": "misc",
   "pattern": [
-    "III",
-    "IRI",
-    "PPP"
+    "CRC",
+    "CPC",
+    "CCC"
   ],
   "key": {
-    "I": "minecraft:iron_nugget",
+    "C": "minecraft:copper_ingot",
     "R": "minecraft:redstone",
     "P": "minecraft:paper"
   },
-  "result": "realcamera:memory_card_basic"
+  "result": {
+    "id": "realcamera:memory_card_basic"
+  }
 }

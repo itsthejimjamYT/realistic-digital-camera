@@ -1,13 +1,16 @@
 {
-  "type": "realcamera:camera_workbench",
+  "type": "realcamera:memory_card",
+  "category": "misc",
   "pattern": [
-    "CRC",
-    " K "
+    "III",
+    "IKI",
+    "III"
   ],
   "key": {
-    "C": "minecraft:copper_ingot",
-    "R": "minecraft:redstone",
+    "I": "minecraft:iron_ingot",
     "K": "realcamera:memory_card_basic"
   },
-  "result": "realcamera:memory_card_standard"
+  "result": {
+    "id": "realcamera:memory_card_standard"
+  }
 }
