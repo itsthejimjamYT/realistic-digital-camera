@@ -58,7 +58,7 @@ public final class PrintPreview {
 		if (!(held.getItem() instanceof PrintItem)) {
 			held = mc.player.getOffhandItem();
 		}
-		Print print = held.get(PhotoMode.PRINT);
+		Print print = com.itsthejimjam.realcamera.Comp.get(held, PhotoMode.PRINT);
 		if (print == null) {
 			return false;
 		}

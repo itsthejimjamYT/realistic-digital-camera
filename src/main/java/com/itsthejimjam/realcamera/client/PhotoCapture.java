@@ -9,6 +9,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.util.Util;
@@ -977,7 +978,7 @@ public final class PhotoCapture {
 		if (writer != null) {
 			Minecraft.getInstance().execute(() -> {
 				if (Minecraft.getInstance().getConnection() != null) {
-					net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(writer.apply(file.getName()));
+					ClientPlayNetworking.send(writer.apply(file.getName()));
 				}
 			});
 		}

@@ -107,12 +107,12 @@ public class TripodBlock extends BaseEntityBlock {
 	 *  (a block-entity renderer), never the chunk mesh — that's the only way to reliably
 	 *  keep it out of its own photo when Sodium is meshing terrain. */
 	@Override
-	protected RenderShape getRenderShape(BlockState state) {
+	public RenderShape getRenderShape(BlockState state) {
 		return RenderShape.INVISIBLE;
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return state.getValue(HALF) == DoubleBlockHalf.UPPER ? UPPER_SHAPE : LOWER_SHAPE;
 	}
 
@@ -157,10 +157,10 @@ public class TripodBlock extends BaseEntityBlock {
 
 	@Override
 	//? if >=1.21.2 {
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+	public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
 	//?} else {
-	/*protected BlockState updateShape(BlockState state, Direction dir, BlockState neighborState,
+	/*public BlockState updateShape(BlockState state, Direction dir, BlockState neighborState,
 			net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 	*///?}
 		DoubleBlockHalf half = state.getValue(HALF);
@@ -180,14 +180,28 @@ public class TripodBlock extends BaseEntityBlock {
 	// what useItemOn answers: before 1.21.2 its own type, where "pass" without the empty-hand use is SKIP_DEFAULT_BLOCK_INTERACTION
 	//? if >=1.21.2 {
 	private static final InteractionResult ITEM_DONE = InteractionResult.SUCCESS, ITEM_PASS = InteractionResult.PASS;
-	//?} else
-	/*private static final net.minecraft.world.ItemInteractionResult ITEM_DONE = net.minecraft.world.ItemInteractionResult.SUCCESS, ITEM_PASS = net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;*/
+	//?} else if >=1.20.5 {
+	/*private static final net.minecraft.world.ItemInteractionResult ITEM_DONE = net.minecraft.world.ItemInteractionResult.SUCCESS, ITEM_PASS = net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+	*///?} else
+	/*private static final InteractionResult ITEM_DONE = InteractionResult.SUCCESS, ITEM_PASS = InteractionResult.PASS;*/
 
+	//? if <1.20.5 {
+	/*// before 1.20.5 one use() for both: the item's use as 1.20.5 calls it first, whose pass lets the item act (useWithoutItem
+	// only follows a "try with the empty hand", which this block never answers)
+	@Override
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		return useItemOn(player.getItemInHand(hand), state, level, pos, player, hand, hit);
+	}
+	*///?}
+
+	//? if >=1.20.5
 	@Override
 	//? if >=1.21.2 {
 	protected InteractionResult useItemOn(
-	//?} else
-	/*protected net.minecraft.world.ItemInteractionResult useItemOn(*/
+	//?} else if >=1.20.5 {
+	/*protected net.minecraft.world.ItemInteractionResult useItemOn(
+	*///?} else
+	/*protected InteractionResult useItemOn(*/
 	ItemStack stack, BlockState state, Level level, BlockPos pos,
 			Player player, InteractionHand hand, BlockHitResult hit) {
 		BlockPos bp = basePos(state, pos);
@@ -230,6 +244,7 @@ public class TripodBlock extends BaseEntityBlock {
 		return ITEM_DONE;
 	}
 
+	//? if >=1.20.5
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
 			Player player, BlockHitResult hit) {
@@ -240,7 +255,7 @@ public class TripodBlock extends BaseEntityBlock {
 	}
 
 	@Override
-	protected void attack(BlockState state, Level level, BlockPos pos, Player player) {
+	public void attack(BlockState state, Level level, BlockPos pos, Player player) {
 		if (level.isClientSide()) {
 			return;
 		}

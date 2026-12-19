@@ -121,6 +121,18 @@ stonecutter parameters {
 			replace("net.minecraft.network.codec.ByteBufCodecs", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs")
 			replace("ItemStack.OPTIONAL_STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.ITEM")
 			replace("ParticleTypes.STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.PARTICLE")
+			// realcamera's messages (legacy/StreamCodec, legacy/CustomPacketPayload, legacy/net: Fabric's buffer channels)
+			replace("net.minecraft.network.codec.StreamCodec", "com.itsthejimjam.realcamera.legacy.StreamCodec")
+			replace("net.minecraft.core.component.DataComponentType", "com.itsthejimjam.realcamera.legacy.DataComponentType")   // realcamera's item data in NBT (Comp)
+			replace("net.minecraft.network.protocol.common.custom.CustomPacketPayload", "com.itsthejimjam.realcamera.legacy.CustomPacketPayload")
+			replace("import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;", "import com.itsthejimjam.realcamera.legacy.net.PayloadTypeRegistry;")
+			replace("import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;", "import com.itsthejimjam.realcamera.legacy.net.ServerPlayNetworking;")
+			replace("import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;", "import com.itsthejimjam.realcamera.legacy.net.ClientPlayNetworking;")
+			replace("UUIDUtil.STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.UUID")
+			replace("BlockPos.STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.BLOCK_POS")
+			replace("Ingredient.CONTENTS_STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.INGREDIENT")
+			replace(".hasInfiniteMaterials()", ".getAbilities().instabuild")
+			replace("net.minecraft.core.HolderLookup.Provider registries", "net.minecraft.core.RegistryAccess registries")   // recipe assemble / result
 		}
 		// Java 17 (what the launcher gives Minecraft before 1.20.5) has no java.lang.foreign: the video recorder calls
 		// Windows through legacy/foreign, stand-ins on the JNA every one of these versions ships

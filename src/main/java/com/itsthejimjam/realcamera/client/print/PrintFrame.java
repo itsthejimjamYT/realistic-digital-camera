@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 //? if >=26.1
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;

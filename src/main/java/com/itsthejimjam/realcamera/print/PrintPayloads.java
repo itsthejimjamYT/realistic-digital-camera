@@ -85,7 +85,7 @@ public final class PrintPayloads {
 			ServerPlayNetworking.send(player, photo);
 			return;
 		}
-		java.util.List<byte[]> parts = Chunks.split(Chunks.encode(Photo.CODEC, photo, player.registryAccess()));
+		java.util.List<byte[]> parts = Chunks.split(Chunks.encode(Photo.CODEC, photo, player.level().registryAccess()));
 		int stream = ++streams;
 		for (int i = 0; i < parts.size(); i++) {
 			ServerPlayNetworking.send(player, new Chunks.Down(stream, i, parts.size(), parts.get(i)));
@@ -103,7 +103,7 @@ public final class PrintPayloads {
 			byte[] whole = FROM.computeIfAbsent(context.player().getUUID(), id -> new Chunks.Joiner(LIMIT))
 					.add(part.stream(), part.index(), part.count(), part.data());
 			if (whole != null) {
-				make(context.player(), Chunks.decode(Make.CODEC, whole, context.player().registryAccess()));
+				make(context.player(), Chunks.decode(Make.CODEC, whole, context.player().level().registryAccess()));
 			}
 		});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->

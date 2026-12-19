@@ -50,7 +50,8 @@ public class CameraArmPoseMixin {
 	private void realcamera$cameraToFace(AbstractClientPlayer entity, CallbackInfo ci) {
 		var state = ((PlayerRenderer) (Object) this).getModel();
 	*///?}
-		if (entity instanceof Player player && PhotoMode.isCamera(player.getMainHandItem())) {
+		// (through Object: before 1.21.9 the entity is always a player, and Java 17 refuses a pattern that cannot fail)
+		if ((Object) entity instanceof Player player && PhotoMode.isCamera(player.getMainHandItem())) {
 			// Both arms up to the face — two hands on the camera. The item only renders
 			// in the main hand; the other hand cradles it.
 			state.rightArmPose = HumanoidModel.ArmPose.SPYGLASS;

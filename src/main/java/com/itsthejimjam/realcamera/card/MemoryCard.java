@@ -38,7 +38,8 @@ public class MemoryCard extends Item {
 
 	/** File names of the photos on it, oldest first. */
 	public static List<String> photos(ItemStack stack) {
-		return stack.getOrDefault(PhotoMode.CARD_PHOTOS, List.of());
+		List<String> photos = com.itsthejimjam.realcamera.Comp.get(stack, PhotoMode.CARD_PHOTOS);
+		return photos == null ? List.of() : photos;
 	}
 
 	public static int room(ItemStack stack) {
@@ -50,7 +51,7 @@ public class MemoryCard extends Item {
 		List<String> now = new ArrayList<>(photos(stack));
 		if (!now.contains(name)) {
 			now.add(name);
-			stack.set(PhotoMode.CARD_PHOTOS, List.copyOf(now));
+			com.itsthejimjam.realcamera.Comp.set(stack, PhotoMode.CARD_PHOTOS, List.copyOf(now));
 		}
 	}
 
@@ -58,9 +59,9 @@ public class MemoryCard extends Item {
 		List<String> now = new ArrayList<>(photos(stack));
 		if (now.remove(name)) {
 			if (now.isEmpty()) {
-				stack.remove(PhotoMode.CARD_PHOTOS);
+				com.itsthejimjam.realcamera.Comp.remove(stack, PhotoMode.CARD_PHOTOS);
 			} else {
-				stack.set(PhotoMode.CARD_PHOTOS, List.copyOf(now));
+				com.itsthejimjam.realcamera.Comp.set(stack, PhotoMode.CARD_PHOTOS, List.copyOf(now));
 			}
 		}
 	}
@@ -68,7 +69,7 @@ public class MemoryCard extends Item {
 	/** Take one photo off the card, or with an empty name all of them (format). */
 	public static void erase(ItemStack stack, String name) {
 		if (name.isEmpty()) {
-			stack.remove(PhotoMode.CARD_PHOTOS);
+			com.itsthejimjam.realcamera.Comp.remove(stack, PhotoMode.CARD_PHOTOS);
 		} else {
 			remove(stack, name);
 		}
@@ -82,20 +83,29 @@ public class MemoryCard extends Item {
 
 	/** A bigger card made from a smaller one keeps its photos and its name. */
 	public static void copyContents(ItemStack from, ItemStack to) {
-		if (from.has(PhotoMode.CARD_PHOTOS)) {
-			to.set(PhotoMode.CARD_PHOTOS, from.get(PhotoMode.CARD_PHOTOS));
+		if (com.itsthejimjam.realcamera.Comp.has(from, PhotoMode.CARD_PHOTOS)) {
+			com.itsthejimjam.realcamera.Comp.set(to, PhotoMode.CARD_PHOTOS, com.itsthejimjam.realcamera.Comp.get(from, PhotoMode.CARD_PHOTOS));
 		}
+		//? if >=1.20.5 {
 		if (from.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) {
 			to.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, from.get(net.minecraft.core.component.DataComponents.CUSTOM_NAME));
 		}
+		//?} else {
+		/*if (from.hasCustomHoverName()) {
+			to.setHoverName(from.getHoverName());
+		}
+		*///?}
 	}
 
 	@Override
 	//? if >=1.21.5 {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
 			Consumer<Component> builder, TooltipFlag flag) {
-	//?} else {
+	//?} else if >=1.20.5 {
 	/*public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip, TooltipFlag flag) {
+		Consumer<Component> builder = tooltip::add;
+	*///?} else {
+	/*public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
 		Consumer<Component> builder = tooltip::add;
 	*///?}
 		builder.accept(Component.translatable("item.realcamera.card.photos", photos(stack).size(), capacity)

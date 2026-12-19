@@ -4,6 +4,7 @@ import com.itsthejimjam.realcamera.FilterSpec;
 import com.itsthejimjam.realcamera.LensSpec;
 import com.itsthejimjam.realcamera.PhotoMode;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.KeyboardInput;
@@ -692,7 +693,7 @@ public final class PhotoModeSession {
 				open = true;
 			}
 			if (open && com.itsthejimjam.realcamera.client.Mc.screen() == null) {
-				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+				ClientPlayNetworking.send(
 						new com.itsthejimjam.realcamera.OpenLoadoutPayload(
 								tripodPos == null ? java.util.Optional.empty() : java.util.Optional.of(tripodPos)));
 			}
@@ -708,7 +709,7 @@ public final class PhotoModeSession {
 					mc.player.setItemInHand(InteractionHand.MAIN_HAND, stashMain);
 				}
 				droneSlotWait = 40;   // until the world has opened the menu
-				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+				ClientPlayNetworking.send(
 						new com.itsthejimjam.realcamera.OpenLoadoutPayload(java.util.Optional.empty()));
 			}
 		} else {

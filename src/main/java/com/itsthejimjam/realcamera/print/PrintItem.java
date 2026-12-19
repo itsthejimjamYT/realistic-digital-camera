@@ -35,7 +35,7 @@ public class PrintItem extends Item {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		ItemStack stack = context.getItemInHand();
-		Print print = stack.get(PhotoMode.PRINT);
+		Print print = com.itsthejimjam.realcamera.Comp.get(stack, PhotoMode.PRINT);
 		Direction face = context.getClickedFace();
 		if (print == null || face.getAxis().isVertical()) {
 			return InteractionResult.PASS;
@@ -62,24 +62,33 @@ public class PrintItem extends Item {
 			level.gameEvent(player, GameEvent.ENTITY_PLACE, entity.position());
 			level.addFreshEntity(entity);
 		}
+		//? if >=1.20.5 {
 		stack.consume(1, player);
+		//?} else {
+		/*if (player == null || !player.hasInfiniteMaterials()) {
+			stack.shrink(1);
+		}
+		*///?}
 		return InteractionResult.SUCCESS;
 	}
 
 	@Override
 	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-		return Optional.ofNullable(stack.get(PhotoMode.PRINT)).map(Picture::new);
+		return Optional.ofNullable(com.itsthejimjam.realcamera.Comp.get(stack, PhotoMode.PRINT)).map(Picture::new);
 	}
 
 	@Override
 	//? if >=1.21.5 {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
 			Consumer<Component> builder, TooltipFlag flag) {
-	//?} else {
+	//?} else if >=1.20.5 {
 	/*public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> tooltip, TooltipFlag flag) {
 		Consumer<Component> builder = tooltip::add;
+	*///?} else {
+	/*public void appendHoverText(ItemStack stack, net.minecraft.world.level.Level level, java.util.List<Component> tooltip, TooltipFlag flag) {
+		Consumer<Component> builder = tooltip::add;
 	*///?}
-		Print print = stack.get(PhotoMode.PRINT);
+		Print print = com.itsthejimjam.realcamera.Comp.get(stack, PhotoMode.PRINT);
 		if (print == null) {
 			return;
 		}

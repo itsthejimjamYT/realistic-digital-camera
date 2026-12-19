@@ -54,15 +54,22 @@ public class PrintEntity extends HangingEntity {
 
 	/** The print, or null until its item has arrived. */
 	public Print print() {
-		return getItem().get(PhotoMode.PRINT);
+		return com.itsthejimjam.realcamera.Comp.get(getItem(), PhotoMode.PRINT);
 	}
 
+	//? if >=1.20.5 {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		//? if >=1.21.5
 		super.defineSynchedData(builder);
 		builder.define(DATA_ITEM, ItemStack.EMPTY);
 	}
+	//?} else {
+	/*@Override
+	protected void defineSynchedData() {
+		this.entityData.define(DATA_ITEM, ItemStack.EMPTY);
+	}
+	*///?}
 
 	@Override
 	public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
@@ -96,7 +103,10 @@ public class PrintEntity extends HangingEntity {
 		tag.putByte("facing", (byte) getDirection().get2DDataValue());
 		super.addAdditionalSaveData(tag);
 		if (!getItem().isEmpty()) {
+			//? if >=1.20.5 {
 			tag.put("Item", getItem().save(registryAccess()));
+			//?} else
+			/^tag.put("Item", getItem().save(new net.minecraft.nbt.CompoundTag()));^/
 		}
 	}
 
@@ -104,8 +114,11 @@ public class PrintEntity extends HangingEntity {
 	public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
 		Direction direction = Direction.from2DDataValue(tag.getByte("facing"));
 		super.readAdditionalSaveData(tag);
+		//? if >=1.20.5 {
 		this.entityData.set(DATA_ITEM, tag.contains("Item")
 				? ItemStack.parseOptional(registryAccess(), tag.getCompound("Item")) : ItemStack.EMPTY);
+		//?} else
+		/^this.entityData.set(DATA_ITEM, tag.contains("Item") ? ItemStack.of(tag.getCompound("Item")) : ItemStack.EMPTY);^/
 		setDirection(direction);
 	}
 	*///?}

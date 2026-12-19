@@ -50,7 +50,7 @@ public class TripodBlockEntity extends BlockEntity {
 			output.store("Camera", ItemStack.CODEC, camera);
 		}
 	}
-	//?} else {
+	//?} else if >=1.20.5 {
 	/*// the same "Camera" entry as the 1.21.1 port of this mod
 	@Override
 	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -65,6 +65,20 @@ public class TripodBlockEntity extends BlockEntity {
 			tag.put("Camera", camera.save(registries));
 		}
 	}
+	*///?} else {
+	/*@Override
+	public void load(CompoundTag tag) {
+		super.load(tag);
+		this.camera = tag.contains("Camera") ? ItemStack.of(tag.getCompound("Camera")) : ItemStack.EMPTY;
+	}
+
+	@Override
+	protected void saveAdditional(CompoundTag tag) {
+		super.saveAdditional(tag);
+		if (!camera.isEmpty()) {
+			tag.put("Camera", camera.save(new CompoundTag()));
+		}
+	}
 	*///?}
 
 	@Override
@@ -75,8 +89,13 @@ public class TripodBlockEntity extends BlockEntity {
 	@Override
 	//? if >=26.4 {
 	/*public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
-	*///?} else
+	*///?} else if >=1.20.5 {
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+	//?} else
+	/*public CompoundTag getUpdateTag() {*/
+		//? if >=1.20.5 {
 		return saveCustomOnly(registries);
+		//?} else
+		/*return saveWithoutMetadata();*/
 	}
 }

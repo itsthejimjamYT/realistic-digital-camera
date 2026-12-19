@@ -5,7 +5,6 @@ import com.itsthejimjam.realcamera.card.MemoryCard;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
@@ -89,11 +88,16 @@ public class CardRecipe extends ShapedRecipe {
 			ShapedRecipePattern.STREAM_CODEC, r -> ((CardRecipe) r).shape,
 			ItemStackTemplate.STREAM_CODEC, r -> ((CardRecipe) r).made,
 			CardRecipe::new);
-	//?} else {
+	//?} else if >=1.20.5 {
 	/*// The game's own shaped recipe codecs, the result turned into a card recipe.
 	private static final MapCodec<ShapedRecipe> CODEC = RecipeSerializer.SHAPED_RECIPE.codec().xmap(CardRecipe::new, r -> r);
 	private static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipe> STREAM_CODEC =
 			RecipeSerializer.SHAPED_RECIPE.streamCodec().map(CardRecipe::new, r -> r);
+	*///?} else {
+	/*// The game's own shaped recipe codec and packet calls (a whole codec, not a map codec, before 1.20.5)
+	private static final com.mojang.serialization.Codec<ShapedRecipe> CODEC = RecipeSerializer.SHAPED_RECIPE.codec().xmap(CardRecipe::new, r -> r);
+	private static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipe> STREAM_CODEC = StreamCodec.of(
+			(buf, r) -> RecipeSerializer.SHAPED_RECIPE.toNetwork(buf, r), buf -> new CardRecipe(RecipeSerializer.SHAPED_RECIPE.fromNetwork(buf)));
 	*///?}
 
 	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = Recipes.serializer(CODEC, STREAM_CODEC);

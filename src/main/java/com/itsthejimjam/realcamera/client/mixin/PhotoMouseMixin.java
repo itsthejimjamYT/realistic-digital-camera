@@ -36,8 +36,13 @@ public abstract class PhotoMouseMixin {
 	@Shadow
 	private double accumulatedDY;
 
+	//? if >=1.20.5 {
 	@Inject(method = "turnPlayer(D)V", at = @At("HEAD"), cancellable = true)
 	private void realcamera$steer(double partialTick, CallbackInfo ci) {
+	//?} else {
+	/*@Inject(method = "turnPlayer()V", at = @At("HEAD"), cancellable = true)   // no argument before 1.20.5
+	private void realcamera$steer(CallbackInfo ci) {
+	*///?}
 		if (!PhotoModeSession.isActive()) {
 			return;
 		}

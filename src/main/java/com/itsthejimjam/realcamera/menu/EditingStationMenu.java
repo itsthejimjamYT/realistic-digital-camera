@@ -126,7 +126,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		String by = player.getGameProfile().name();
 		//?} else
 		/*String by = player.getGameProfile().getName();*/
-		out.set(PhotoMode.PRINT, new Print(id, px[0], px[1], size, by,
+		com.itsthejimjam.realcamera.Comp.set(out, PhotoMode.PRINT, new Print(id, px[0], px[1], size, by,
 				player.level().getServer().overworld().getGameTime() / 24000L + 1, frameOf));
 		items.setItem(OUT, out);
 		access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,

@@ -63,7 +63,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		//? if <1.21.4 {
 		/*// before 1.21.4: the print with a photo turns into models/item/print_photo (builtin/entity; the build adds the override)
 		net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry.register(PhotoMode.PRINT_ITEM,
-				PhotoMode.id("printed"), (stack, level, entity, seed) -> stack.has(PhotoMode.PRINT) ? 1.0f : 0.0f);
+				PhotoMode.id("printed"), (stack, level, entity, seed) -> com.itsthejimjam.realcamera.Comp.has(stack, PhotoMode.PRINT) ? 1.0f : 0.0f);
 		PrintItemRenderer renderer = new PrintItemRenderer();
 		net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(PhotoMode.PRINT_ITEM,
 				(stack, context, pose, buffers, light, overlay) ->
@@ -79,7 +79,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 
 	/** The print's size in blocks in the slot's corner (before 26.1 from {@code ItemDecorationsMixin}). */
 	public static void decorate(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, ItemStack stack, int x, int y) {
-		Print print = stack.get(PhotoMode.PRINT);
+		Print print = com.itsthejimjam.realcamera.Comp.get(stack, PhotoMode.PRINT);
 		if (print == null) {
 			return;
 		}
@@ -94,7 +94,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	//? if >=1.21.4
 	@Override
 	public Shown extractArgument(ItemStack stack) {
-		Print print = stack.get(PhotoMode.PRINT);
+		Print print = com.itsthejimjam.realcamera.Comp.get(stack, PhotoMode.PRINT);
 		return print == null ? null : new Shown(print.pixelW(), print.pixelH(), PrintPhotos.texture(print.photo()), print.frame());
 	}
 

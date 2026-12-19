@@ -25,6 +25,16 @@ public class CameraWorkbenchBlock extends Block {
 		super(properties);
 	}
 
+	//? if <1.20.5 {
+	/*// before 1.20.5 one use() (1.20.5 calls useWithoutItem for the main hand after the item's own default pass)
+	@Override
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand,
+			BlockHitResult hit) {
+		return useWithoutItem(state, level, pos, player, hit);
+	}
+	*///?}
+
+	//? if >=1.20.5
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
 			Player player, BlockHitResult hit) {

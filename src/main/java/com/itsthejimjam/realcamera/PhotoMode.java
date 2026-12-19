@@ -33,6 +33,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+//? if >=1.20.5
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -52,14 +53,19 @@ public class PhotoMode implements ModInitializer {
 	private static final Map<Item, FilterSpec> FILTER_SPECS = new LinkedHashMap<>();
 
 	// --- data component: the camera body's installed lens (slot 0), filter (slot 1) and memory card (slot 2) ---
+	//? if >=1.20.5 {
 	public static final DataComponentType<ItemContainerContents> LOADOUT = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE, id("loadout"),
 			DataComponentType.<ItemContainerContents>builder()
 					.persistent(ItemContainerContents.CODEC)
 					.networkSynchronized(ItemContainerContents.STREAM_CODEC)
 					.build());
+	//?} else
+	/*private static final String LOADOUT_KEY = "Loadout";*/
+	// (before 1.20.5 the loadout is NBT under the 1.0.2 port's key, so its items keep their gear)
 
 	/** On a memory card: the file names of its photos, oldest first. */
+	//? if >=1.20.5 {
 	public static final DataComponentType<java.util.List<String>> CARD_PHOTOS = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE, id("card_photos"),
 			DataComponentType.<java.util.List<String>>builder()
@@ -67,24 +73,36 @@ public class PhotoMode implements ModInitializer {
 					.networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8
 							.<net.minecraft.network.RegistryFriendlyByteBuf>cast().apply(net.minecraft.network.codec.ByteBufCodecs.list()))
 					.build());
+	//?} else
+	/*public static final DataComponentType<java.util.List<String>> CARD_PHOTOS = new DataComponentType<>("realcamera:card_photos", com.mojang.serialization.Codec.STRING.listOf());*/
 
 	/** On a print: which photo, its shape and its size on the wall. */
+	//? if >=1.20.5 {
 	public static final DataComponentType<com.itsthejimjam.realcamera.print.Print> PRINT = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE, id("print"),
 			DataComponentType.<com.itsthejimjam.realcamera.print.Print>builder()
 					.persistent(com.itsthejimjam.realcamera.print.Print.CODEC)
 					.networkSynchronized(com.itsthejimjam.realcamera.print.Print.STREAM_CODEC)
 					.build());
+	//?} else
+	/*public static final DataComponentType<com.itsthejimjam.realcamera.print.Print> PRINT = new DataComponentType<>("realcamera:print", com.itsthejimjam.realcamera.print.Print.CODEC);*/
 
 	// --- cameras ---
 	/** Everything built in: walk + flight, continuous zoom, filters as panel toggles. */
 	public static final Item CREATIVE_CAMERA = register("creative_camera", new Item.Properties().stacksTo(1));
 	/** Survival body: takes one lens + one filter (Shift+right-click to load). */
+	//? if >=1.20.5 {
 	public static final Item CAMERA_BODY = register("camera_body",
 			new Item.Properties().stacksTo(1).component(LOADOUT, ItemContainerContents.EMPTY));
+	//?} else
+	/*public static final Item CAMERA_BODY = register("camera_body", new Item.Properties().stacksTo(1));*/
 	/** Same photo interface, flight movement — for aerial shots. */
+	// (only the card slot is used)
+	//? if >=1.20.5 {
 	public static final Item DRONE = register("drone",
-			new Item.Properties().stacksTo(1).component(LOADOUT, ItemContainerContents.EMPTY));   // only the card slot is used
+			new Item.Properties().stacksTo(1).component(LOADOUT, ItemContainerContents.EMPTY));
+	//?} else
+	/*public static final Item DRONE = register("drone", new Item.Properties().stacksTo(1));*/
 
 	// --- lenses (primes) ---
 	public static final Item LENS_14MM = lens("lens_14mm", 14, 14, "f/1.8");
@@ -222,13 +240,29 @@ public class PhotoMode implements ModInitializer {
 	/** Contents of a camera body's loadout as a fixed list: [0] lens, [1] filter, [2] memory card. */
 	public static NonNullList<ItemStack> loadoutContents(ItemStack cameraBody) {
 		NonNullList<ItemStack> gear = NonNullList.withSize(LOADOUT_SLOTS, ItemStack.EMPTY);
+		//? if >=1.20.5 {
 		cameraBody.getOrDefault(LOADOUT, ItemContainerContents.EMPTY).copyInto(gear);
+		//?} else {
+		/*if (cameraBody.getTag() != null && cameraBody.getTag().contains(LOADOUT_KEY)) {
+			net.minecraft.world.ContainerHelper.loadAllItems(cameraBody.getTag().getCompound(LOADOUT_KEY), gear);
+		}
+		*///?}
 		return gear;
 	}
 
 	/** Put a whole loadout (as from {@link #loadoutContents}) into a camera body, and show its lens on the model. */
 	public static void setLoadout(ItemStack cameraBody, java.util.List<ItemStack> gear) {
+		//? if >=1.20.5 {
 		cameraBody.set(LOADOUT, ItemContainerContents.fromItems(gear));
+		//?} else {
+		/*NonNullList<ItemStack> all = NonNullList.withSize(LOADOUT_SLOTS, ItemStack.EMPTY);
+		for (int i = 0; i < Math.min(LOADOUT_SLOTS, gear.size()); i++) {
+			all.set(i, gear.get(i));
+		}
+		net.minecraft.nbt.CompoundTag loadout = new net.minecraft.nbt.CompoundTag();
+		net.minecraft.world.ContainerHelper.saveAllItems(loadout, all);
+		cameraBody.getOrCreateTag().put(LOADOUT_KEY, loadout);
+		*///?}
 		setLensModel(cameraBody, gear.get(SLOT_LENS));
 	}
 
@@ -329,7 +363,10 @@ public class PhotoMode implements ModInitializer {
 	 *  the loadout menu and the tripod's hold-a-lens-and-right-click path. */
 	public static void setLensModel(ItemStack cameraBody, ItemStack lens) {
 		if (lens.isEmpty()) {
+			//? if >=1.20.5 {
 			cameraBody.remove(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
+			//?} else
+			/*cameraBody.removeTagKey("CustomModelData");*/
 		} else {
 			String lensId = BuiltInRegistries.ITEM.getKey(lens.getItem()).getPath();
 			//? if >=1.21.4 {
@@ -340,12 +377,20 @@ public class PhotoMode implements ModInitializer {
 			/*// before 1.21.4 a number: the place of the lens's case in items/camera_body.json, counted from 1, which the
 			// build turns into the old model's overrides (gradle/resources.gradle.kts)
 			int index = LENS_MODELS.indexOf(lensId);
+			//? if >=1.20.5 {
 			if (index < 0) {
 				cameraBody.remove(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
 			} else {
 				cameraBody.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
 						new net.minecraft.world.item.component.CustomModelData(index + 1));
 			}
+			//?} else {
+			/^if (index < 0) {
+				cameraBody.removeTagKey("CustomModelData");
+			} else {
+				cameraBody.getOrCreateTag().putInt("CustomModelData", index + 1);
+			}
+			^///?}
 			*///?}
 		}
 	}
