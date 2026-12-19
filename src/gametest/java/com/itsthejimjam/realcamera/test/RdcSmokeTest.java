@@ -254,6 +254,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		});
 		ctx.runOnClient(mc -> McWorld.setScreen(null));
 		ctx.waitTicks(5);
+		takePhoto();
 		ctx.runOnClient(mc -> McWorld.setScreen(new com.itsthejimjam.realcamera.client.menu.CardViewScreen(Mc.screen())));
 		ctx.waitTicks(20);
 		check("View Photos open with the card's photos", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.CardViewScreen);
@@ -262,6 +263,52 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		click(RIGHT);
 		check("camera body lowered", () -> !PhotoModeSession.isActive());
+	}
+
+	/** A real photo with the camera body (26.4 crashed here, 2026-12-19): it must land on the card as a readable picture. */
+	private void takePhoto() {
+		String before = ctx.computeOnClient(mc -> PhotoModeSession.cardLabel());
+		ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.request());
+		for (int i = 0; i < 150 && ctx.computeOnClient(mc -> PhotoModeSession.cardLabel()).equals(before); i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(20);
+		String after = ctx.computeOnClient(mc -> PhotoModeSession.cardLabel());
+		note("  card before / after the shot: " + before + " / " + after);
+		check("a photo is taken and goes on the card", () -> !after.equals(before));
+		java.io.File newest = ctx.computeOnClient(mc -> {
+			java.io.File[] fs = com.itsthejimjam.realcamera.client.print.CardFiles.dir().listFiles(
+					f -> f.isFile() && !f.getName().equals("print_me.png") && !f.getName().contains("_RAW") && f.getName().matches(".*\\.(png|jpg)"));
+			java.io.File best = null;
+			for (java.io.File f : fs == null ? new java.io.File[0] : fs) {
+				if (best == null || f.lastModified() > best.lastModified()) {
+					best = f;
+				}
+			}
+			return best;
+		});
+		try {
+			var img = newest == null ? null : javax.imageio.ImageIO.read(newest);
+			double mean = 0;
+			if (img != null) {
+				for (int y = 0; y < img.getHeight(); y += 8) {
+					for (int x = 0; x < img.getWidth(); x += 8) {
+						int c = img.getRGB(x, y);
+						mean += ((c >> 16 & 255) + (c >> 8 & 255) + (c & 255)) / 3.0;
+					}
+				}
+				mean /= (double) ((img.getHeight() + 7) / 8) * ((img.getWidth() + 7) / 8);
+			}
+			boolean good = img != null && img.getWidth() > 100 && mean > 20 && mean < 250;
+			if (!good) {
+				wrong++;
+			}
+			note((good ? "ok    " : "WRONG ") + "the photo file is a picture: " + (newest == null ? "none" : newest.getName() + " "
+					+ (img == null ? "unreadable" : img.getWidth() + "x" + img.getHeight() + ", mean " + Math.round(mean))));
+		} catch (Exception e) {
+			wrong++;
+			note("WRONG the photo file: " + e);
+		}
 	}
 
 	private void drone() {
