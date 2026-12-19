@@ -55,6 +55,13 @@ public class PhotoModeClient implements ClientModInitializer {
 		//?}
 		com.itsthejimjam.realcamera.client.print.PrintPhotos.init();
 		com.itsthejimjam.realcamera.client.print.PrintItemRenderer.init();
+		//? if <1.21.2 {
+		/*// the print in the hand before it is hung: before 1.21.2 the game has no entity pass to hook (PrintPreviewMixin), so
+		// Fabric's event after the entities, with the same camera-relative pose and buffers
+		net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(context ->
+				com.itsthejimjam.realcamera.client.print.PrintPreview.draw(context.matrixStack(), context.consumers(),
+						context.camera().getPosition()));
+		*///?}
 		net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(data ->
 				data instanceof com.itsthejimjam.realcamera.print.PrintItem.Picture picture
 						? new com.itsthejimjam.realcamera.client.print.PrintTooltip(picture.print()) : null);
@@ -63,35 +70,15 @@ public class PhotoModeClient implements ClientModInitializer {
 		// it. Shift+right-click on the camera body opens its loadout menu instead — that
 		// is handled server-side in PhotoMode.onInitialize (this side just returns
 		// SUCCESS so the vanilla use is consumed without entering photo mode).
-		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (!level.isClientSide()) {
-				return InteractionResult.PASS;
-			}
-			if (PhotoModeSession.isActive()) {
-				return InteractionResult.SUCCESS; // exit is edge-detected in onEndClientTick
-			}
+		//? if >=1.21.2 {
+		UseItemCallback.EVENT.register(PhotoModeClient::useItem);
+		//?} else {
+		/*UseItemCallback.EVENT.register((player, level, hand) -> {
 			ItemStack held = player.getItemInHand(hand);
-
-			if (PhotoMode.isDrone(held)) {
-				if (player.isShiftKeyDown()) {
-					return InteractionResult.SUCCESS; // server opens its card slot
-				}
-				PhotoModeSession.toggle(PhotoModeSession.Mode.DRONE, held.getItem(), null, null, false);
-				return InteractionResult.SUCCESS;
-			}
-			if (PhotoMode.isCameraBody(held)) {
-				if (player.isShiftKeyDown()) {
-					return InteractionResult.SUCCESS; // server opens the loadout menu
-				}
-				enterWithBody(held); // handheld; a mounted tripod is a placed block
-				return InteractionResult.SUCCESS;
-			}
-			if (PhotoMode.isCreativeCamera(held)) {
-				PhotoModeSession.toggle(PhotoModeSession.Mode.CAMERA, held.getItem(), null, null, false);
-				return InteractionResult.SUCCESS;
-			}
-			return InteractionResult.PASS;
+			return useItem(player, level, hand) == InteractionResult.SUCCESS
+					? net.minecraft.world.InteractionResultHolder.success(held) : net.minecraft.world.InteractionResultHolder.pass(held);
 		});
+		*///?}
 
 		// A placed tripod. Right-clicking a MOUNTED stand (empty hand or the camera) takes
 		// you into photo mode from the stand's position, movement locked. Mounting a
@@ -157,5 +144,36 @@ public class PhotoModeClient implements ClientModInitializer {
 				filterStack.isEmpty() ? com.itsthejimjam.realcamera.FilterSpec.NONE
 						: PhotoMode.filterSpec(filterStack.getItem()),
 				false);
+	}
+
+	private static InteractionResult useItem(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
+			net.minecraft.world.InteractionHand hand) {
+		if (!level.isClientSide()) {
+			return InteractionResult.PASS;
+		}
+		if (PhotoModeSession.isActive()) {
+			return InteractionResult.SUCCESS; // exit is edge-detected in onEndClientTick
+		}
+		ItemStack held = player.getItemInHand(hand);
+
+		if (PhotoMode.isDrone(held)) {
+			if (player.isShiftKeyDown()) {
+				return InteractionResult.SUCCESS; // server opens its card slot
+			}
+			PhotoModeSession.toggle(PhotoModeSession.Mode.DRONE, held.getItem(), null, null, false);
+			return InteractionResult.SUCCESS;
+		}
+		if (PhotoMode.isCameraBody(held)) {
+			if (player.isShiftKeyDown()) {
+				return InteractionResult.SUCCESS; // server opens the loadout menu
+			}
+			enterWithBody(held); // handheld; a mounted tripod is a placed block
+			return InteractionResult.SUCCESS;
+		}
+		if (PhotoMode.isCreativeCamera(held)) {
+			PhotoModeSession.toggle(PhotoModeSession.Mode.CAMERA, held.getItem(), null, null, false);
+			return InteractionResult.SUCCESS;
+		}
+		return InteractionResult.PASS;
 	}
 }

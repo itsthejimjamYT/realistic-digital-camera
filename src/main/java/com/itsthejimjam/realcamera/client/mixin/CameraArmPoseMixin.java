@@ -10,7 +10,8 @@ import net.minecraft.world.entity.Avatar;
 //?} else {
 /*import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+//? if >=1.21.2
+/^import net.minecraft.client.renderer.entity.state.PlayerRenderState;^/
 *///?}
 import net.minecraft.world.entity.player.Player;
 
@@ -37,12 +38,17 @@ public class CameraArmPoseMixin {
 			at = @At("TAIL"))
 	private void realcamera$cameraToFace(Avatar entity, AvatarRenderState state, float partialTick,
 			CallbackInfo ci) {
-	//?} else {
+	//?} else if >=1.21.2 {
 	/*@Inject(
 			method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V",
 			at = @At("TAIL"))
 	private void realcamera$cameraToFace(AbstractClientPlayer entity, PlayerRenderState state, float partialTick,
 			CallbackInfo ci) {
+	*///?} else {
+	/*// before 1.21.2 the poses are set on the model itself (the 1.21.1 port of this mod)
+	@Inject(method = "setModelProperties", at = @At("TAIL"))
+	private void realcamera$cameraToFace(AbstractClientPlayer entity, CallbackInfo ci) {
+		var state = ((PlayerRenderer) (Object) this).getModel();
 	*///?}
 		if (entity instanceof Player player && PhotoMode.isCamera(player.getMainHandItem())) {
 			// Both arms up to the face — two hands on the camera. The item only renders

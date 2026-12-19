@@ -124,14 +124,24 @@ public class PrintEntity extends HangingEntity {
 	}
 
 	@Override
+	//? if >=1.21.2 {
 	public void dropItem(ServerLevel level, Entity causedBy) {
+	//?} else {
+	/*public void dropItem(Entity causedBy) {
+		if (!(level() instanceof ServerLevel level)) {
+			return;
+		}
+	*///?}
 		//? if >=1.21.11 {
 		if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
 		//?} else
 		/*if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {*/
 			playSound(SoundEvents.PAINTING_BREAK, 1.0F, 1.0F);
 			if (!(causedBy instanceof Player player && player.hasInfiniteMaterials()) && !getItem().isEmpty()) {
+				//? if >=1.21.2 {
 				spawnAtLocation(level, getItem().copy());
+				//?} else
+				/*spawnAtLocation(getItem().copy());*/
 			}
 		}
 	}

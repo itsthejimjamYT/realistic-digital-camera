@@ -7,7 +7,6 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -27,7 +26,7 @@ public class FreeCameraEntity extends AbstractClientPlayer {
 	private static final double DIAGONAL = Mth.sin((float) Math.toRadians(45.0));
 
 	/** Reads the real keyboard so WASD / space / shift move the camera. */
-	public ClientInput input;
+	public net.minecraft.client.player.ClientInput input;
 
 	/** Fixed negative id so it never collides with real (positive) entity ids. */
 	private static final int CAMERA_ENTITY_ID = -8266;
@@ -64,7 +63,17 @@ public class FreeCameraEntity extends AbstractClientPlayer {
 
 	/** Called once per client tick while photo mode is active. Speeds are blocks/tick. */
 	public void driveTick(double horizontalSpeed, double verticalSpeed) {
+		//? if >=1.21.2 {
 		this.input.tick();
+		var keys = this.input.keyPresses;
+		boolean sprintKey = keys.sprint(), forwardKey = keys.forward(), backwardKey = keys.backward(), rightKey = keys.right(),
+				leftKey = keys.left(), jumpKey = keys.jump(), shiftKey = keys.shift();
+		//?} else {
+		/*this.input.tick(false, 0.0f);   // (not sneaking: no slow-down)
+		boolean sprintKey = net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown(), forwardKey = input.up,
+				backwardKey = input.down, rightKey = input.right, leftKey = input.left, jumpKey = input.jumping,
+				shiftKey = input.shiftKeyDown;
+		*///?}
 		syncOld();
 
 		float yaw = this.getYRot();
@@ -72,16 +81,16 @@ public class FreeCameraEntity extends AbstractClientPlayer {
 		Vec3 side = Vec3.directionFromRotation(0.0F, yaw + 90.0F);
 
 		double vx = 0.0, vy = 0.0, vz = 0.0;
-		double h = horizontalSpeed * (this.input.keyPresses.sprint() ? 2.0 : 1.0);
+		double h = horizontalSpeed * (sprintKey ? 2.0 : 1.0);
 		boolean straight = false, strafing = false;
 
-		if (this.input.keyPresses.forward())  { vx += forward.x * h; vz += forward.z * h; straight = true; }
-		if (this.input.keyPresses.backward()) { vx -= forward.x * h; vz -= forward.z * h; straight = true; }
-		if (this.input.keyPresses.right())    { vx += side.x * h;    vz += side.z * h;    strafing = true; }
-		if (this.input.keyPresses.left())     { vx -= side.x * h;    vz -= side.z * h;    strafing = true; }
+		if (forwardKey)  { vx += forward.x * h; vz += forward.z * h; straight = true; }
+		if (backwardKey) { vx -= forward.x * h; vz -= forward.z * h; straight = true; }
+		if (rightKey)    { vx += side.x * h;    vz += side.z * h;    strafing = true; }
+		if (leftKey)     { vx -= side.x * h;    vz -= side.z * h;    strafing = true; }
 		if (straight && strafing) { vx *= DIAGONAL; vz *= DIAGONAL; }
-		if (this.input.keyPresses.jump())  { vy += verticalSpeed; }
-		if (this.input.keyPresses.shift()) { vy -= verticalSpeed; }
+		if (jumpKey)  { vy += verticalSpeed; }
+		if (shiftKey) { vy -= verticalSpeed; }
 
 		// move() clips the motion against world block collision so the drone stops at
 		// terrain instead of passing through it.

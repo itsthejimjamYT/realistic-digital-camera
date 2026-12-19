@@ -51,6 +51,8 @@ java {
 if (sc.current.parsed >= "1.21.5") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/**") }
 if (sc.current.parsed >= "1.21.9") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/oldinput/**") }   // the game's input events, stood in before 1.21.9
 if (sc.current.parsed < "1.21.9") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/TripodBlockEntityRenderer.java", "com/itsthejimjam/realcamera/client/TripodRenderState.java") }   // OldTripodRenderer draws it there
+if (sc.current.parsed >= "1.21.2") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/menu/MenuSlots.java") }   // the game has addStandardInventorySlots
+if (sc.current.parsed < "1.21.4") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/mixin/ItemLayerAccessor.java", "com/itsthejimjam/realcamera/client/mixin/ItemLayersAccessor.java", "com/itsthejimjam/realcamera/client/mixin/SpecialModelRenderersAccessor.java") }   // no item render states or special models
 if (sc.current.parsed >= "1.20") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/GuiGraphics.java") }
 if (sc.current.parsed >= "1.20.5") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/foreign/**") }
 if (sc.current.parsed >= "1.19.4") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/PropItem.java") }
@@ -75,6 +77,8 @@ extra["pm.triangle"] = sc.current.parsed >= "26.4"
 extra["pm.legacyPost"] = sc.current.parsed < "1.21.5"
 extra["pm.postQuad"] = sc.current.parsed >= "1.21.5" && sc.current.parsed < "1.21.10"
 extra["pm.spirv"] = sc.current.parsed >= "26.3"
+extra["pm.oldItemModels"] = sc.current.parsed < "1.21.4"
+extra["pm.oldIngredients"] = sc.current.parsed < "1.21.2"
 apply(from = rootProject.file("gradle/resources.gradle.kts"))
 
 tasks.withType<Jar>().configureEach {

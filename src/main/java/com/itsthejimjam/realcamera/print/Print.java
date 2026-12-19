@@ -31,15 +31,18 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 			Codec.STRING.optionalFieldOf("frame", "").forGetter(Print::frame)
 	).apply(i, Print::new));
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, Print> STREAM_CODEC = StreamCodec.composite(
-			UUIDUtil.STREAM_CODEC, Print::photo,
-			ByteBufCodecs.VAR_INT, Print::pixelW,
-			ByteBufCodecs.VAR_INT, Print::pixelH,
-			ByteBufCodecs.VAR_INT, Print::size,
-			ByteBufCodecs.STRING_UTF8, Print::by,
-			ByteBufCodecs.VAR_LONG, Print::day,
-			ByteBufCodecs.STRING_UTF8, Print::frame,
-			Print::new);
+	// written out by hand: seven fields are more than StreamCodec.composite takes before 1.21.2 (six)
+	public static final StreamCodec<RegistryFriendlyByteBuf, Print> STREAM_CODEC = StreamCodec.of((buf, p) -> {
+		UUIDUtil.STREAM_CODEC.encode(buf, p.photo());
+		ByteBufCodecs.VAR_INT.encode(buf, p.pixelW());
+		ByteBufCodecs.VAR_INT.encode(buf, p.pixelH());
+		ByteBufCodecs.VAR_INT.encode(buf, p.size());
+		ByteBufCodecs.STRING_UTF8.encode(buf, p.by());
+		ByteBufCodecs.VAR_LONG.encode(buf, p.day());
+		ByteBufCodecs.STRING_UTF8.encode(buf, p.frame());
+	}, buf -> new Print(UUIDUtil.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.VAR_INT.decode(buf),
+			ByteBufCodecs.VAR_INT.decode(buf), ByteBufCodecs.STRING_UTF8.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf),
+			ByteBufCodecs.STRING_UTF8.decode(buf)));
 
 	/** Whole blocks of wall the print takes. */
 	public int blocksWide() {

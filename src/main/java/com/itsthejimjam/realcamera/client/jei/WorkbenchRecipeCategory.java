@@ -66,12 +66,18 @@ public class WorkbenchRecipeCategory extends AbstractRecipeCategory<RecipeHolder
 				int rx = col - ox;
 				int ry = row - oy;
 				if (rx >= 0 && ry >= 0 && rx < w && ry < h && ry * w + rx < ing.size()) {
+					//? if >=1.21.2 {
 					ing.get(ry * w + rx).ifPresent(slot::add);
+					//?} else
+					/*ing.get(ry * w + rx).ifPresent(slot::addIngredients);*/
 				}
 			}
 		}
 		builder.addOutputSlot(OUT_X, OUT_Y)
 				.setOutputSlotBackground()
+				//? if >=1.21.2 {
 				.add(recipe.resultStack());
+				//?} else
+				/*.addItemStack(recipe.resultStack());*/
 	}
 }

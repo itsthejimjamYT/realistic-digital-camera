@@ -162,7 +162,7 @@ public final class PhotoImages {
 			image.getRGB(0, y, w, 1, row, 0, w);
 			int to = upsideDown ? h - 1 - y : y;
 			for (int x = 0; x < w; x++) {
-				out.setPixel(x, to, 0xFF000000 | row[x]);
+				com.itsthejimjam.realcamera.client.Mc.setPixel(out, x, to, 0xFF000000 | row[x]);
 			}
 		}
 		return out;

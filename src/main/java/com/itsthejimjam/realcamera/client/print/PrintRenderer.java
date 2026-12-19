@@ -27,7 +27,10 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
 /** A print on the wall: a thin sheet in the photo's own shape, with a border in its dye's colour or a frame of its block around the picture. */
+//? if >=1.21.2 {
 public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState> {
+//?} else
+/*public class PrintRenderer extends EntityRenderer<PrintEntity> {*/
 
 	private static final Identifier PAPER = PhotoMode.id("textures/entity/print_paper.png");
 	private static final float Z = PrintEntity.DEPTH / 2;
@@ -38,6 +41,7 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		super(context);
 	}
 
+	//? if >=1.21.2 {
 	@Override
 	public PrintRenderState createRenderState() {
 		return new PrintRenderState();
@@ -48,6 +52,15 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		super.extractRenderState(entity, state, partialTicks);
 		extract(entity, state);
 	}
+	//?} else {
+	/*// before 1.21.2 there are no render states: the entity is read as it is drawn
+	private final PrintRenderState scratch = new PrintRenderState();
+
+	@Override
+	public Identifier getTextureLocation(PrintEntity entity) {
+		return PAPER;
+	}
+	*///?}
 
 	static void extract(PrintEntity entity, PrintRenderState state) {
 		Print print = entity.print();
@@ -87,10 +100,16 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		draw(state, pose, out);
 		super.submit(state, pose, out, camera);
 	}
-	//?} else {
+	//?} else if >=1.21.2 {
 	/*public void render(PrintRenderState state, PoseStack pose, MultiBufferSource out, int light) {
 		draw(state, pose, out);
 		super.render(state, pose, out, light);
+	}
+	*///?} else {
+	/*public void render(PrintEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource out, int light) {
+		extract(entity, scratch);
+		draw(scratch, pose, out);
+		super.render(entity, yaw, partialTick, pose, out, light);
 	}
 	*///?}
 
@@ -128,7 +147,11 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 	}
 
 	private static RenderType type(PrintRenderState state, Identifier texture) {
+		// (before 1.21.2 a painting's is entitySolid)
+		//? if >=1.21.2 {
 		return state.tint == -1 ? RenderTypes.entitySolidZOffsetForward(texture) : RenderTypes.entityTranslucent(texture);
+		//?} else
+		/*return state.tint == -1 ? RenderTypes.entitySolid(texture) : RenderTypes.entityTranslucent(texture);*/
 	}
 
 	/**

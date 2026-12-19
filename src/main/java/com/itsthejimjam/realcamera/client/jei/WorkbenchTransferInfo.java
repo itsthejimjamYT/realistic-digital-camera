@@ -9,7 +9,10 @@ import com.itsthejimjam.realcamera.menu.WorkbenchMenu;
 import com.itsthejimjam.realcamera.recipe.WorkbenchRecipe;
 
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
+//? if >=1.21.2 {
 import mezz.jei.api.recipe.types.IRecipeType;
+//?} else
+/*import mezz.jei.api.recipe.RecipeType;*/
 
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -40,7 +43,10 @@ public final class WorkbenchTransferInfo
 	}
 
 	@Override
+	//? if >=1.21.2 {
 	public IRecipeType<RecipeHolder<WorkbenchRecipe>> getRecipeType() {
+	//?} else
+	/*public RecipeType<RecipeHolder<WorkbenchRecipe>> getRecipeType() {*/
 		return WorkbenchRecipeCategory.TYPE;
 	}
 

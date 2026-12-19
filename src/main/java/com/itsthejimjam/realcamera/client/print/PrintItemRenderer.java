@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 //?} else
 /*import net.minecraft.client.renderer.RenderType;*/
+//? if >=1.21.4
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -24,7 +25,10 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /** A print as an item: the photo itself on its paper, in its own shape, and its size in blocks in the slot's corner. */
+//? if >=1.21.4 {
 public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer.Shown> {
+//?} else
+/*public class PrintItemRenderer {*/
 
 	private static final Identifier PAPER = PhotoMode.id("textures/entity/print_paper.png");
 	private static final float EDGE = 0.035f, Z = 1.0f / 32.0f;
@@ -33,6 +37,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	public record Shown(int w, int h, Identifier photo, String frame) {
 	}
 
+	//? if >=1.21.4 {
 	//? if >=26.1 {
 	public record Unbaked() implements SpecialModelRenderer.Unbaked<Shown> {
 	//?} else
@@ -52,9 +57,18 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 			return MAP_CODEC;
 		}
 	}
+	//?}
 
 	public static void init() {
-		//? if >=26.4 {
+		//? if <1.21.4 {
+		/*// before 1.21.4: the print with a photo turns into models/item/print_photo (builtin/entity; the build adds the override)
+		net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry.register(PhotoMode.PRINT_ITEM,
+				PhotoMode.id("printed"), (stack, level, entity, seed) -> stack.has(PhotoMode.PRINT) ? 1.0f : 0.0f);
+		PrintItemRenderer renderer = new PrintItemRenderer();
+		net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(PhotoMode.PRINT_ITEM,
+				(stack, context, pose, buffers, light, overlay) ->
+						renderer.render(renderer.extractArgument(stack), context, pose, buffers, light, overlay, false));
+		*///?} else if >=26.4 {
 		/*net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,
 				PhotoMode.id("print"), Unbaked.MAP_CODEC);
 		*///?} else
@@ -77,6 +91,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		com.itsthejimjam.realcamera.client.Ui.pop(g);
 	}
 
+	//? if >=1.21.4
 	@Override
 	public Shown extractArgument(ItemStack stack) {
 		Print print = stack.get(PhotoMode.PRINT);
@@ -97,6 +112,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	}
 	*///?}
 
+	//? if >=1.21.4
 	@Override
 	//? if >=26.1 {
 	public void submit(Shown print, PoseStack pose, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {

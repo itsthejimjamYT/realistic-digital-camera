@@ -21,10 +21,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
+//? if >=1.21.2
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+//? if >=1.21.2 {
 import net.minecraft.world.item.crafting.RecipeBookCategories;
 import net.minecraft.world.item.crafting.RecipeBookCategory;
+//?}
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
@@ -47,6 +50,7 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 	private final int height;
 	/** width*height, row-major. Absent = must be empty. */
 	private final List<Optional<Ingredient>> cells;
+	//? if >=1.21.2
 	private final PlacementInfo placementInfo;
 
 	public WorkbenchRecipe(List<String> patternRows, Map<String, Ingredient> key, Item resultItem, int resultCount) {
@@ -68,6 +72,7 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 				}
 			}
 		}
+		//? if >=1.21.2
 		this.placementInfo = PlacementInfo.createFromOptionals(this.cells);
 	}
 
@@ -199,7 +204,10 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 	}
 
 	@Override
+	//? if >=1.21.2 {
 	public String group() {
+	//?} else
+	/*public String getGroup() {*/
 		return "";
 	}
 
@@ -213,6 +221,7 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 		return PhotoMode.WORKBENCH_RECIPE_TYPE;
 	}
 
+	//? if >=1.21.2 {
 	@Override
 	public PlacementInfo placementInfo() {
 		return placementInfo;
@@ -222,6 +231,26 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 	public RecipeBookCategory recipeBookCategory() {
 		return RecipeBookCategories.CRAFTING_MISC;
 	}
+	//?} else {
+	/*@Override
+	public boolean canCraftInDimensions(int w, int h) {
+		return width <= w && height <= h;
+	}
+
+	@Override
+	public ItemStack getResultItem(net.minecraft.core.HolderLookup.Provider registries) {
+		return resultStack();
+	}
+
+	@Override
+	public net.minecraft.core.NonNullList<Ingredient> getIngredients() {
+		net.minecraft.core.NonNullList<Ingredient> all = net.minecraft.core.NonNullList.create();
+		for (Optional<Ingredient> cell : cells) {
+			all.add(cell.orElse(Ingredient.EMPTY));
+		}
+		return all;
+	}
+	*///?}
 
 	public static final MapCodec<WorkbenchRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			Codec.STRING.listOf().fieldOf("pattern").forGetter(r -> r.patternRows),

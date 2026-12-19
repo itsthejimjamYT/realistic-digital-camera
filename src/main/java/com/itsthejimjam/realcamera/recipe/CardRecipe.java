@@ -39,8 +39,15 @@ public class CardRecipe extends ShapedRecipe {
 	//?} else {
 	/*/^* The same recipe as the game's own one read from the same file. ^/
 	CardRecipe(ShapedRecipe r) {
-		super(r.group(), r.category(), ((com.itsthejimjam.realcamera.mixin.ShapedRecipeAccessor) r).realcamera$pattern(),
+		super(group(r), r.category(), ((com.itsthejimjam.realcamera.mixin.ShapedRecipeAccessor) r).realcamera$pattern(),
 				((com.itsthejimjam.realcamera.mixin.ShapedRecipeAccessor) r).realcamera$result(), r.showNotification());
+	}
+
+	private static String group(ShapedRecipe r) {
+		//? if >=1.21.2 {
+		return r.group();
+		//?} else
+		/^return r.getGroup();^/
 	}
 	*///?}
 

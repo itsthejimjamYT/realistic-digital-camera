@@ -17,7 +17,10 @@ public record PrintTooltip(Print print) implements ClientTooltipComponent {
 	}
 
 	@Override
+	//? if >=1.21.2 {
 	public int getHeight(Font font) {
+	//?} else
+	/*public int getHeight() {*/
 		return size()[1] + 4;
 	}
 
@@ -27,7 +30,10 @@ public record PrintTooltip(Print print) implements ClientTooltipComponent {
 	}
 
 	@Override
+	//? if >=1.21.2 {
 	public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor g) {
+	//?} else
+	/*public void renderImage(Font font, int x, int y, GuiGraphicsExtractor g) {*/
 		int[] s = size();
 		g.fill(x, y, x + s[0], y + s[1], 0xFF2A2A2A);
 		Identifier photo = PrintPhotos.texture(print.photo());

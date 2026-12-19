@@ -2,11 +2,15 @@ package com.itsthejimjam.realcamera.client.print;
 
 import com.itsthejimjam.realcamera.print.Print;
 
+//? if >=1.21.2
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 
+//? if >=1.21.2 {
 public class PrintRenderState extends EntityRenderState {
+//?} else
+/*public class PrintRenderState {*/
 	Direction direction = Direction.NORTH;
 	Print print;
 	Identifier photo;

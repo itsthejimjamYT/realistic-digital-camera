@@ -57,6 +57,12 @@ stonecutter parameters {
 			replace(".noCollision()", ".noCollission()")   // the game's own spelling before 1.21.9
 		}
 		string(current.parsed < "1.21.11") { replace("RenderTypes.entity", "RenderType.entity") }   // realcamera's prints
+		string(current.parsed < "1.21.2") {   // realcamera's own
+			replace("ITEM.getValue(", "ITEM.get(")
+			replace("net.minecraft.client.player.ClientInput", "net.minecraft.client.player.Input")
+			replace("addStandardInventorySlots(", "com.itsthejimjam.realcamera.menu.MenuSlots.inventory(this::addSlot, ")
+			replace("serverLevel.recipeAccess()", "serverLevel.getRecipeManager()")
+		}
 		string(current.parsed < "1.21.11") {   // Util moved in 1.21.11
 			replace("net.minecraft.util.Util.", "net.minecraft.Util.")
 			replace("net.minecraft.util.Util;", "net.minecraft.Util;")

@@ -54,7 +54,7 @@ public final class PngWriter {
 		for (int y = 0; y < h; y++) {
 			raw[o++] = 0; // filter type: None (the whole scanline stream still gets deflated)
 			for (int x = 0; x < w; x++) {
-				int p = image.getPixel(x, y);
+				int p = Mc.pixel(image, x, y);
 				raw[o++] = (byte) ((p >> 16) & 0xFF); // R
 				raw[o++] = (byte) ((p >> 8) & 0xFF);  // G
 				raw[o++] = (byte) (p & 0xFF);          // B
@@ -210,7 +210,7 @@ public final class PngWriter {
 		BufferedImage buffered = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
 		for (int y = 0; y < h; y++) {
 			for (int x = 0; x < w; x++) {
-				buffered.setRGB(x, y, image.getPixel(x, y));
+				buffered.setRGB(x, y, Mc.pixel(image, x, y));
 			}
 		}
 

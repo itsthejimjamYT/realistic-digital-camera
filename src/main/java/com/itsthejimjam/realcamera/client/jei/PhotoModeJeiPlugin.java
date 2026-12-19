@@ -13,11 +13,13 @@ import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+//? if >=1.21.2
 import mezz.jei.common.Internal;
 
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+//? if >=1.21.2
 import net.minecraft.world.item.crafting.RecipeMap;
 
 /**
@@ -50,10 +52,12 @@ public class PhotoModeJeiPlugin implements IModPlugin {
 		// Prefer the fabric-recipe-api synced set; fall back to JEI's own client map.
 		List<RecipeHolder<WorkbenchRecipe>> recipes = new ArrayList<>(SyncedRecipes.workbenchRecipes());
 		int fromFabric = recipes.size();
+		//? if >=1.21.2 {
 		if (recipes.isEmpty()) {
 			RecipeMap map = Internal.getClientSyncedRecipes();
 			recipes.addAll(map.byType(PhotoMode.WORKBENCH_RECIPE_TYPE));
 		}
+		//?}
 		PhotoMode.LOGGER.info("[Photo Mode][JEI] registerRecipes: {} workbench recipes ({} via fabric-recipe-api, {} total)",
 				recipes.size(), fromFabric, recipes.size());
 		registration.addRecipes(WorkbenchRecipeCategory.TYPE, recipes);

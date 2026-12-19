@@ -18,6 +18,17 @@ val pmTriangle = extra["pm.triangle"] as Boolean
 val pmSpirv = extra["pm.spirv"] as Boolean
 val pmPostQuad = (extra.properties["pm.postQuad"] as Boolean?) ?: false
 val pmLegacyPost = (extra.properties["pm.legacyPost"] as Boolean?) ?: false
+val pmOldItemModels = (extra.properties["pm.oldItemModels"] as Boolean?) ?: false
+val pmOldIngredients = (extra.properties["pm.oldIngredients"] as Boolean?) ?: false
+
+// Before 1.21.4 there are no item model definitions (assets/*/items): the camera body picks its lens model by an override on
+// a custom_model_data number (the place of the lens's case in items/camera_body.json, from 1; PhotoMode.LENS_MODELS has the
+// same order), and a print with a photo turns into print_photo, drawn by PrintItemRenderer through Fabric's builtin renderer.
+val pmLensCases: List<String> = Regex("\"when\": \"([a-z0-9_]+)\"")
+	.findAll(rootProject.file("src/main/resources/assets/realcamera/items/camera_body.json").readText()).map { it.groupValues[1] }.toList()
+fun pmOverrides(entries: List<Pair<String, String>>) =
+	"  ,\"overrides\": [\n" + entries.joinToString(",\n") { (predicate, model) ->
+		"    { \"predicate\": { $predicate }, \"model\": \"$model\" }" } + "\n  ]\n}"
 
 tasks.named<ProcessResources>("processResources") {
 	inputs.properties(pmProps)
@@ -56,4 +67,24 @@ tasks.named<ProcessResources>("processResources") {
 	inputs.property("legacyPost", pmLegacyPost)
 	if (pmLegacyPost) filesMatching("assets/realcamera/post_effect/**") { path = path.replace("/post_effect/", "/pm_post_effect/") }
 	if (pmLegacyPost) includeEmptyDirs = false
+	inputs.property("oldItemModels", pmOldItemModels)
+	if (pmOldItemModels) {
+		exclude("assets/realcamera/items/**")
+		// the pretty-printed files end with a lone "}" line: the overrides go in front of it
+		val lens = pmOverrides(pmLensCases.mapIndexed { i, c -> "\"custom_model_data\": ${i + 1}" to "realcamera:item/camera_body_$c" })
+		filesMatching("assets/realcamera/models/item/camera_body.json") { filter { line -> if (line == "}") lens else line } }
+		val print = pmOverrides(listOf("\"realcamera:printed\": 1" to "realcamera:item/print_photo"))
+		filesMatching("assets/realcamera/models/item/print.json") { filter { line -> if (line == "}") print else line } }
+	} else {
+		exclude("assets/realcamera/models/item/print_photo.json")
+	}
+	// Before 1.21.2 a recipe's ingredient is {"item": id} or {"tag": id}, not the bare id or "#tag".
+	inputs.property("oldIngredients", pmOldIngredients)
+	if (pmOldIngredients) filesMatching("data/realcamera/recipe/*.json") {
+		val key = Regex("^(\\s*\"[^\"]\": )\"(#?)([^\"]+)\"(,?)$")
+		filter { line -> key.matchEntire(line)?.let { m ->
+			val (head, tag, id, comma) = m.destructured
+			"$head{ \"${if (tag.isEmpty()) "item" else "tag"}\": \"$id\" }$comma"
+		} ?: line }
+	}
 }

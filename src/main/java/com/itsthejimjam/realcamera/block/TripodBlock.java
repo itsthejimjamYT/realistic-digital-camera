@@ -19,6 +19,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+//? if >=1.21.2
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -139,7 +140,11 @@ public class TripodBlock extends BaseEntityBlock {
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
 		BlockPos pos = ctx.getClickedPos();
 		Level level = ctx.getLevel();
-		if (pos.getY() < level.getMaxY() - 1 && level.getBlockState(pos.above()).canBeReplaced(ctx)) {
+		//? if >=1.21.2 {
+		int top = level.getMaxY();
+		//?} else
+		/*int top = level.getMaxBuildHeight();*/
+		if (pos.getY() < top - 1 && level.getBlockState(pos.above()).canBeReplaced(ctx)) {
 			return defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER);
 		}
 		return null;
@@ -151,21 +156,39 @@ public class TripodBlock extends BaseEntityBlock {
 	}
 
 	@Override
+	//? if >=1.21.2 {
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
 			Direction dir, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+	//?} else {
+	/*protected BlockState updateShape(BlockState state, Direction dir, BlockState neighborState,
+			net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	*///?}
 		DoubleBlockHalf half = state.getValue(HALF);
 		if (dir.getAxis() == Direction.Axis.Y && (half == DoubleBlockHalf.LOWER) == (dir == Direction.UP)) {
 			return neighborState.is(this) && neighborState.getValue(HALF) != half
 					? state
 					: Blocks.AIR.defaultBlockState();
 		}
+		//? if >=1.21.2 {
 		return super.updateShape(state, level, ticks, pos, dir, neighborPos, neighborState, random);
+		//?} else
+		/*return super.updateShape(state, dir, neighborState, level, pos, neighborPos);*/
 	}
 
 	// --- interactions: always act on the LOWER half --------------------------
 
+	// what useItemOn answers: before 1.21.2 its own type, where "pass" without the empty-hand use is SKIP_DEFAULT_BLOCK_INTERACTION
+	//? if >=1.21.2 {
+	private static final InteractionResult ITEM_DONE = InteractionResult.SUCCESS, ITEM_PASS = InteractionResult.PASS;
+	//?} else
+	/*private static final net.minecraft.world.ItemInteractionResult ITEM_DONE = net.minecraft.world.ItemInteractionResult.SUCCESS, ITEM_PASS = net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;*/
+
 	@Override
-	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+	//? if >=1.21.2 {
+	protected InteractionResult useItemOn(
+	//?} else
+	/*protected net.minecraft.world.ItemInteractionResult useItemOn(*/
+	ItemStack stack, BlockState state, Level level, BlockPos pos,
 			Player player, InteractionHand hand, BlockHitResult hit) {
 		BlockPos bp = basePos(state, pos);
 		BlockState bs = level.getBlockState(bp);
@@ -188,11 +211,11 @@ public class TripodBlock extends BaseEntityBlock {
 				}
 				level.playSound(null, bp, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.7f, 1.5f);
 			}
-			return InteractionResult.SUCCESS;
+			return ITEM_DONE;
 		}
 
 		if (bs.getValue(MOUNTED) || !PhotoMode.isCameraBody(stack)) {
-			return InteractionResult.PASS;   // fall through (client callback may enter photo mode)
+			return ITEM_PASS;   // fall through (client callback may enter photo mode)
 		}
 		if (!level.isClientSide() && level.getBlockEntity(bp) instanceof TripodBlockEntity be) {
 			ItemStack mounted = stack.copyWithCount(1);
@@ -204,7 +227,7 @@ public class TripodBlock extends BaseEntityBlock {
 			stack.shrink(1);
 			level.playSound(null, bp, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.7f, 1.4f);
 		}
-		return InteractionResult.SUCCESS;
+		return ITEM_DONE;
 	}
 
 	@Override

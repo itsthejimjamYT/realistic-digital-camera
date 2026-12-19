@@ -282,15 +282,15 @@ public class PhotoMode implements ModInitializer {
 
 		// Server side: Shift+right-click a camera body opens its loadout menu.
 		UseItemCallback.EVENT.register((player, level, hand) -> {
-			if (level.isClientSide()) {
-				return InteractionResult.PASS;
-			}
 			ItemStack held = player.getItemInHand(hand);
-			if (hasLoadout(held) && player.isShiftKeyDown()) {
+			boolean open = !level.isClientSide() && hasLoadout(held) && player.isShiftKeyDown();
+			if (open) {
 				openLoadout(player);
-				return InteractionResult.SUCCESS;
 			}
-			return InteractionResult.PASS;
+			//? if >=1.21.2 {
+			return open ? InteractionResult.SUCCESS : InteractionResult.PASS;
+			//?} else
+			/*return open ? net.minecraft.world.InteractionResultHolder.success(held) : net.minecraft.world.InteractionResultHolder.pass(held);*/
 		});
 
 		// ...and the client asks for it from the "ATTACH A LENS" prompt / the E key.
@@ -332,11 +332,28 @@ public class PhotoMode implements ModInitializer {
 			cameraBody.remove(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
 		} else {
 			String lensId = BuiltInRegistries.ITEM.getKey(lens.getItem()).getPath();
+			//? if >=1.21.4 {
 			cameraBody.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
 					new net.minecraft.world.item.component.CustomModelData(
 							java.util.List.of(), java.util.List.of(), java.util.List.of(lensId), java.util.List.of()));
+			//?} else {
+			/*// before 1.21.4 a number: the place of the lens's case in items/camera_body.json, counted from 1, which the
+			// build turns into the old model's overrides (gradle/resources.gradle.kts)
+			int index = LENS_MODELS.indexOf(lensId);
+			if (index < 0) {
+				cameraBody.remove(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA);
+			} else {
+				cameraBody.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+						new net.minecraft.world.item.component.CustomModelData(index + 1));
+			}
+			*///?}
 		}
 	}
+
+	/** The camera body's lens models, in the order of items/camera_body.json's cases (the numbers before 1.21.4). */
+	public static final java.util.List<String> LENS_MODELS = java.util.List.of("lens_14mm", "lens_24mm", "lens_35mm",
+			"lens_50mm", "lens_85mm", "lens_135mm", "lens_16_35mm", "lens_24_70mm", "lens_70_200mm", "lens_100_400mm",
+			"lens_200_600mm");
 
 	// --- registration helpers ---
 
@@ -364,7 +381,10 @@ public class PhotoMode implements ModInitializer {
 	private static Item register(String path, Item.Properties properties,
 			java.util.function.Function<Item.Properties, Item> factory) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(path));
+		//? if >=1.21.2 {
 		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+		//?} else
+		/*return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties));*/
 	}
 
 	private static net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> registerPrintEntity() {
@@ -373,8 +393,12 @@ public class PhotoMode implements ModInitializer {
 				EntityType.Builder.of(
 						com.itsthejimjam.realcamera.print.PrintEntity::new, net.minecraft.world.entity.MobCategory.MISC);
 		ResourceKey<net.minecraft.world.entity.EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id("print"));
+		//? if >=1.21.2 {
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.noLootTable().sized(0.5f, 0.5f)
 				.clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build(key));
+		//?} else
+		/*return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.sized(0.5f, 0.5f)
+				.clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build(key.location().toString()));*/
 	}
 
 	private static Block registerBlock(String path, BlockBehaviour.Properties props) {
@@ -384,10 +408,15 @@ public class PhotoMode implements ModInitializer {
 	private static Block registerBlock(String path, BlockBehaviour.Properties props,
 			java.util.function.Function<BlockBehaviour.Properties, Block> factory) {
 		ResourceKey<Block> bkey = ResourceKey.create(Registries.BLOCK, id(path));
-		Block block = Registry.register(BuiltInRegistries.BLOCK, bkey, factory.apply(props.setId(bkey)));
 		ResourceKey<Item> ikey = ResourceKey.create(Registries.ITEM, id(path));
+		//? if >=1.21.2 {
+		Block block = Registry.register(BuiltInRegistries.BLOCK, bkey, factory.apply(props.setId(bkey)));
 		Registry.register(BuiltInRegistries.ITEM, ikey,
 				new BlockItem(block, new Item.Properties().setId(ikey)));
+		//?} else {
+		/*Block block = Registry.register(BuiltInRegistries.BLOCK, bkey, factory.apply(props));
+		Registry.register(BuiltInRegistries.ITEM, ikey, new BlockItem(block, new Item.Properties()));
+		*///?}
 		return block;
 	}
 

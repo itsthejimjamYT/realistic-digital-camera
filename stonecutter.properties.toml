@@ -6,22 +6,22 @@ loomx.loom_version = "1.20.2"
 # Per Minecraft version, every loader: mixins this version has no use for (Photomode's lists, names this mod has).
 
 ["1.18.2"]
-mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor"
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor SpecialModelRenderersAccessor PrintPreviewMixin"
 
 ["1.19.2"]
-mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor"
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor SpecialModelRenderersAccessor PrintPreviewMixin"
 
 ["1.20.1"]
-mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor"
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor SpecialModelRenderersAccessor PrintPreviewMixin"
 
 ["1.20.4"]
-mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor"
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor SpecialModelRenderersAccessor PrintPreviewMixin"
 
 ["1.20.6"]
-mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor"
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor SpecialModelRenderersAccessor PrintPreviewMixin"
 
 ["1.21.1"]
-mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor"
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ItemLayerAccessor ItemLayersAccessor SpecialModelRenderersAccessor PrintPreviewMixin"
 
 ["1.21.4"]
 mixins.skip = "PostChainFormatMixin PostPassInputMixin PostPassAccessor PostChainAccessor LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor"

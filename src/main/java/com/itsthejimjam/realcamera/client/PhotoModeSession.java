@@ -6,7 +6,6 @@ import com.itsthejimjam.realcamera.PhotoMode;
 
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -730,7 +729,7 @@ public final class PhotoModeSession {
 				|| PhotoCapture.wantsBigFrame()
 				|| (tripodMounted && mode == Mode.CAMERA);
 		if (holdStill) {
-			mc.player.input = new ClientInput();
+			mc.player.input = new net.minecraft.client.player.ClientInput();
 		} else if (!(mc.player.input instanceof KeyboardInput)) {
 			mc.player.input = new KeyboardInput(mc.options);
 		}
