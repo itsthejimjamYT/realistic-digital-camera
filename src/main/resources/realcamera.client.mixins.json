@@ -1,0 +1,45 @@
+{
+	"required": true,
+	"package": "com.itsthejimjam.realcamera.client.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"client": [
+		"BlockOutlineMixin",
+		"CameraArmPoseMixin",
+		"CameraDetachedMixin",
+		"CameraShakeMixin",
+		"CameraTileMixin",
+		"CameraZoomMixin",
+		"ClockOffsetMixin",
+		"DroneCameraMixin",
+		"FrameEndCaptureMixin",
+		"GameToastMixin",
+		"HandRenderMixin",
+		"HeldFrameMixin",
+		"HudSuppressMixin",
+		"ItemInHandMixin",
+		"LevelPostMixin",
+		"MouseHandlerAccessor",
+		"MouseScrollMixin",
+		"PhotoMouseMixin",
+		"PlayerFreezeMixin",
+		"PostChainAccessor",
+		"PostChainFormatMixin",
+		"PostPassAccessor",
+		"PostPassInputMixin",
+		"PrintPreviewMixin",
+		"ShaderClockMixin",
+		"ShaderPackEffectMixin",
+		"ShutterMixin",
+		"SnowWeatherMixin",
+		"SpecialModelRenderersAccessor",
+		"TripodCameraMixin",
+		"WindowSizeMixin",
+		"WorldFreezeMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

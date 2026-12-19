@@ -1,0 +1,116 @@
+mod.id = "realcamera"
+mod.version = "1.1.0"
+deps.fabric_loader = "0.19.5"
+loomx.loom_version = "1.20.2"
+
+# Per Minecraft version, every loader: mixins this version has no use for (Photomode's lists, names this mod has).
+
+["1.18.2"]
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin"
+
+["1.19.2"]
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin"
+
+["1.20.1"]
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin"
+
+["1.20.4"]
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin"
+
+["1.20.6"]
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin"
+
+["1.21.1"]
+mixins.skip = "PostChainFormatMixin PostChainAccessor PostPassAccessor PostPassInputMixin"
+
+["1.21.4"]
+mixins.skip = "PostChainFormatMixin PostPassInputMixin PostPassAccessor PostChainAccessor"
+
+["1.21.8"]
+mixins.skip = "PostChainFormatMixin"
+
+["1.21.10"]
+mixins.skip = "PostChainFormatMixin"
+
+["1.21.11"]
+mixins.skip = "PostChainFormatMixin"
+
+["26.1.2"]
+mixins.skip = "PostChainFormatMixin"
+
+["26.2"]
+mixins.skip = ""
+
+["26.3"]
+mixins.skip = ""
+
+["26.4"]
+mixins.skip = ""
+
+# Fabric: Fabric API as Photomode. deps.cloth / deps.modmenu / deps.jei = the optional integrations (none: left out).
+
+[fabric."1.18.2"]
+mod.mc_compat = "1.18.2"
+deps.fabric_api = "0.77.0+1.18.2"
+
+[fabric."1.19.2"]
+mod.mc_compat = "1.19.2"
+deps.fabric_api = "0.77.0+1.19.2"
+
+[fabric."1.20.1"]
+mod.mc_compat = "1.20.1"
+deps.fabric_api = "0.92.6+1.20.1"
+
+[fabric."1.20.4"]
+mod.mc_compat = "1.20.4"
+deps.fabric_api = "0.97.3+1.20.4"
+
+[fabric."1.20.6"]
+mod.mc_compat = "1.20.6"
+deps.fabric_api = "0.100.8+1.20.6"
+
+[fabric."1.21.1"]
+mod.mc_compat = "1.21.1"
+deps.fabric_api = "0.116.19+1.21.1"
+deps.cloth = "15.0.140"
+deps.modmenu = "11.0.3"
+deps.jei = "pn4fFV2V"
+
+[fabric."1.21.4"]
+mod.mc_compat = "1.21.4"
+deps.fabric_api = "0.119.4+1.21.4"
+
+[fabric."1.21.8"]
+mod.mc_compat = "1.21.8"
+deps.fabric_api = "0.136.1+1.21.8"
+
+[fabric."1.21.10"]
+mod.mc_compat = "1.21.10"
+deps.fabric_api = "0.138.4+1.21.10"
+
+[fabric."1.21.11"]
+mod.mc_compat = "1.21.11"
+deps.fabric_api = "0.141.7+1.21.11"
+
+[fabric."26.1.2"]
+mod.mc_compat = "~26.1"
+deps.fabric_api = "0.155.5+26.1.2"
+
+[fabric."26.2"]
+mod.mc_compat = "~26.2"
+deps.fabric_api = "0.158.0+26.2"
+deps.cloth = "26.2.155"
+deps.modmenu = "20.0.1"
+deps.jei = "30.29.0.199"
+
+[fabric."26.3"]
+mod.mc_compat = "~26.3"
+deps.fabric_api = "0.169.4+26.3"
+deps.cloth = "26.3.158"
+deps.modmenu = "21.0.0-beta.1"
+deps.jei = "30.32.0.221"
+
+[fabric."26.4"]
+deps.fabric_loader = "0.20.1"
+deps.fabric_api = "0.169.4+26.4.1"
+mod.mc_compat = "~26.4"

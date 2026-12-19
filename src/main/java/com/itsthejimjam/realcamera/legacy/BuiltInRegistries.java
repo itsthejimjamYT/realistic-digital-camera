@@ -1,0 +1,21 @@
+package com.itsthejimjam.realcamera.legacy;
+
+import net.minecraft.core.DefaultedRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+
+/** Minecraft before 1.19.3 keeps its registries as fields of Registry: the ones photo mode uses, under 1.19.3's names. */
+public final class BuiltInRegistries {
+	public static final DefaultedRegistry<Item> ITEM = Registry.ITEM;
+	public static final DefaultedRegistry<Block> BLOCK = Registry.BLOCK;
+	public static final DefaultedRegistry<EntityType<?>> ENTITY_TYPE = Registry.ENTITY_TYPE;
+	public static final Registry<SoundEvent> SOUND_EVENT = Registry.SOUND_EVENT;
+	public static final Registry<ParticleType<?>> PARTICLE_TYPE = Registry.PARTICLE_TYPE;
+
+	private BuiltInRegistries() {
+	}
+}

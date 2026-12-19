@@ -1,0 +1,59 @@
+// The resource steps every loader's jar goes through (applied by build.<loader>.gradle.kts, which sets these first):
+//   pm.props    values put into the metadata and mixin files (version, minecraft, java, ...)
+//   pm.meta     this loader's metadata file(s); pm.drop = the other loaders' (left out of the jar)
+//   pm.skip     mixins this version has no use for (stonecutter.properties.toml, mixins.skip)
+//   pm.oldDepth / pm.triangle / pm.spirv   the shader switches below (true / false, from the Minecraft version)
+//   pm.postQuad (optional, false when not set)
+//   pm.legacyPost (optional, false when not set): before 1.21.5 the chains go to assets/photomode/pm_post_effect
+@Suppress("UNCHECKED_CAST")
+val pmProps = extra["pm.props"] as Map<String, String>
+@Suppress("UNCHECKED_CAST")
+val pmMeta = extra["pm.meta"] as List<String>
+@Suppress("UNCHECKED_CAST")
+val pmDrop = extra["pm.drop"] as List<String>
+@Suppress("UNCHECKED_CAST")
+val pmSkip = extra["pm.skip"] as List<String>
+val pmOldDepth = extra["pm.oldDepth"] as Boolean
+val pmTriangle = extra["pm.triangle"] as Boolean
+val pmSpirv = extra["pm.spirv"] as Boolean
+val pmPostQuad = (extra.properties["pm.postQuad"] as Boolean?) ?: false
+val pmLegacyPost = (extra.properties["pm.legacyPost"] as Boolean?) ?: false
+
+tasks.named<ProcessResources>("processResources") {
+	inputs.properties(pmProps)
+	exclude(pmDrop)
+	filesMatching(pmMeta + "*.mixins.json") { expand(pmProps) }
+	// Mixins this version has no use for.
+	inputs.property("skip", pmSkip.joinToString())
+	filesMatching("realcamera.client.mixins.json") { filter { line -> if (pmSkip.any { "\"$it\"" in line }) "" else line } }
+	// Before 26.2 the game's depth runs as a shader pack's: the same switch the shader-pack versions of these files set.
+	inputs.property("oldDepth", pmOldDepth)
+	if (pmOldDepth) filesMatching(listOf("**/post/dof.fsh", "**/post/weather.fsh")) {
+		filter { line -> if (line.startsWith("#moj_import")) "#define REALCAMERA_SHADERPACK_DEPTH\n$line" else line }
+	}
+	// The game's full-screen vertex shader got another name in 26.4.
+	inputs.property("triangle", pmTriangle)
+	if (pmTriangle) filesMatching("**/post_effect/*.json") { filter { line -> line.replace("core/screenquad", "core/screentriangle") } }
+	// 1.21.5 .. 1.21.9 (1.21.8 checked) have it as post/screenquad (a quad, with the SamplerInfo block PostPass fills in).
+	inputs.property("postQuad", pmPostQuad)
+	// the probe's own vertex shader there (shaders/post/probequad.vsh says why); before the line below, which would
+	// otherwise turn it into post/screenquad
+	if (pmPostQuad) filesMatching("**/post_effect/afprobe.json") { filter { line -> line.replace("minecraft:core/screenquad", "realcamera:post/probequad") } }
+	if (pmPostQuad) filesMatching("**/post_effect/*.json") { filter { line -> line.replace("minecraft:core/screenquad", "minecraft:post/screenquad") } }
+	// 26.3 compiles shaders through SPIR-V: "#include", and what goes in and out is numbered.
+	inputs.property("spirv", pmSpirv)
+	if (pmSpirv) filesMatching(listOf("**/*.fsh", "**/*.glsl")) {
+		filter { line -> when {
+			line.startsWith("#version 330") -> "$line\n#extension GL_ARB_separate_shader_objects : require"
+			line.startsWith("#moj_import") -> line.replace("#moj_import", "#include")
+			line == "in vec2 texCoord;" || line == "out vec4 fragColor;" -> "layout(location = 0) $line"
+			else -> line
+		} }
+	}
+	// Before 1.21.5 the chains are run by our own loader (legacy/PostChain). 1.21.2 .. 1.21.4 read every
+	// assets/*/post_effect file in their own (older) format and log an ERROR for each of ours: a folder the game
+	// doesn't scan keeps them out of its sight.
+	inputs.property("legacyPost", pmLegacyPost)
+	if (pmLegacyPost) filesMatching("assets/realcamera/post_effect/**") { path = path.replace("/post_effect/", "/pm_post_effect/") }
+	if (pmLegacyPost) includeEmptyDirs = false
+}
