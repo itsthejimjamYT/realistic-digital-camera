@@ -109,8 +109,10 @@ public class OldTripodRenderer implements BlockEntityRenderer<TripodBlockEntity>
 		}
 		//? if >=1.21.4 {
 		camera.render(pose, buffer, light, overlay);
-		//?} else
-		/^itemRenderer.renderStatic(cam, ItemDisplayContext.NONE, light, overlay, pose, buffer, level, seed);^/
+		//?} else if >=1.19.4 {
+		/^itemRenderer.renderStatic(cam, ItemDisplayContext.NONE, light, overlay, pose, buffer, level, seed);
+		^///?} else
+		/^itemRenderer.renderStatic(cam, ItemDisplayContext.NONE, light, overlay, pose, buffer, seed);^/
 		pose.popPose();
 	}
 

@@ -110,7 +110,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		}
 		UUID id = PhotoStore.idOf(jpeg);
 		try {
-			PhotoStore.save(player.level().getServer(), id, jpeg);
+			PhotoStore.save(com.itsthejimjam.realcamera.Worlds.of(player).getServer(), id, jpeg);
 		} catch (Exception e) {
 			PhotoMode.LOGGER.error("[Photo Mode] could not store the printed photo", e);
 			return;   // nothing taken
@@ -127,7 +127,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		//?} else
 		/*String by = player.getGameProfile().getName();*/
 		com.itsthejimjam.realcamera.Comp.set(out, PhotoMode.PRINT, new Print(id, px[0], px[1], size, by,
-				player.level().getServer().overworld().getGameTime() / 24000L + 1, frameOf));
+				com.itsthejimjam.realcamera.Worlds.of(player).getServer().overworld().getGameTime() / 24000L + 1, frameOf));
 		items.setItem(OUT, out);
 		access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
 				SoundSource.BLOCKS, 1.0f, 1.0f));

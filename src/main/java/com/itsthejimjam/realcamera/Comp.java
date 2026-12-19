@@ -44,6 +44,13 @@ public final class Comp {
 		*///?}
 	}
 
+	/** One of the stack (copyWithCount(1), which older versions lack). */
+	public static ItemStack one(ItemStack stack) {
+		ItemStack copy = stack.copy();
+		copy.setCount(1);
+		return copy;
+	}
+
 	public static void remove(ItemStack stack, DataComponentType<?> type) {
 		//? if >=1.20.5 {
 		stack.remove(type);

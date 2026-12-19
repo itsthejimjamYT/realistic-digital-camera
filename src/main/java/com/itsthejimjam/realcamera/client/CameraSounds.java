@@ -19,7 +19,10 @@ public final class CameraSounds {
 
 	private static final SoundEvent CLICK = SoundEvents.STONE_BUTTON_CLICK_ON;
 	private static final SoundEvent SNAP = SoundEvents.LEVER_CLICK;
+	//? if >=1.19.3 {
 	private static final SoundEvent BLIP = SoundEvents.NOTE_BLOCK_BIT.value();
+	//?} else
+	/*private static final SoundEvent BLIP = SoundEvents.NOTE_BLOCK_BIT;*/
 	/** A subtle mechanical click — the settings-dial detent. */
 	private static final SoundEvent TICK = SoundEvents.COMPARATOR_CLICK;
 

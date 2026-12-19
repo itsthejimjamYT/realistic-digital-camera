@@ -85,11 +85,11 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 						Mth.floor(entity.getY() + j - h / 2.0f + 0.5f),
 						Mth.floor(entity.getZ() + left.getStepZ() * along));
 				//? if >=26.2 {
-				state.light[i + j * w] = LightCoordsUtil.getLightCoords(entity.level(), at);
+				state.light[i + j * w] = LightCoordsUtil.getLightCoords(com.itsthejimjam.realcamera.Worlds.of(entity), at);
 				//?} else if >=26.1 {
-				/*state.light[i + j * w] = net.minecraft.client.renderer.LevelRenderer.getLightCoords(entity.level(), at);
+				/*state.light[i + j * w] = net.minecraft.client.renderer.LevelRenderer.getLightCoords(com.itsthejimjam.realcamera.Worlds.of(entity), at);
 				*///?} else
-				/*state.light[i + j * w] = net.minecraft.client.renderer.LevelRenderer.getLightColor(entity.level(), at);*/
+				/*state.light[i + j * w] = net.minecraft.client.renderer.LevelRenderer.getLightColor(com.itsthejimjam.realcamera.Worlds.of(entity), at);*/
 			}
 		}
 	}

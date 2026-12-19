@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
+//? if >=1.20
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -37,7 +38,10 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 	public static final int INV_X = 13;
 	public static final int INV_Y = GRID_Y + GRID_H * 18 + 14;
 
+	//? if >=1.20 {
 	private final TransientCraftingContainer craft = new TransientCraftingContainer(this, GRID_W, GRID_H);
+	//?} else
+	/*private final net.minecraft.world.inventory.CraftingContainer craft = new net.minecraft.world.inventory.CraftingContainer(this, GRID_W, GRID_H);*/
 	private final ResultContainer result = new ResultContainer();
 	private final ContainerLevelAccess access;
 	private final Player player;
@@ -88,7 +92,7 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 			//? if >=1.21 {
 			CraftingInput input = craft.asCraftInput();
 			//?} else
-			/*TransientCraftingContainer input = craft;*/
+			/*var input = craft;*/
 			//? if >=1.20.2 {
 			java.util.Optional<RecipeHolder<WorkbenchRecipe>> match =
 					serverLevel.recipeAccess().getRecipeFor(PhotoMode.WORKBENCH_RECIPE_TYPE, input, serverLevel);
@@ -98,8 +102,10 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 			*///?}
 			//? if >=26.1 {
 			ItemStack out = match.map(h -> h.value().assemble(input)).orElse(ItemStack.EMPTY);
-			//?} else
-			/*ItemStack out = match.map(h -> h.value().assemble(input, serverLevel.registryAccess())).orElse(ItemStack.EMPTY);*/
+			//?} else if >=1.19.4 {
+			/*ItemStack out = match.map(h -> h.value().assemble(input, serverLevel.registryAccess())).orElse(ItemStack.EMPTY);
+			*///?} else
+			/*ItemStack out = match.map(h -> h.value().assemble(input)).orElse(ItemStack.EMPTY);*/
 			result.setItem(0, out);
 			//? if >=1.20.2 {
 			result.setRecipeUsed(match.orElse(null));

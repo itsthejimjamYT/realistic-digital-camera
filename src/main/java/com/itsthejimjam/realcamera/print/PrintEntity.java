@@ -169,7 +169,7 @@ public class PrintEntity extends HangingEntity {
 	public void dropItem(ServerLevel level, Entity causedBy) {
 	//?} else {
 	/*public void dropItem(Entity causedBy) {
-		if (!(level() instanceof ServerLevel level)) {
+		if (!(com.itsthejimjam.realcamera.Worlds.of(this) instanceof ServerLevel level)) {
 			return;
 		}
 	*///?}

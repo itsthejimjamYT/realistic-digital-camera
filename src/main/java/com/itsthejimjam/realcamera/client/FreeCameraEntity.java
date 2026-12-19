@@ -32,7 +32,11 @@ public class FreeCameraEntity extends AbstractClientPlayer {
 	private static final int CAMERA_ENTITY_ID = -8266;
 
 	public FreeCameraEntity(ClientLevel level) {
+		// (1.19 - 1.19.2 take the player's chat key too: none here)
+		//? if >=1.19.3 || <1.19 {
 		super(level, new GameProfile(UUID.randomUUID(), "PhotoModeCamera"));
+		//?} else
+		/*super(level, new GameProfile(UUID.randomUUID(), "PhotoModeCamera"), null);*/
 		this.setId(CAMERA_ENTITY_ID);
 		this.input = new KeyboardInput(Minecraft.getInstance().options);
 		// Collide with the world (the drone must not fly through terrain) but no gravity —

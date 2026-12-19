@@ -53,8 +53,23 @@ public class PhotoEditScreen extends Screen {
 		this.photo = photo;
 	}
 
+	//? if <1.20 {
+	/*private boolean shown;
+
+	@Override
+	protected void init() {
+		if (!shown) {   // before 1.20 a screen is not told it was put up: once per showing, as added() from 1.20
+			shown = true;
+			added();
+		}
+		super.init();
+	}
+	*///?}
+
+	//? if >=1.20
 	@Override
 	public void added() {
+		//? if >=1.20
 		super.added();
 		Editor.beginPhoto(PhotoEdit.settings(photo));
 		opened = Editor.write(false);
@@ -86,6 +101,8 @@ public class PhotoEditScreen extends Screen {
 	@Override
 	public void removed() {
 		super.removed();
+		//? if <1.20
+		/*shown = false;*/
 		closed = true;
 		WIN.release();
 		WIN.closeLists();
@@ -242,8 +259,11 @@ public class PhotoEditScreen extends Screen {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 	//?} else if >=1.20.2 {
 	/*public void renderBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	*///?} else {
+	*///?} else if >=1.20 {
 	/*public void renderBackground(GuiGraphicsExtractor g) {
+	*///?} else {
+	/*public void renderBackground(com.mojang.blaze3d.vertex.PoseStack pose) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
 	*///?}
 		g.fill(0, 0, this.width, this.height, 0xFF141416);   // a plain dark room, to judge the picture by
 	}
@@ -257,12 +277,16 @@ public class PhotoEditScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 	//?} else if >=1.21.6 {
 	/*public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-	*///?} else {
+	*///?} else if >=1.20 {
 	/*public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		//? if >=1.20.2 {
 		/^this.renderBackground(g, mouseX, mouseY, partialTick);^/
 		//?} else
 		/^this.renderBackground(g);^/
+	*///?} else {
+	/*public void render(com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY, float partialTick) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
+		this.renderBackground(pose);
 	*///?}
 		Ui.measure();
 		float areaW = Ui.w() - 310.0f - 42.0f;

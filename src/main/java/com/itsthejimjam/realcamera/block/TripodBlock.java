@@ -215,7 +215,7 @@ public class TripodBlock extends BaseEntityBlock {
 				var gear = PhotoMode.loadoutContents(cam);
 				int slot = PhotoMode.loadoutSlot(stack);
 				ItemStack removed = gear.get(slot);
-				gear.set(slot, stack.copyWithCount(1));
+				gear.set(slot, com.itsthejimjam.realcamera.Comp.one(stack));
 				PhotoMode.setLoadout(cam, gear);
 				be.setCamera(cam);
 				level.setBlock(bp, bs.setValue(BARREL, barrelFor(cam)), 3);
@@ -232,7 +232,7 @@ public class TripodBlock extends BaseEntityBlock {
 			return ITEM_PASS;   // fall through (client callback may enter photo mode)
 		}
 		if (!level.isClientSide() && level.getBlockEntity(bp) instanceof TripodBlockEntity be) {
-			ItemStack mounted = stack.copyWithCount(1);
+			ItemStack mounted = com.itsthejimjam.realcamera.Comp.one(stack);
 			be.setCamera(mounted);
 			// Lens points the way the photographer was facing when they set the camera down.
 			level.setBlock(bp, bs.setValue(MOUNTED, true)

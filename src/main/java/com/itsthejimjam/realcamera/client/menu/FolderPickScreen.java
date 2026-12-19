@@ -142,8 +142,11 @@ public class FolderPickScreen extends Screen {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 	//?} else if >=1.20.2 {
 	/*public void renderBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	*///?} else {
+	*///?} else if >=1.20 {
 	/*public void renderBackground(GuiGraphicsExtractor g) {
+	*///?} else {
+	/*public void renderBackground(com.mojang.blaze3d.vertex.PoseStack pose) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
 	*///?}
 		g.fill(0, 0, this.width, this.height, 0xA0000000);
 	}
@@ -157,12 +160,16 @@ public class FolderPickScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 	//?} else if >=1.21.6 {
 	/*public void render(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	*///?} else {
+	*///?} else if >=1.20 {
 	/*public void render(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 		//? if >=1.20.2 {
 		/^this.renderBackground(g, mx, my, partialTick);^/
 		//?} else
 		/^this.renderBackground(g);^/
+	*///?} else {
+	/*public void render(com.mojang.blaze3d.vertex.PoseStack pose, int mx, int my, float partialTick) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
+		this.renderBackground(pose);
 	*///?}
 		int x = left();
 		int y = topY();

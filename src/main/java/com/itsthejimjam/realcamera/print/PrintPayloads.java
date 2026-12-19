@@ -85,7 +85,7 @@ public final class PrintPayloads {
 			ServerPlayNetworking.send(player, photo);
 			return;
 		}
-		java.util.List<byte[]> parts = Chunks.split(Chunks.encode(Photo.CODEC, photo, player.level().registryAccess()));
+		java.util.List<byte[]> parts = Chunks.split(Chunks.encode(Photo.CODEC, photo, com.itsthejimjam.realcamera.Worlds.of(player).registryAccess()));
 		int stream = ++streams;
 		for (int i = 0; i < parts.size(); i++) {
 			ServerPlayNetworking.send(player, new Chunks.Down(stream, i, parts.size(), parts.get(i)));
@@ -103,7 +103,7 @@ public final class PrintPayloads {
 			byte[] whole = FROM.computeIfAbsent(context.player().getUUID(), id -> new Chunks.Joiner(LIMIT))
 					.add(part.stream(), part.index(), part.count(), part.data());
 			if (whole != null) {
-				make(context.player(), Chunks.decode(Make.CODEC, whole, context.player().level().registryAccess()));
+				make(context.player(), Chunks.decode(Make.CODEC, whole, com.itsthejimjam.realcamera.Worlds.of(context.player()).registryAccess()));
 			}
 		});
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
@@ -114,7 +114,7 @@ public final class PrintPayloads {
 		//? if >=1.21.5
 		ServerPlayNetworking.registerGlobalReceiver(Make.TYPE, (payload, context) -> make(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(Ask.TYPE, (payload, context) -> {
-			MinecraftServer server = context.player().level().getServer();
+			MinecraftServer server = com.itsthejimjam.realcamera.Worlds.of(context.player()).getServer();
 			java.nio.file.Path file = PhotoStore.file(server, payload.photo());   // here, on the server's thread
 			Util.ioPool().execute(() -> {
 				byte[] jpeg = null;

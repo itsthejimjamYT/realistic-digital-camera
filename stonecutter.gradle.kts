@@ -64,6 +64,7 @@ stonecutter parameters {
 			replace("input.width()", "input.getWidth()")
 			replace("input.height()", "input.getHeight()")
 			replace("input.items()", "input.getItems()")
+			replace("input.size()", "input.getContainerSize()")
 		}
 		string(current.parsed < "1.21.2") {   // realcamera's own
 			replace("ITEM.getValue(", "ITEM.get(")
@@ -196,6 +197,16 @@ stonecutter parameters {
 		}
 		// Before 1.19.4 there are no display entities: legacy/PropItem.java (as PmJoml: the full name never stands in the sources).
 		string(current.parsed < "1.19.4") { replace("PmPropItem", "com.itsthejimjam.realcamera.legacy.PropItem") }
+		string(current.parsed < "1.19.4") {   // realcamera's tripod and print item: display contexts were TransformType
+			replace("net.minecraft.world.item.ItemDisplayContext", "net.minecraft.client.renderer.block.model.ItemTransforms")
+			replace("ItemDisplayContext", "ItemTransforms.TransformType")
+			replace("net.minecraft.world.item.ItemDisplayContext context", "net.minecraft.client.renderer.block.model.ItemTransforms.TransformType context")
+		}
+		string(current.parsed < "1.19.3") {   // realcamera's renderers and menus
+			replace("com.mojang.math.Axis", "com.itsthejimjam.realcamera.legacy.Axis")
+			replace("sprite.atlasLocation()", "sprite.atlas().location()")
+			replace("slot.setByPlayer(", "slot.set(")
+		}
 		// Before 1.19 text is made with constructors.
 		string(current.parsed < "1.19") {
 			replace("Component.literal(", "new net.minecraft.network.chat.TextComponent(")

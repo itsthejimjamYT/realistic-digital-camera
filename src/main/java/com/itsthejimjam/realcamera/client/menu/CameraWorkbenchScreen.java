@@ -36,8 +36,11 @@ public class CameraWorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
 	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
-	//?} else {
+	//?} else if >=1.20 {
 	/*protected void renderBg(GuiGraphicsExtractor g, float partialTick, int mouseX, int mouseY) {
+	*///?} else {
+	/*protected void renderBg(com.mojang.blaze3d.vertex.PoseStack pose, float partialTick, int mouseX, int mouseY) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
 	*///?}
 		int x = this.leftPos;
 		int y = this.topPos;

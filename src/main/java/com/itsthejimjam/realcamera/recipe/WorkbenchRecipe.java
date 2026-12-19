@@ -203,11 +203,14 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 	@Override
 	//? if >=26.1 {
 	public ItemStack assemble(CraftingInput input) {
-	//?} else
-	/*public ItemStack assemble(CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {*/
+	//?} else if >=1.19.4 {
+	/*public ItemStack assemble(CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {
+	*///?} else
+	/*public ItemStack assemble(CraftingInput input) {*/
 		ItemStack out = new ItemStack(resultItem, resultCount);
 		if (MemoryCard.is(out)) {   // a bigger card keeps what was on the smaller one
-			for (ItemStack in : input.items()) {
+			for (int n = 0; n < input.size(); n++) {   // (by index: a crafting grid before 1.20 gives no list)
+				ItemStack in = input.getItem(n);
 				if (MemoryCard.is(in)) {
 					MemoryCard.copyContents(in, out);
 				}
@@ -216,6 +219,7 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 		return out;
 	}
 
+	//? if >=1.19.3
 	@Override
 	public boolean showNotification() {
 		return false;
@@ -256,7 +260,10 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 	}
 
 	@Override
+	//? if >=1.19.4 {
 	public ItemStack getResultItem(net.minecraft.core.HolderLookup.Provider registries) {
+	//?} else
+	/^public ItemStack getResultItem() {^/
 		return resultStack();
 	}
 

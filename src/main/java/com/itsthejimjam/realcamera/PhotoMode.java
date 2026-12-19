@@ -11,6 +11,7 @@ import com.itsthejimjam.realcamera.menu.WorkbenchMenu;
 import com.itsthejimjam.realcamera.recipe.WorkbenchRecipe;
 
 import net.fabricmc.api.ModInitializer;
+//? if >=1.19.3
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -27,9 +28,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+//? if >=1.19.3
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
+//? if >=1.19.3
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -135,18 +138,18 @@ public class PhotoMode implements ModInitializer {
 
 	// --- camera workbench (5x5 crafting) ---
 	public static final Block CAMERA_WORKBENCH = registerBlock("camera_workbench",
-			BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD).noOcclusion());
+			blockProps(true).strength(2.5f).sound(SoundType.WOOD).noOcclusion());
 
 	/** Survival camera stand. Mount a camera body on it (right-click) to shoot from a
 	 *  dead-steady, movement-locked position; left-click a mounted stand to take it apart. */
 	public static final Block TRIPOD = registerBlock("tripod",
-			BlockBehaviour.Properties.of().strength(1.0f).sound(SoundType.METAL)
+			blockProps(false).strength(1.0f).sound(SoundType.METAL)
 					.noOcclusion().noCollision(),
 			TripodBlock::new);
 
 	/** Prints photos. */
 	public static final Block EDITING_STATION = registerBlock("editing_station",
-			BlockBehaviour.Properties.of().strength(2.5f).sound(SoundType.WOOD),
+			blockProps(true).strength(2.5f).sound(SoundType.WOOD),
 			com.itsthejimjam.realcamera.block.EditingStationBlock::new);
 
 	/** A printed photo, made at the editing station. */
@@ -179,15 +182,15 @@ public class PhotoMode implements ModInitializer {
 	// --- menus ---
 	public static final MenuType<CameraBodyMenu> CAMERA_BODY_MENU = Registry.register(
 			BuiltInRegistries.MENU, id("camera_body"),
-			new MenuType<>(CameraBodyMenu::new, FeatureFlags.VANILLA_SET));
+			menuType(CameraBodyMenu::new));
 
 	public static final MenuType<WorkbenchMenu> WORKBENCH_MENU = Registry.register(
 			BuiltInRegistries.MENU, id("camera_workbench"),
-			new MenuType<>(WorkbenchMenu::new, FeatureFlags.VANILLA_SET));
+			menuType(WorkbenchMenu::new));
 
 	public static final MenuType<com.itsthejimjam.realcamera.menu.EditingStationMenu> EDITING_STATION_MENU = Registry.register(
 			BuiltInRegistries.MENU, id("editing_station"),
-			new MenuType<>(com.itsthejimjam.realcamera.menu.EditingStationMenu::new, FeatureFlags.VANILLA_SET));
+			menuType(com.itsthejimjam.realcamera.menu.EditingStationMenu::new));
 
 	// --- classification ---
 
@@ -295,6 +298,8 @@ public class PhotoMode implements ModInitializer {
 				.synchronizeRecipeSerializer(CARD_SERIALIZER);
 		//?}
 
+		// (before 1.19.3 the items are put in the Tools tab by their properties: tabbed())
+		//? if >=1.19.3 {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> {
 					output.accept(CREATIVE_CAMERA);
@@ -313,6 +318,7 @@ public class PhotoMode implements ModInitializer {
 						output.accept(flt);
 					}
 				});
+		//?}
 
 		// Server side: Shift+right-click a camera body opens its loadout menu.
 		UseItemCallback.EVENT.register((player, level, hand) -> {
@@ -333,7 +339,7 @@ public class PhotoMode implements ModInitializer {
 			net.minecraft.server.level.ServerPlayer p = context.player();
 			if (payload.tripod().isPresent()) {
 				net.minecraft.core.BlockPos pos = payload.tripod().get();
-				net.minecraft.world.level.block.state.BlockState st = p.level().getBlockState(pos);
+				net.minecraft.world.level.block.state.BlockState st = com.itsthejimjam.realcamera.Worlds.of(p).getBlockState(pos);
 				if (st.is(TRIPOD) && st.getValue(TripodBlock.MOUNTED)
 						&& p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 96.0) {
 					p.openMenu(new SimpleMenuProvider(
@@ -402,6 +408,30 @@ public class PhotoMode implements ModInitializer {
 
 	// --- registration helpers ---
 
+	/** Block properties: before 1.20 every block has a material (wood or metal for these). */
+	private static BlockBehaviour.Properties blockProps(boolean wood) {
+		//? if >=1.20 {
+		return BlockBehaviour.Properties.of();
+		//?} else
+		/*return BlockBehaviour.Properties.of(wood ? net.minecraft.world.level.material.Material.WOOD : net.minecraft.world.level.material.Material.METAL);*/
+	}
+
+	/** A menu type (before 1.19.3 without feature flags; Fabric API opens the constructor there). */
+	private static <T extends net.minecraft.world.inventory.AbstractContainerMenu> MenuType<T> menuType(MenuType.MenuSupplier<T> make) {
+		//? if >=1.19.3 {
+		return new MenuType<>(make, FeatureFlags.VANILLA_SET);
+		//?} else
+		/*return new MenuType<>(make);*/
+	}
+
+	/** Before 1.19.3 an item names its creative tab itself: all of realcamera's are in Tools. */
+	private static Item.Properties tabbed(Item.Properties properties) {
+		//? if >=1.19.3 {
+		return properties;
+		//?} else
+		/*return properties.tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS);*/
+	}
+
 	private static Item lens(String path, int min, int max, String aperture) {
 		Item item = register(path, new Item.Properties().stacksTo(1));
 		LENS_SPECS.put(item, new LensSpec(min, max, aperture));
@@ -429,7 +459,7 @@ public class PhotoMode implements ModInitializer {
 		//? if >=1.21.2 {
 		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
 		//?} else
-		/*return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties));*/
+		/*return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(tabbed(properties)));*/
 	}
 
 	private static net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> registerPrintEntity() {
@@ -460,7 +490,7 @@ public class PhotoMode implements ModInitializer {
 				new BlockItem(block, new Item.Properties().setId(ikey)));
 		//?} else {
 		/*Block block = Registry.register(BuiltInRegistries.BLOCK, bkey, factory.apply(props));
-		Registry.register(BuiltInRegistries.ITEM, ikey, new BlockItem(block, new Item.Properties()));
+		Registry.register(BuiltInRegistries.ITEM, ikey, new BlockItem(block, tabbed(new Item.Properties())));
 		*///?}
 		return block;
 	}

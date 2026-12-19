@@ -77,7 +77,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 	}
 
 	private static ItemStack cameraOn(Player p, BlockPos pos) {
-		return p.level().getBlockEntity(pos) instanceof TripodBlockEntity be ? be.getCamera() : ItemStack.EMPTY;
+		return com.itsthejimjam.realcamera.Worlds.of(p).getBlockEntity(pos) instanceof TripodBlockEntity be ? be.getCamera() : ItemStack.EMPTY;
 	}
 
 	private Slot gearSlot(int idx) {
@@ -116,20 +116,20 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 	}
 
 	private void saveToBody() {
-		if (player == null || player.level().isClientSide()) {
+		if (player == null || com.itsthejimjam.realcamera.Worlds.of(player).isClientSide()) {
 			return;
 		}
 		List<ItemStack> load = List.of(gear.getItem(0), gear.getItem(1), gear.getItem(2));
 
 		if (tripodPos != null) {
-			if (player.level().getBlockEntity(tripodPos) instanceof TripodBlockEntity be
+			if (com.itsthejimjam.realcamera.Worlds.of(player).getBlockEntity(tripodPos) instanceof TripodBlockEntity be
 					&& PhotoMode.isCameraBody(be.getCamera())) {
 				ItemStack cam = be.getCamera().copy();
 				PhotoMode.setLoadout(cam, load);
 				be.setCamera(cam);
-				BlockState st = player.level().getBlockState(tripodPos);
+				BlockState st = com.itsthejimjam.realcamera.Worlds.of(player).getBlockState(tripodPos);
 				if (st.is(PhotoMode.TRIPOD)) {
-					player.level().setBlock(tripodPos, st.setValue(TripodBlock.BARREL, TripodBlock.barrelFor(cam)), 3);
+					com.itsthejimjam.realcamera.Worlds.of(player).setBlock(tripodPos, st.setValue(TripodBlock.BARREL, TripodBlock.barrelFor(cam)), 3);
 				}
 			}
 			return;
@@ -144,7 +144,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 	@Override
 	public boolean stillValid(Player p) {
 		if (tripodPos != null) {
-			BlockState st = p.level().getBlockState(tripodPos);
+			BlockState st = com.itsthejimjam.realcamera.Worlds.of(p).getBlockState(tripodPos);
 			return st.is(PhotoMode.TRIPOD) && st.getValue(TripodBlock.MOUNTED)
 					&& p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(tripodPos)) < 96.0;
 		}

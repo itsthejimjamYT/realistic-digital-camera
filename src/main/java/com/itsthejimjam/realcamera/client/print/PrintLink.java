@@ -24,7 +24,7 @@ public final class PrintLink {
 		ClientPlayNetworking.registerGlobalReceiver(Chunks.Down.TYPE, (part, context) -> {
 			byte[] whole = FROM_WORLD.add(part.stream(), part.index(), part.count(), part.data());
 			if (whole != null) {
-				arrived.accept(Chunks.decode(PrintPayloads.Photo.CODEC, whole, context.player().level().registryAccess()));
+				arrived.accept(Chunks.decode(PrintPayloads.Photo.CODEC, whole, com.itsthejimjam.realcamera.Worlds.of(context.player()).registryAccess()));
 			}
 		});
 	}

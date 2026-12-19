@@ -98,7 +98,7 @@ public final class CardPayloads {
 			java.util.function.Consumer<ItemStack> change) {
 		if (tripod.isPresent()) {
 			BlockPos pos = tripod.get();
-			if (player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof TripodBlockEntity be
+			if (com.itsthejimjam.realcamera.Worlds.of(player).isLoaded(pos) && com.itsthejimjam.realcamera.Worlds.of(player).getBlockEntity(pos) instanceof TripodBlockEntity be
 					&& player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 4096.0) {
 				ItemStack camera = be.getCamera().copy();
 				if (inHolder(camera, false, change)) {

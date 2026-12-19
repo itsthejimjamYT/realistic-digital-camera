@@ -46,7 +46,7 @@ public class PrintItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		Level level = context.getLevel();
-		PrintEntity entity = new PrintEntity(level, pos, face, stack.copyWithCount(1));
+		PrintEntity entity = new PrintEntity(level, pos, face, com.itsthejimjam.realcamera.Comp.one(stack));
 		if (!entity.survives()) {
 			if (player != null && level.isClientSide()) {
 				Component text = Component.translatable("item.realcamera.print.no_room", print.blocksWide(), print.blocksHigh());

@@ -21,8 +21,11 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 	/** Long edge in blocks of the largest print. */
 	public static final int MAX_SIZE = 4;
 
+	/** A UUID written as text (the game's UUIDUtil.STRING_CODEC, which 1.19.2 lacks). */
+	private static final Codec<java.util.UUID> UUID_TEXT = Codec.STRING.xmap(java.util.UUID::fromString, java.util.UUID::toString);
+
 	public static final Codec<Print> CODEC = RecordCodecBuilder.create(i -> i.group(
-			UUIDUtil.STRING_CODEC.fieldOf("photo").forGetter(Print::photo),
+			UUID_TEXT.fieldOf("photo").forGetter(Print::photo),
 			Codec.intRange(1, PhotoStore.MAX_EDGE).fieldOf("width").forGetter(Print::pixelW),
 			Codec.intRange(1, PhotoStore.MAX_EDGE).fieldOf("height").forGetter(Print::pixelH),
 			Codec.intRange(1, MAX_SIZE).fieldOf("size").forGetter(Print::size),

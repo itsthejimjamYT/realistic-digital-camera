@@ -32,8 +32,12 @@ public record PrintTooltip(Print print) implements ClientTooltipComponent {
 	@Override
 	//? if >=1.21.2 {
 	public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor g) {
-	//?} else
-	/*public void renderImage(Font font, int x, int y, GuiGraphicsExtractor g) {*/
+	//?} else if >=1.20 {
+	/*public void renderImage(Font font, int x, int y, GuiGraphicsExtractor g) {
+	*///?} else {
+	/*public void renderImage(Font font, int x, int y, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.entity.ItemRenderer items, int z) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
+	*///?}
 		int[] s = size();
 		g.fill(x, y, x + s[0], y + s[1], 0xFF2A2A2A);
 		Identifier photo = PrintPhotos.texture(print.photo());

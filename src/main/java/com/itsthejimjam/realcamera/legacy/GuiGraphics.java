@@ -41,6 +41,19 @@ public final class GuiGraphics {
 		return shadow ? font.drawShadow(pose, s, x, y, color) : font.draw(pose, s, x, y, color);
 	}
 
+	// realcamera's screens
+	public int drawString(Font font, net.minecraft.network.chat.Component s, int x, int y, int color, boolean shadow) {
+		return shadow ? font.drawShadow(pose, s, x, y, color) : font.draw(pose, s, x, y, color);
+	}
+
+	/** As 1.20's GuiGraphics.drawWordWrap: the lines the font splits the text into, a line height apart, no shadow. */
+	public void drawWordWrap(Font font, net.minecraft.network.chat.FormattedText text, int x, int y, int width, int color) {
+		for (net.minecraft.util.FormattedCharSequence line : font.split(text, width)) {
+			font.draw(pose, line, x, y, color);
+			y += font.lineHeight;
+		}
+	}
+
 	public void enableScissor(int x0, int y0, int x1, int y1) {
 		//? if >=1.19 {
 		GuiComponent.enableScissor(x0, y0, x1, y1);

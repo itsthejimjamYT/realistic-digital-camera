@@ -91,12 +91,23 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 
 	@Override
 	protected void init() {
+		//? if <1.20 {
+		/*if (!shown) {   // before 1.20 a screen is not told it was put up: once per showing, as added() from 1.20
+			shown = true;
+			added();
+		}
+		*///?}
 		super.init();
 		refresh();
 	}
 
+	//? if <1.20
+	/*private boolean shown;*/
+
+	//? if >=1.20
 	@Override
 	public void added() {
+		//? if >=1.20
 		super.added();
 		closed = false;        // back from the edit screen
 		thumbs.open();
@@ -206,6 +217,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	@Override
 	public void removed() {
 		super.removed();
+		//? if <1.20
+		/*shown = false;*/
 		closed = true;
 		thumbs.close();
 	}
@@ -358,8 +371,12 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 	*///?} else if >=26.1 {
 	protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
-	//?} else
-	/*protected void renderLabels(GuiGraphicsExtractor g, int mx, int my) {*/
+	//?} else if >=1.20 {
+	/*protected void renderLabels(GuiGraphicsExtractor g, int mx, int my) {
+	*///?} else {
+	/*protected void renderLabels(com.mojang.blaze3d.vertex.PoseStack pose, int mx, int my) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
+	*///?}
 		g.text(this.font, this.title, 8, 6, TEXT, false);
 		g.text(this.font, this.playerInventoryTitle, EditingStationMenu.INV_X, this.inventoryLabelY, LABEL, false);
 		if (rows() > ROWS) {
@@ -377,8 +394,11 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 		super.extractBackground(g, mx, my, partialTick);
-	//?} else {
+	//?} else if >=1.20 {
 	/*protected void renderBg(GuiGraphicsExtractor g, float partialTick, int mx, int my) {
+	*///?} else {
+	/*protected void renderBg(com.mojang.blaze3d.vertex.PoseStack pose, float partialTick, int mx, int my) {
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(pose);
 	*///?}
 		int x = leftPos;
 		int y = topPos;

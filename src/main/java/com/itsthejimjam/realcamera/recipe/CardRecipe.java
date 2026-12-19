@@ -39,8 +39,11 @@ public class CardRecipe extends ShapedRecipe {
 	//?} else if <1.20.2 {
 	/*/^* The same recipe as the game's own one read from the same file. ^/
 	CardRecipe(ShapedRecipe r) {
+		//? if >=1.19.4 {
 		super(r.getId(), r.getGroup(), r.category(), r.getWidth(), r.getHeight(), r.getIngredients(), r.getResultItem(null),
 				r.showNotification());
+		//?} else
+		/^super(r.getId(), r.getGroup(), r.getWidth(), r.getHeight(), r.getIngredients(), r.getResultItem());^/
 	}
 	*///?} else {
 	/*/^* The same recipe as the game's own one read from the same file. ^/
@@ -61,12 +64,16 @@ public class CardRecipe extends ShapedRecipe {
 	//? if >=26.1 {
 	public ItemStack assemble(CraftingInput input) {
 		ItemStack out = super.assemble(input);
-	//?} else {
+	//?} else if >=1.19.4 {
 	/*public ItemStack assemble(CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {
 		ItemStack out = super.assemble(input, registries);
+	*///?} else {
+	/*public ItemStack assemble(CraftingInput input) {
+		ItemStack out = super.assemble(input);
 	*///?}
 		if (MemoryCard.is(out)) {
-			for (ItemStack in : input.items()) {
+			for (int n = 0; n < input.size(); n++) {   // (by index: a crafting grid before 1.20 gives no list)
+				ItemStack in = input.getItem(n);
 				if (MemoryCard.is(in)) {
 					MemoryCard.copyContents(in, out);
 				}

@@ -64,8 +64,8 @@ public final class PrintPreview {
 		}
 		BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
 		long now = mc.level.getGameTime();
-		if (ghost == null || ghost.level() != mc.level || !print.equals(shown) || !pos.equals(at) || hit.getDirection() != facing) {
-			ghost = new PrintEntity(mc.level, pos, hit.getDirection(), held.copyWithCount(1));
+		if (ghost == null || com.itsthejimjam.realcamera.Worlds.of(ghost) != mc.level || !print.equals(shown) || !pos.equals(at) || hit.getDirection() != facing) {
+			ghost = new PrintEntity(mc.level, pos, hit.getDirection(), com.itsthejimjam.realcamera.Comp.one(held));
 			shown = print;
 			at = pos;
 			facing = hit.getDirection();
