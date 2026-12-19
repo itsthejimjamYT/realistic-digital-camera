@@ -532,7 +532,10 @@ public final class PhotoModeSession {
 		mc.player.sendOverlayMessage(Component.literal(mode == Mode.DRONE
 				? "Drone  ·  fly to compose  ·  scroll zoom  ·  right-click to exit"
 				: "Camera  ·  walk to compose  ·  scroll zoom  ·  right-click to exit"));
-		PhotoMode.LOGGER.info("[Photo Mode] entered ({})", mode);
+		// The blur's switches, for the log: James 2026-12-19 had no blur in the viewfinder once, gone after reloading the world.
+		PhotoMode.LOGGER.info("[Photo Mode] entered ({}); blur: depth of field {}, live blur {}, preview key {}", mode,
+				FilterSession.depthOfField(), FilterSession.liveBlur(), DofParams.previewBlur());
+		DofParams.newSession();
 	}
 
 	/** Spin up / tear down the free-flying drone camera. Used by {@link #enter} and by

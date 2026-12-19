@@ -44,6 +44,12 @@ public final class DofParams {
 
 	private static GpuBuffer buffer;
 	private static boolean focusRemapLogged = false;
+	private static boolean noPassLogged = false;
+
+	/** A camera was raised: the "no blur" line may be written again. */
+	static void newSession() {
+		noPassLogged = false;
+	}
 
 	private DofParams() {
 	}
@@ -53,6 +59,10 @@ public final class DofParams {
 	public static void apply(PostChain chain, float aperture, float focusU, float focusV,
 			float lockedDistance, boolean locked) {
 		if (!ensureBuffer(chain)) {
+			if (!noPassLogged) {
+				noPassLogged = true;
+				PhotoControls.LOGGER.warn("[Photo Mode] no blur this session: the picture chain has no DofConfig pass");
+			}
 			return;
 		}
 
