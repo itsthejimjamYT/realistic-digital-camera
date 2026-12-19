@@ -145,7 +145,7 @@ public class PhotoEditScreen extends Screen {
 
 	private void back() {
 		boolean stillThere = this.minecraft.player != null && this.minecraft.player.containerMenu == station.getMenu();
-		this.minecraft.gui.setScreen(stillThere ? station : null);
+		com.itsthejimjam.realcamera.client.McWorld.setScreen(stillThere ? station : null);
 	}
 
 	/** Escape and Cancel: the first time with unsaved changes only says so. */

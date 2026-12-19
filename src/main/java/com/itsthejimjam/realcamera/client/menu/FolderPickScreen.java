@@ -64,7 +64,7 @@ public class FolderPickScreen extends Screen {
 	}
 
 	private void leave() {
-		this.minecraft.gui.setScreen(parent);
+		com.itsthejimjam.realcamera.client.McWorld.setScreen(parent);
 	}
 
 	@Override

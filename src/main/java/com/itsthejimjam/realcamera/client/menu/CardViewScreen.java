@@ -63,7 +63,7 @@ public class CardViewScreen extends Screen {
 	public void tick() {
 		super.tick();
 		if (!PhotoModeSession.isActive()) {
-			this.minecraft.gui.setScreen(null);   // the camera went down behind this
+			com.itsthejimjam.realcamera.client.McWorld.setScreen(null);   // the camera went down behind this
 			return;
 		}
 		refresh();
@@ -111,7 +111,7 @@ public class CardViewScreen extends Screen {
 	}
 
 	private void leave() {
-		this.minecraft.gui.setScreen(parent);
+		com.itsthejimjam.realcamera.client.McWorld.setScreen(parent);
 	}
 
 	@Override

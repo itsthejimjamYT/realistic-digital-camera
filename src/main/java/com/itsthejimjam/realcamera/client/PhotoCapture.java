@@ -179,7 +179,8 @@ public final class PhotoCapture {
 	}
 
 	private static String rawRefusal(String what) {
-		return ShaderPackCompat.shaderPackActive() ? what + " skipped, over " + RAW_MAX_EDGE + " pixels"
+		return !HdrCapture.SUPPORTED ? what + " is not on this Minecraft version"
+				: ShaderPackCompat.shaderPackActive() ? what + " skipped, over " + RAW_MAX_EDGE + " pixels"
 				: what + " needs a shader pack";
 	}
 
@@ -225,7 +226,7 @@ public final class PhotoCapture {
 	/** The high-precision path can run for this photo: only the shader-pack hook feeds {@link HdrCapture}, so without a
 	 *  pack there would be no data and the file would silently be missing. */
 	private static boolean hdrPossible() {
-		return !RAW_FILE_DISABLED && phase != IDLE && !tiled && ShaderPackCompat.shaderPackActive()
+		return HdrCapture.SUPPORTED && !RAW_FILE_DISABLED && phase != IDLE && !tiled && ShaderPackCompat.shaderPackActive()
 				&& Math.max(overrideWidth(), overrideHeight()) <= RAW_MAX_EDGE;
 	}
 

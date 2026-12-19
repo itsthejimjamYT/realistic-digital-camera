@@ -92,7 +92,10 @@ public class TripodBlockEntityRenderer implements BlockEntityRenderer<TripodBloc
 		pose.translate(0.5f, 0.0f, 0.5f);
 		pose.mulPose(Axis.YP.rotationDegrees(45.0f));
 		pose.translate(-0.5f, 0.0f, -0.5f);
+		//? if >=26.2 {
 		col.submitMovingBlock(pose, stand, 0);
+		//?} else
+		/*col.submitMovingBlock(pose, stand);*/
 		pose.popPose();
 
 		if (s.hasCamera) {

@@ -380,7 +380,7 @@ public final class SettingsPanelScreen extends Screen {
 	/** The photos on the card in the camera: look, delete, format. */
 	public static void viewPhotos() {
 		Minecraft mc = Minecraft.getInstance();
-		mc.gui.setScreen(new com.itsthejimjam.realcamera.client.menu.CardViewScreen(mc.gui.screen()));
+		com.itsthejimjam.realcamera.client.McWorld.setScreen(new com.itsthejimjam.realcamera.client.menu.CardViewScreen(com.itsthejimjam.realcamera.client.Mc.screen()));
 	}
 
 	public static void testPickSaveDir() {
@@ -390,7 +390,7 @@ public final class SettingsPanelScreen extends Screen {
 	private static void pickSaveDir() {
 		// the game's own picker: the system's one crashed the game (see FolderPickScreen)
 		Minecraft mc = Minecraft.getInstance();
-		mc.gui.setScreen(new com.itsthejimjam.realcamera.client.menu.FolderPickScreen(mc.gui.screen(), PhotoCapture.saveDir(),
+		com.itsthejimjam.realcamera.client.McWorld.setScreen(new com.itsthejimjam.realcamera.client.menu.FolderPickScreen(com.itsthejimjam.realcamera.client.Mc.screen(), PhotoCapture.saveDir(),
 				PhotoCapture::setSaveDir));
 	}
 

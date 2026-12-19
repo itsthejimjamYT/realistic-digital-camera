@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+//? if >=26.2
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
@@ -66,7 +67,12 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 				BlockPos at = new BlockPos(Mth.floor(entity.getX() + left.getStepX() * along),
 						Mth.floor(entity.getY() + j - h / 2.0f + 0.5f),
 						Mth.floor(entity.getZ() + left.getStepZ() * along));
+				//? if >=26.2 {
 				state.light[i + j * w] = LightCoordsUtil.getLightCoords(entity.level(), at);
+				//?} else if >=26.1 {
+				/*state.light[i + j * w] = net.minecraft.client.renderer.LevelRenderer.getLightCoords(entity.level(), at);
+				*///?} else
+				/*state.light[i + j * w] = net.minecraft.client.renderer.LevelRenderer.getLightColor(entity.level(), at);*/
 			}
 		}
 	}

@@ -141,7 +141,7 @@ public class PhotoMode implements ModInitializer {
 
 	public static final BlockEntityType<TripodBlockEntity> TRIPOD_BE = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, id("tripod"),
-			new BlockEntityType<>(TripodBlockEntity::new, java.util.Set.of(TRIPOD)));
+			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(TripodBlockEntity::new, TRIPOD).build());
 
 	public static final RecipeType<WorkbenchRecipe> WORKBENCH_RECIPE_TYPE = Registry.register(
 			BuiltInRegistries.RECIPE_TYPE, id("camera_workbench"),

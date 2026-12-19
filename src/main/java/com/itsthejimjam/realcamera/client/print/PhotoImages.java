@@ -19,6 +19,7 @@ import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.ImageOutputStream;
 
 import com.itsthejimjam.realcamera.print.PhotoStore;
+//? if >=26.2
 import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -200,15 +201,25 @@ public final class PhotoImages {
 			this.width = mips[0].getWidth();
 			this.height = mips[0].getHeight();
 			var device = RenderSystem.getDevice();
-			this.texture = device.createTexture(() -> label, 5, GpuFormat.RGBA8_UNORM, width, height, 1, mips.length);
+			//? if >=26.2 {
+			this.texture = device.createTexture(label, 5, GpuFormat.RGBA8_UNORM, width, height, 1, mips.length);
+			//?} else
+			/*this.texture = device.createTexture(label, 5, com.mojang.blaze3d.textures.TextureFormat.RGBA8, width, height, 1, mips.length);*/
 			this.textureView = device.createTextureView(this.texture);
+			//? if >=1.21.11 {
 			this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true);
+			//?} else {
+			/*setClamp(true);
+			setFilter(true, true);
+			*///?}
 			for (int i = 0; i < mips.length; i++) {
 				try (NativeImage level = mips[i]) {
 					//? if >=26.4 {
 					/*level.writeToGpuTexture(device.createCommandEncoder(), this.texture, i, 0, 0, 0);
-					*///?} else
+					*///?} else if >=26.2 {
 					device.createCommandEncoder().writeToTexture(this.texture, level, i, 0, 0, 0);
+					//?} else
+					/*device.createCommandEncoder().writeToTexture(this.texture, level, i, 0, 0, 0, level.getWidth(), level.getHeight(), 0, 0);*/
 				}
 			}
 		}

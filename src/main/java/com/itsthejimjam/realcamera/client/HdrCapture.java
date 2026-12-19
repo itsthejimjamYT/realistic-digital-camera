@@ -1,3 +1,4 @@
+//? if >=26.2 {
 package com.itsthejimjam.realcamera.client;
 
 import java.io.File;
@@ -78,6 +79,8 @@ import org.lwjgl.system.MemoryUtil;
  * plumbing to keep in sync.
  */
 public final class HdrCapture {
+	public static final boolean SUPPORTED = true;
+
 	private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("realcamera", "pipeline/expose");
 	private static final Identifier FRAGMENT_ID = Identifier.fromNamespaceAndPath("realcamera", "post/expose");
 	private static final Identifier VERTEX_ID = Identifier.fromNamespaceAndPath("minecraft", "core/screenquad");
@@ -537,3 +540,43 @@ public final class HdrCapture {
 		});
 	}
 }
+//?} else {
+/*package com.itsthejimjam.realcamera.client;
+
+import java.io.File;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+
+// Before 26.2 the game's GPU calls differ too much for the high-precision passes (not ported yet):
+// no RAW file and no HDR merge there; PhotoCapture asks SUPPORTED and saves each bracket frame instead.
+public final class HdrCapture {
+	public static final boolean SUPPORTED = false;
+
+	private HdrCapture() {
+	}
+
+	interface RawCallback {
+		void onRaw(int width, int height, byte[] raw);
+	}
+
+	public static boolean isReady() {
+		return false;
+	}
+
+	public static void capture(Object colorView, int width, int height, Object depthView, float exposureMult, float whiteBalance) {
+	}
+
+	public static RenderTarget target() {
+		return null;
+	}
+
+	public static void release() {
+	}
+
+	public static void readAndSave(File file, PngWriter.Exif exif) {
+	}
+
+	public static void readForMerge(boolean lastFrame, RawCallback cb) {
+	}
+}
+*///?}

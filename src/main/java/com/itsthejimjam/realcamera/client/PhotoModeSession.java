@@ -668,7 +668,7 @@ public final class PhotoModeSession {
 		}
 		// The world put the drone back in the hand (its card changed): out of sight again, and keep the newer one.
 		// Not while its card slot is open or on its way: there the drone shows in the hand it is in.
-		if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) {
+		if (com.itsthejimjam.realcamera.client.Mc.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen) {
 			droneSlotWait = 1;
 		} else if (droneSlotWait > 0) {
 			droneSlotWait--;
@@ -692,7 +692,7 @@ public final class PhotoModeSession {
 			while (mc.options.keyInventory.consumeClick()) {
 				open = true;
 			}
-			if (open && mc.gui.screen() == null) {
+			if (open && com.itsthejimjam.realcamera.client.Mc.screen() == null) {
 				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
 						new com.itsthejimjam.realcamera.OpenLoadoutPayload(
 								tripodPos == null ? java.util.Optional.empty() : java.util.Optional.of(tripodPos)));
@@ -704,7 +704,7 @@ public final class PhotoModeSession {
 			while (mc.options.keyInventory.consumeClick()) {
 				open = true;
 			}
-			if (open && mc.gui.screen() == null) {
+			if (open && com.itsthejimjam.realcamera.client.Mc.screen() == null) {
 				if (PhotoMode.isDrone(stashMain)) {
 					mc.player.setItemInHand(InteractionHand.MAIN_HAND, stashMain);
 				}
@@ -726,7 +726,7 @@ public final class PhotoModeSession {
 		}
 		boolean holdStill = mode == Mode.DRONE
 				|| FilterSession.isFocusPicking()
-				|| mc.gui.screen() != null
+				|| com.itsthejimjam.realcamera.client.Mc.screen() != null
 				|| PhotoCapture.wantsBigFrame()
 				|| (tripodMounted && mode == Mode.CAMERA);
 		if (holdStill) {
@@ -751,7 +751,7 @@ public final class PhotoModeSession {
 		}
 		// Right-click leaves photo mode: once per press, whether the button is still down or was let go within the tick.
 		boolean useDown = mc.options.keyUse.isDown();
-		if ((useDown || clicked) && !wasUseKeyDown && mc.gui.screen() == null) {
+		if ((useDown || clicked) && !wasUseKeyDown && com.itsthejimjam.realcamera.client.Mc.screen() == null) {
 			wasUseKeyDown = useDown;
 			exit();
 			return;

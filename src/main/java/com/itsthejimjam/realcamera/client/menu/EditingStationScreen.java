@@ -129,14 +129,14 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private void edit() {
 		PhotoThumbs.Thumb t = picked == null ? null : thumb(picked);
 		if (t != null && t.w > 0 && !busy && picked.isFile()) {
-			this.minecraft.gui.setScreen(new PhotoEditScreen(this, picked));
+			com.itsthejimjam.realcamera.client.McWorld.setScreen(new PhotoEditScreen(this, picked));
 		}
 	}
 
 	/** Choose where Save to PC puts photos. */
 	private void pickFolder() {
 		if (!busy) {
-			this.minecraft.gui.setScreen(new FolderPickScreen(this, PhotoCapture.saveDir(), PhotoCapture::setSaveDir));
+			com.itsthejimjam.realcamera.client.McWorld.setScreen(new FolderPickScreen(this, PhotoCapture.saveDir(), PhotoCapture::setSaveDir));
 		}
 	}
 
