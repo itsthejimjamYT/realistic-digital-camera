@@ -10,8 +10,11 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+//? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//?} else
+/*import net.minecraft.client.renderer.RenderType;*/
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -244,10 +247,12 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 			return this;
 		}
 
+		//? if >=1.21.11 {
 		@Override
 		public VertexConsumer setLineWidth(float width) {
 			to.setLineWidth(width);
 			return this;
 		}
+		//?}
 	}
 }

@@ -131,7 +131,12 @@ public final class PhotoEdit {
 			{
 				this.texture = edited.getColorTexture();
 				this.textureView = edited.getColorTextureView();
+				//? if >=1.21.11 {
 				this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+				//?} else {
+				/*setClamp(true);
+				setFilter(true, false);
+				*///?}
 			}
 
 			@Override

@@ -19,7 +19,10 @@ import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+//? if >=1.21.11 {
 import net.minecraft.world.level.gamerules.GameRules;
+//?} else
+/*import net.minecraft.world.level.GameRules;*/
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -98,7 +101,10 @@ public class PrintEntity extends HangingEntity {
 
 	@Override
 	public void dropItem(ServerLevel level, Entity causedBy) {
+		//? if >=1.21.11 {
 		if (level.getGameRules().get(GameRules.ENTITY_DROPS)) {
+		//?} else
+		/*if (level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {*/
 			playSound(SoundEvents.PAINTING_BREAK, 1.0F, 1.0F);
 			if (!(causedBy instanceof Player player && player.hasInfiniteMaterials()) && !getItem().isEmpty()) {
 				spawnAtLocation(level, getItem().copy());

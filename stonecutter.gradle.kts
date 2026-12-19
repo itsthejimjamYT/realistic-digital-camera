@@ -48,6 +48,7 @@ stonecutter parameters {
 			replace("RenderPipelines.POST_PROCESSING_SNIPPET", "RenderPipelines.GLOBALS_SNIPPET")
 		}
 		string(current.parsed < "1.21.11") { replace("Identifier", "ResourceLocation") }
+		string(current.parsed < "1.21.11") { replace("RenderTypes.entity", "RenderType.entity") }   // realcamera's prints
 		string(current.parsed < "1.21.11") {   // Util moved in 1.21.11
 			replace("net.minecraft.util.Util.", "net.minecraft.Util.")
 			replace("net.minecraft.util.Util;", "net.minecraft.Util;")

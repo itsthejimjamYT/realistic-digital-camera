@@ -11,7 +11,10 @@ import com.mojang.serialization.MapCodec;
 //? if >=26.1
 import net.fabricmc.fabric.api.client.rendering.v1.ExtractItemDecorationsCallback;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//?} else
+/*import net.minecraft.client.renderer.RenderType;*/
 import net.minecraft.client.renderer.special.SpecialModelRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -78,10 +81,17 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	}
 
 	@Override
+	//? if >=1.21.11 {
 	public void getExtents(Consumer<Vector3fc> output) {
 		output.accept(new Vector3f(0, 0, 0.5f - Z));
 		output.accept(new Vector3f(1, 1, 0.5f + Z));
 	}
+	//?} else {
+	/*public void getExtents(java.util.Set<Vector3f> output) {
+		output.add(new Vector3f(0, 0, 0.5f - Z));
+		output.add(new Vector3f(1, 1, 0.5f + Z));
+	}
+	*///?}
 
 	@Override
 	//? if >=26.1 {
@@ -213,10 +223,12 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 			return this;
 		}
 
+		//? if >=1.21.11 {
 		@Override
 		public VertexConsumer setLineWidth(float width) {
 			to.setLineWidth(width);
 			return this;
 		}
+		//?}
 	}
 }
