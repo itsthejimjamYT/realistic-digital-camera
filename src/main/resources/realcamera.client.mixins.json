@@ -3,6 +3,7 @@
 	"package": "com.itsthejimjam.realcamera.client.mixin",
 	"compatibilityLevel": "JAVA_${java}",
 	"client": [
+		"KeyShareMixin",
 		"BlockOutlineMixin",
 		"DyedItemColorAccessor",
 		"GlTextureAccessor",

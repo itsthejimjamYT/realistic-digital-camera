@@ -75,7 +75,8 @@ public class PhotoEditScreen extends Screen {
 		opened = Editor.write(false);
 		settled = opened;
 		seen = opened;
-		var window = this.minecraft.getWindow();
+		var mc = net.minecraft.client.Minecraft.getInstance();   // added() comes before the screen is given its game before 1.21.11
+		var window = mc.getWindow();
 		int edge = com.itsthejimjam.realcamera.client.Mc.clamp(Math.max(window.getWidth(), window.getHeight()), 640, PREVIEW_EDGE);
 		EditingStationScreen.READER.execute(() -> {
 			NativeImage pixels = null;
@@ -85,7 +86,7 @@ public class PhotoEditScreen extends Screen {
 				PhotoMode.LOGGER.warn("[Photo Mode] could not read {}", photo.getName(), t);
 			}
 			NativeImage ready = pixels;
-			this.minecraft.execute(() -> {
+			mc.execute(() -> {
 				if (ready == null) {
 					problem = "This photo could not be read";
 				} else if (closed) {

@@ -37,7 +37,17 @@ public final class Textures {
 	}
 
 	public static void release(Identifier id) {
+		//? if >=1.20 {
 		Minecraft.getInstance().getTextureManager().release(id);
+		//?} else {
+		/*// before 1.20 the game's release deletes the GL texture but keeps the object, its number unchanged: registering the next
+		// picture under the name closes that object again and deletes whatever picture GL gave that number to (prints black after
+		// leaving and rejoining a world). releaseId deletes it and forgets the number.
+		var t = Minecraft.getInstance().getTextureManager().getTexture(id, null);
+		if (t != null) {
+			t.releaseId();
+		}
+		*///?}
 	}
 	//?}
 }

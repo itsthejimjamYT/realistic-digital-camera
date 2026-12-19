@@ -27,7 +27,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * The quick test that runs on every version (bash tools/bgtest.sh with PM_MC=<ver>-fabric): every mixin applied, the
  * editing station with a card in it, View Photos, the drone turned by one mouse movement (it must then stop), and the
- * station held in the hand (picture). Each step logs "[rdctest] ok / WRONG ...". The full test of 26.2 is RdcClientTest.
+ * station held in the hand (picture). Since James's second hand test: Tab opens the camera's menu, the station's Edit opens
+ * the edit screen, and a print hung on a wall shows its photo, also after leaving the world and coming back (1.19.2: black). Each step logs "[rdctest] ok / WRONG ...". The full test of 26.2 is RdcClientTest.
  */
 public class RdcSmokeTest implements FabricClientGameTest {
 	private static final Logger LOG = LoggerFactory.getLogger("realcamera-test");
@@ -46,7 +47,9 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		} catch (Throwable t) {
 			note("WRONG mixin audit: " + t);
 		}
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave save;
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			save = world.getWorldSave();
 			server = world.getServer();
 			//? if >=26.2 {
 			world.getConnection().waitForChunksRender();
@@ -54,11 +57,25 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			/*world.getClientLevel().waitForChunksRender();*/
 			context.waitTicks(20);
 			note("world ready");
-			station();
+			ItemStack print = station();
 			viewPhotos();
 			drone();
 			hold(new ItemStack(PhotoMode.EDITING_STATION));
 			shot("station_in_hand");
+			hang(print);
+		} catch (Throwable t) {
+			note("WRONG FAILED: " + t);
+			throw t;
+		}
+		try (TestSingleplayerContext world = save.open()) {   // leave the world and come back: the print keeps its photo
+			server = world.getServer();
+			//? if >=26.2 {
+			world.getConnection().waitForChunksRender();
+			//?} else
+			/*world.getClientLevel().waitForChunksRender();*/
+			context.waitTicks(80);
+			check("after rejoining: the print is on the wall with its picture", () -> printsShown() == 1);
+			checkPrintColour("print_rejoined");
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
 			throw t;
@@ -66,7 +83,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		note("done: " + (wrong == 0 ? "ALL OK" : wrong + " WRONG"));
 	}
 
-	private void station() {
+	private ItemStack station() {
 		server.runCommand("execute as @p at @p run setblock ~2 ~ ~ realcamera:editing_station");
 		ctx.waitTicks(5);
 		server.runOnServer(s -> {
@@ -89,9 +106,129 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.waitTicks(30);
 		check("station with a card in it: still open, no crash", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.EditingStationScreen);
 		shot("station_card");
+		// a real photo: Edit, then a print of it
+		ctx.runOnClient(mc -> {
+			var img = new java.awt.image.BufferedImage(256, 256, java.awt.image.BufferedImage.TYPE_INT_RGB);
+			for (int y = 0; y < 256; y++) {
+				for (int x = 0; x < 256; x++) {
+					img.setRGB(x, y, PHOTO);
+				}
+			}
+			try {
+				com.itsthejimjam.realcamera.client.print.CardFiles.dir().mkdirs();
+				javax.imageio.ImageIO.write(img, "png", new java.io.File(com.itsthejimjam.realcamera.client.print.CardFiles.dir(), "print_me.png"));
+			} catch (java.io.IOException e) {
+				throw new RuntimeException(e);
+			}
+		});
+		server.runOnServer(s -> {
+			if (player(s).containerMenu instanceof com.itsthejimjam.realcamera.menu.EditingStationMenu m) {
+				m.getSlot(3).set(card("print_me.png"));
+				m.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.PAPER, 8));
+				m.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.STONE, 8));
+				m.broadcastChanges();
+			}
+		});
+		waitStation();
+		ctx.runOnClient(mc -> stationScreen().testEdit());
+		for (int i = 0; i < 100 && !ctx.computeOnClient(mc -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.PhotoEditScreen e
+				&& e.testReady()); i++) {
+			ctx.waitTicks(2);
+		}
+		check("Edit opens the photo in the edit screen", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.PhotoEditScreen e
+				&& e.testReady());
+		shot("edit_screen");
+		ctx.runOnClient(mc -> {
+			if (Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.PhotoEditScreen e) {
+				e.testSave();
+			}
+		});
+		for (int i = 0; i < 150 && ctx.computeOnClient(mc -> stationScreen() == null); i++) {
+			ctx.waitTicks(2);
+		}
+		check("back at the station after the edit screen", () -> stationScreen() != null);
+		waitStation();
+		check("print size S", () -> stationScreen().testPrint(1));
+		ctx.waitTicks(40);
+		ItemStack[] out = {ItemStack.EMPTY};
+		server.runOnServer(s -> {
+			if (player(s).containerMenu instanceof com.itsthejimjam.realcamera.menu.EditingStationMenu m) {
+				out[0] = m.getSlot(2).getItem().copy();
+				m.getSlot(2).set(ItemStack.EMPTY);
+				m.getSlot(3).set(ItemStack.EMPTY);
+			}
+		});
+		check("a print came out", () -> out[0].is(PhotoMode.PRINT_ITEM));
 		server.runOnServer(s -> player(s).closeContainer());
 		ctx.runOnClient(mc -> McWorld.setScreen(null));
 		ctx.waitTicks(5);
+		return out[0];
+	}
+
+	private static final int PHOTO = 0xE03CC8;   // the test photo's colour: pink, far from black and from grass and sky
+
+	private static com.itsthejimjam.realcamera.client.menu.EditingStationScreen stationScreen() {
+		return Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.EditingStationScreen s ? s : null;
+	}
+
+	private void waitStation() {
+		for (int i = 0; i < 150 && ctx.computeOnClient(mc -> stationScreen() == null || stationScreen().testReady() < 0); i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(10);
+	}
+
+	/** Hang the print on a wall in front of the player. */
+	private void hang(ItemStack print) {
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
+		server.runCommand("execute as @p at @p run fill ~-2 ~ ~3 ~2 ~3 ~3 minecraft:stone");
+		hold(print);
+		ctx.waitTicks(10);
+		click(RIGHT);
+		ctx.waitTicks(80);
+		check("print hung on the wall with its picture", () -> printsShown() == 1);
+		checkPrintColour("print_hung");
+	}
+
+	private static int printsShown() {
+		int n = 0;
+		for (var e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) {
+			if (e instanceof com.itsthejimjam.realcamera.print.PrintEntity p && p.print() != null
+					&& com.itsthejimjam.realcamera.client.print.PrintPhotos.texture(p.print().photo()) != null) {
+				n++;
+			}
+		}
+		return n;
+	}
+
+	/** The middle of the screen (the print) must show the photo's pink, not black. */
+	private void checkPrintColour(String name) {
+		java.nio.file.Path file = ctx.takeScreenshot(name);
+		try {
+			var img = javax.imageio.ImageIO.read(file.toFile());
+			long r = 0, g = 0, b = 0;
+			int n = 0;
+			for (int y = img.getHeight() / 2 - 8; y < img.getHeight() / 2 + 8; y++) {
+				for (int x = img.getWidth() / 2 - 24; x < img.getWidth() / 2 - 8; x++) {   // beside the crosshair
+					int c = img.getRGB(x, y);
+					r += c >> 16 & 255;
+					g += c >> 8 & 255;
+					b += c & 255;
+					n++;
+				}
+			}
+			r /= n;
+			g /= n;
+			b /= n;
+			boolean pink = r > 60 && b > 50 && r > g * 1.6 && b > g * 1.3;
+			if (!pink) {
+				wrong++;
+			}
+			note((pink ? "ok    " : "WRONG ") + name + ": the print shows its photo (middle of the screen rgb " + r + " " + g + " " + b + ")");
+		} catch (Exception e) {
+			wrong++;
+			note("WRONG " + name + ": " + e);
+		}
 	}
 
 	private void viewPhotos() {
@@ -100,6 +237,11 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		hold(body);
 		click(RIGHT);
 		check("camera body raised", () -> PhotoModeSession.isActive());
+		ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_TAB));
+		ctx.waitTicks(5);
+		check("Tab opens the camera's menu", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.SettingsPanelScreen);
+		ctx.runOnClient(mc -> McWorld.setScreen(null));
+		ctx.waitTicks(5);
 		ctx.runOnClient(mc -> McWorld.setScreen(new com.itsthejimjam.realcamera.client.menu.CardViewScreen(Mc.screen())));
 		ctx.waitTicks(20);
 		check("View Photos open with the card's photos", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.CardViewScreen);
