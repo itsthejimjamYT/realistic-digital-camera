@@ -57,12 +57,18 @@ public abstract class PhotoMouseMixin {
 		double scale = sens * sens * sens * 8.0;
 		double yaw = this.accumulatedDX * scale;
 		double pitch = this.accumulatedDY * scale;
+		//? if >=1.21.9 {
 		if (mc.options.invertMouseX().get()) {
 			yaw = -yaw;
 		}
 		if (mc.options.invertMouseY().get()) {
 			pitch = -pitch;
 		}
+		//?} else {
+		/*if (mc.options.invertYMouse().get()) {   // no sideways invert before 1.21.9
+			pitch = -pitch;
+		}
+		*///?}
 
 		if (focus) {
 			FilterSession.moveCursor(yaw, pitch);

@@ -40,7 +40,10 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
 
 		@Override
+		//? if >=1.21.9 {
 		public SpecialModelRenderer<Shown> bake(SpecialModelRenderer.BakingContext context) {
+		//?} else
+		/*public SpecialModelRenderer<Shown> bake(net.minecraft.client.model.geom.EntityModelSet models) {*/
 			return new PrintItemRenderer();
 		}
 
@@ -96,8 +99,10 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	@Override
 	//? if >=26.1 {
 	public void submit(Shown print, PoseStack pose, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {
-	//?} else
-	/*public void submit(Shown print, net.minecraft.world.item.ItemDisplayContext context, PoseStack pose, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {*/
+	//?} else if >=1.21.9 {
+	/*public void submit(Shown print, net.minecraft.world.item.ItemDisplayContext context, PoseStack pose, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {
+	*///?} else
+	/*public void render(Shown print, net.minecraft.world.item.ItemDisplayContext context, PoseStack pose, MultiBufferSource out, int light, int overlay, boolean foil) {*/
 		if (print == null) {
 			return;
 		}

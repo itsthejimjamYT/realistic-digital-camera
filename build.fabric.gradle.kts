@@ -49,6 +49,8 @@ java {
 // Photomode's OpenGL stand-ins for the GPU layer (Minecraft before 1.21.5) and the other stand-ins: see Photomode's
 // docs/porting-notes.md.
 if (sc.current.parsed >= "1.21.5") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/**") }
+if (sc.current.parsed >= "1.21.9") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/oldinput/**") }   // the game's input events, stood in before 1.21.9
+if (sc.current.parsed < "1.21.9") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/TripodBlockEntityRenderer.java", "com/itsthejimjam/realcamera/client/TripodRenderState.java") }   // OldTripodRenderer draws it there
 if (sc.current.parsed >= "1.20") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/GuiGraphics.java") }
 if (sc.current.parsed >= "1.20.5") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/foreign/**") }
 if (sc.current.parsed >= "1.19.4") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/PropItem.java") }

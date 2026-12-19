@@ -254,10 +254,12 @@ public class PhotoMode implements ModInitializer {
 	public void onInitialize() {
 		// The Camera Workbench recipe type is custom, so its serializer must be opted in
 		// or the server never syncs those recipes to clients (JEI / recipe book see none).
+		//? if >=1.21.9 {
 		net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization
 				.synchronizeRecipeSerializer(WORKBENCH_SERIALIZER);
 		net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization
 				.synchronizeRecipeSerializer(CARD_SERIALIZER);
+		//?}
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> {

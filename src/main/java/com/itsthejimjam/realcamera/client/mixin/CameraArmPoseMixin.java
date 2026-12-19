@@ -3,9 +3,15 @@ package com.itsthejimjam.realcamera.client.mixin;
 import com.itsthejimjam.realcamera.PhotoMode;
 
 import net.minecraft.client.model.HumanoidModel;
+//? if >=1.21.9 {
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
+//?} else {
+/*import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+*///?}
 import net.minecraft.world.entity.player.Player;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,14 +25,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * its own arm pose — so it wins, and because it is render-state driven it shows for
  * other players and in third-party replay recordings, not only for the photographer.
  */
+//? if >=1.21.9 {
 @Mixin(AvatarRenderer.class)
+//?} else
+/*@Mixin(PlayerRenderer.class)*/
 public class CameraArmPoseMixin {
 
+	//? if >=1.21.9 {
 	@Inject(
 			method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
 			at = @At("TAIL"))
 	private void realcamera$cameraToFace(Avatar entity, AvatarRenderState state, float partialTick,
 			CallbackInfo ci) {
+	//?} else {
+	/*@Inject(
+			method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V",
+			at = @At("TAIL"))
+	private void realcamera$cameraToFace(AbstractClientPlayer entity, PlayerRenderState state, float partialTick,
+			CallbackInfo ci) {
+	*///?}
 		if (entity instanceof Player player && PhotoMode.isCamera(player.getMainHandItem())) {
 			// Both arms up to the face — two hands on the camera. The item only renders
 			// in the main hand; the other hand cradles it.

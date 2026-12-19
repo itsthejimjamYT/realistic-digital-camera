@@ -327,8 +327,16 @@ public class PhotoEditScreen extends Screen {
 
 	// ------------------------------------------------------------------ input (as the camera's menu handles its Editor tab)
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	//?} else {
+	/*@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		boolean[] dc = new boolean[1];
+		MouseButtonEvent event = Input.press(this, mouseX, mouseY, button, dc);
+		boolean doubleClick = dc[0];
+	*///?}
 		if (saving) {
 			return true;
 		}
@@ -336,16 +344,16 @@ public class PhotoEditScreen extends Screen {
 		Ui.measure();
 		float mx = Ui.fromGui(event.x());
 		float my = Ui.fromGui(event.y());
-		boolean left = event.button() == 0;
+		boolean left = Input.button(event) == 0;
 		if (Editor.menuOpen() && (Editor.menuClick(mx, my) || left)) {
 			return true;
 		}
-		if (event.button() == 1) {
+		if (Input.button(event) == 1) {
 			Editor.release();
 			WIN.closeLists();
 			return true;
 		}
-		int res = WIN.click(mx, my, event.button(), event.hasShiftDown());
+		int res = WIN.click(mx, my, Input.button(event), event.hasShiftDown());
 		if (res == 2) {
 			onClose();
 		} else if (res == 3) {
@@ -368,18 +376,30 @@ public class PhotoEditScreen extends Screen {
 		return true;
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (event.button() == 0) {
+	//?} else {
+	/*@Override
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
+		MouseButtonEvent event = Input.button(mouseX, mouseY, button);
+	*///?}
+		if (Input.button(event) == 0) {
 			WIN.release();
 			Editor.release();
 		}
 		return true;
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-		if (event.button() != 0 || saving) {
+	//?} else {
+	/*@Override
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+		MouseButtonEvent event = Input.button(mouseX, mouseY, button);
+	*///?}
+		if (Input.button(event) != 0 || saving) {
 			return true;
 		}
 		Ui.measure();
@@ -397,18 +417,24 @@ public class PhotoEditScreen extends Screen {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		if (scrollY != 0 && !saving) {
 			Ui.measure();
-			WIN.wheel(Ui.fromGui(x), Ui.fromGui(y), scrollY > 0 ? 1 : -1, this.minecraft.hasShiftDown());
+			WIN.wheel(Ui.fromGui(x), Ui.fromGui(y), scrollY > 0 ? 1 : -1, Input.shiftHeld());
 		}
 		return true;
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+	//?} else {
+	/*@Override
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+	*///?}
 		if (Input.key(event) == GLFW.GLFW_KEY_ESCAPE) {
 			onClose();
 			return true;
 		}
-		boolean ctrl = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0 || this.minecraft.hasControlDown();
+		boolean ctrl = (Input.mods(event) & 2) != 0 || Input.controlHeld();
 		if (!saving && ctrl && (Input.key(event) == GLFW.GLFW_KEY_Z || Input.key(event) == GLFW.GLFW_KEY_Y)) {
 			if (Input.key(event) == GLFW.GLFW_KEY_Z && !event.hasShiftDown()) {
 				step(undo, redo, "Nothing to undo");

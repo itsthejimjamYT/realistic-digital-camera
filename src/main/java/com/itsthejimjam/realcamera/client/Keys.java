@@ -12,7 +12,6 @@ import java.util.Properties;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-//? if >=1.21.9
 import net.minecraft.client.input.KeyEvent;
 
 import org.lwjgl.glfw.GLFW;

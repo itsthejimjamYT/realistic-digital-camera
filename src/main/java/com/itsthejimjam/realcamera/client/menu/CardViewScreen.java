@@ -238,9 +238,17 @@ public class CardViewScreen extends Screen {
 		}
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() != 0) {
+	//?} else {
+	/*@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		boolean[] dc = new boolean[1];
+		MouseButtonEvent event = Input.press(this, mouseX, mouseY, button, dc);
+		boolean doubleClick = dc[0];
+	*///?}
+		if (Input.button(event) != 0) {
 			return true;
 		}
 		int i = photoAt(event.x(), event.y());
@@ -249,9 +257,9 @@ public class CardViewScreen extends Screen {
 			sure = -1;
 			return true;
 		}
-		int button = buttonAt(event.x(), event.y());
-		if (button >= 0) {
-			press(button);
+		int hit = buttonAt(event.x(), event.y());
+		if (hit >= 0) {
+			press(hit);
 		} else {
 			sure = -1;
 		}
@@ -264,8 +272,14 @@ public class CardViewScreen extends Screen {
 		return true;
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+	//?} else {
+	/*@Override
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+	*///?}
 		int key = Input.key(event);
 		int at = picked == null ? -1 : photos.indexOf(picked);
 		if (key == GLFW.GLFW_KEY_ESCAPE) {

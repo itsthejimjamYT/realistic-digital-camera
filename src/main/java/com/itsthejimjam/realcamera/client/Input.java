@@ -2,10 +2,8 @@ package com.itsthejimjam.realcamera.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-//? if >=1.21.9 {
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.KeyEvent;   // before 1.21.9: oldinput's stand-ins
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 
 /**
  * Keys and mouse buttons as the mod knows them (GLFW's numbers: left button 0, right 1, middle 2; Shift 1, Ctrl 2,
@@ -75,7 +73,7 @@ public final class Input {
 	private static int lastClickButton = -1;
 
 	/^* The modifier keys held now (Shift 1, Ctrl 2, Alt 4, Super 8): the game hands mouse buttons over without them. ^/
-	static int heldMods() {
+	public static int heldMods() {
 		long w = window();
 		int m = 0;
 		if (InputConstants.isKeyDown(w, 340) || InputConstants.isKeyDown(w, 344)) {
@@ -95,19 +93,35 @@ public final class Input {
 
 	/^* A button press as the newer game hands it over: with the modifier keys and whether it is a double click (the same
 	    button on the same screen within 250 ms, as its MouseHandler decides). ^/
-	static MouseButtonEvent press(Object screen, double x, double y, int button, boolean[] doubleClick) {
+	public static MouseButtonEvent press(Object screen, double x, double y, int button, boolean[] doubleClick) {
 		long now = net.minecraft.Util.getMillis();
 		doubleClick[0] = lastClickScreen == screen && now - lastClick < 250L && lastClickButton == button;
 		lastClick = now;
 		lastClickScreen = screen;
 		lastClickButton = button;
-		return new MouseButtonEvent(x, y, new MouseButtonInfo(button, heldMods()));
+		return new MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, heldMods()));
 	}
 
-	static MouseButtonEvent button(double x, double y, int button) {
-		return new MouseButtonEvent(x, y, new MouseButtonInfo(button, heldMods()));
+	public static MouseButtonEvent button(double x, double y, int button) {
+		return new MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(button, heldMods()));
 	}
 	*///?}
+
+	/** Shift is held now. */
+	public static boolean shiftHeld() {
+		//? if >=1.21.9 {
+		return net.minecraft.client.Minecraft.getInstance().hasShiftDown();
+		//?} else
+		/*return (heldMods() & 1) != 0;*/
+	}
+
+	/** Ctrl (Cmd on a Mac) is held now. */
+	public static boolean controlHeld() {
+		//? if >=1.21.9 {
+		return net.minecraft.client.Minecraft.getInstance().hasControlDown();
+		//?} else
+		/*return (heldMods() & (net.minecraft.client.Minecraft.ON_OSX ? 8 : 2)) != 0;*/
+	}
 
 	/** The key mapping is bound to the key of this event. */
 	public static boolean matches(net.minecraft.client.KeyMapping map, KeyEvent e) {
@@ -117,118 +131,3 @@ public final class Input {
 		/*return map.matches(e.key(), e.scancode());*/
 	}
 }
-//? if <1.21.9 {
-/*
-/^ Before 1.21.9 the game hands keys, mouse buttons and typed characters over as plain numbers: these stand in for the
-   game's own event records of later versions (same names, same answers), so the mod's code reads the same. ^/
-interface InputWithModifiers {
-	int input();
-
-	int modifiers();
-
-	default boolean isSelection() {
-		return input() == 257 || input() == 32 || input() == 335;
-	}
-
-	default boolean isConfirmation() {
-		return input() == 257 || input() == 335;
-	}
-
-	default boolean isEscape() {
-		return input() == 256;
-	}
-
-	default boolean isLeft() {
-		return input() == 263;
-	}
-
-	default boolean isRight() {
-		return input() == 262;
-	}
-
-	default boolean isUp() {
-		return input() == 265;
-	}
-
-	default boolean isDown() {
-		return input() == 264;
-	}
-
-	default boolean isCycleFocus() {
-		return input() == 258;
-	}
-
-	default int getDigit() {
-		int d = input() - 48;
-		return d >= 0 && d <= 9 ? d : -1;
-	}
-
-	default boolean hasAltDown() {
-		return (modifiers() & 4) != 0;
-	}
-
-	default boolean hasShiftDown() {
-		return (modifiers() & 1) != 0;
-	}
-
-	default boolean hasControlDown() {
-		return (modifiers() & 2) != 0;
-	}
-
-	default boolean hasControlDownWithQuirk() {
-		return (modifiers() & (net.minecraft.client.Minecraft.ON_OSX ? 8 : 2)) != 0;
-	}
-
-	default boolean isSelectAll() {
-		return input() == 65 && hasControlDownWithQuirk() && !hasShiftDown() && !hasAltDown();
-	}
-
-	default boolean isCopy() {
-		return input() == 67 && hasControlDownWithQuirk() && !hasShiftDown() && !hasAltDown();
-	}
-
-	default boolean isPaste() {
-		return input() == 86 && hasControlDownWithQuirk() && !hasShiftDown() && !hasAltDown();
-	}
-
-	default boolean isCut() {
-		return input() == 88 && hasControlDownWithQuirk() && !hasShiftDown() && !hasAltDown();
-	}
-}
-
-record KeyEvent(int key, int scancode, int modifiers) implements InputWithModifiers {
-	@Override
-	public int input() {
-		return key;
-	}
-}
-
-record MouseButtonInfo(int button, int modifiers) implements InputWithModifiers {
-	@Override
-	public int input() {
-		return button;
-	}
-}
-
-record MouseButtonEvent(double x, double y, MouseButtonInfo buttonInfo) implements InputWithModifiers {
-	@Override
-	public int input() {
-		return buttonInfo.button();
-	}
-
-	public int button() {
-		return buttonInfo.button();
-	}
-
-	@Override
-	public int modifiers() {
-		return buttonInfo.modifiers();
-	}
-}
-
-record CharacterEvent(int codepoint) {
-	public String codepointAsString() {
-		return Character.toString(codepoint);
-	}
-}
-*///?}

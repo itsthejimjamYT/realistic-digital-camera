@@ -14,10 +14,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-//?}
 import net.minecraft.network.chat.Component;
 
 import org.lwjgl.glfw.GLFW;
@@ -1305,7 +1303,7 @@ public final class SettingsPanelScreen extends Screen {
 	//?} else {
 	/*@Override
 	public boolean charTyped(char chr, int modifiers) {
-		CharacterEvent event = new CharacterEvent(chr);
+		net.minecraft.client.input.CharacterEvent event = new net.minecraft.client.input.CharacterEvent(chr);
 	*///?}
 		//? if >=1.21.9 {
 		return super.charTyped(event);

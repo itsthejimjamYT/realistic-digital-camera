@@ -1,5 +1,6 @@
 package com.itsthejimjam.realcamera.client.menu;
 
+import com.itsthejimjam.realcamera.client.Input;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -277,9 +278,17 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		return mx >= leftPos + x && mx < leftPos + x + w && my >= topPos + y && my < topPos + y + h;
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() == 0) {
+	//?} else {
+	/*@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		boolean[] dc = new boolean[1];
+		MouseButtonEvent event = Input.press(this, mouseX, mouseY, button, dc);
+		boolean doubleClick = dc[0];
+	*///?}
+		if (Input.button(event) == 0) {
 			int i = photoAt(event.x(), event.y());
 			if (i >= 0) {
 				picked = photos.get(i);
@@ -318,7 +327,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 				return true;
 			}
 		}
+		//? if >=1.21.9 {
 		return super.mouseClicked(event, doubleClick);
+		//?} else
+		/*return super.mouseClicked(event.x(), event.y(), event.button());*/
 	}
 
 	@Override

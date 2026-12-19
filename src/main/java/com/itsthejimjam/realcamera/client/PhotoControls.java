@@ -2,7 +2,6 @@ package com.itsthejimjam.realcamera.client;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-//? if >=1.21.9
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
 

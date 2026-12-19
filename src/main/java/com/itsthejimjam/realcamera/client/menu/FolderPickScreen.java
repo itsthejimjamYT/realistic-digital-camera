@@ -190,9 +190,17 @@ public class FolderPickScreen extends Screen {
 		}
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (event.button() != 0) {
+	//?} else {
+	/*@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		boolean[] dc = new boolean[1];
+		MouseButtonEvent event = Input.press(this, mouseX, mouseY, button, dc);
+		boolean doubleClick = dc[0];
+	*///?}
+		if (Input.button(event) != 0) {
 			return true;
 		}
 		int row = rowAt(event.x(), event.y());
@@ -228,8 +236,14 @@ public class FolderPickScreen extends Screen {
 		return true;
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+	//?} else {
+	/*@Override
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
+	*///?}
 		int key = Input.key(event);
 		if (key == GLFW.GLFW_KEY_ESCAPE) {
 			leave();

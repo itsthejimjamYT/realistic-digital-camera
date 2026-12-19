@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 //?} else
 /*import net.minecraft.client.renderer.RenderType;*/
+//? if >=1.21.9
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -81,10 +82,17 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 	}
 
 	@Override
+	//? if >=1.21.9 {
 	public void submit(PrintRenderState state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
 		draw(state, pose, out);
 		super.submit(state, pose, out, camera);
 	}
+	//?} else {
+	/*public void render(PrintRenderState state, PoseStack pose, MultiBufferSource out, int light) {
+		draw(state, pose, out);
+		super.render(state, pose, out, light);
+	}
+	*///?}
 
 	static void draw(PrintRenderState state, PoseStack pose, SubmitNodeCollector out) {
 		Print print = state.print;
