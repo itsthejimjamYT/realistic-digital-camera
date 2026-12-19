@@ -62,6 +62,21 @@ public class BackgroundWindowMixin {
 		return window;
 		^///?}
 	}
+	*///?} else if forge && <1.20 {
+	/*// Forge 40 / 43 (1.18.2, 1.19.2): Window's constructor hands the creation to FML's EarlyProgressVisualization, which
+	// has no early window in these builds (NoVisualization: Forge's NoVizFallback calls glfwCreateWindow with these hints)
+	@com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "<init>", at = @At(value = "INVOKE",
+			target = "Lnet/minecraftforge/fml/loading/progress/EarlyProgressVisualization;handOffWindow(Ljava/util/function/IntSupplier;Ljava/util/function/IntSupplier;Ljava/util/function/Supplier;Ljava/util/function/LongSupplier;)J"))
+	private long realcameraTest$background(net.minecraftforge.fml.loading.progress.EarlyProgressVisualization fml,
+			java.util.function.IntSupplier w, java.util.function.IntSupplier h, java.util.function.Supplier<String> title,
+			java.util.function.LongSupplier monitor, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Long> original) {
+		GLFW.glfwWindowHint(GLFW.GLFW_FOCUSED, GLFW.GLFW_FALSE);
+		GLFW.glfwWindowHint(GLFW.GLFW_FOCUS_ON_SHOW, GLFW.GLFW_FALSE);
+		GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+		long window = original.call(fml, w, h, title, monitor);
+		GLFW.glfwSetWindowPos(window, -20000, -20000);
+		return window;
+	}
 	*///?} else if forge && <26.1 {
 	/*// Forge before 26.1 (47 .. 61): the same hand-off; GLFW 3.3 of 1.20.1 has no position hints
 	@com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "<init>", at = @At(value = "INVOKE",
@@ -102,7 +117,7 @@ public class BackgroundWindowMixin {
 			target = "Lorg/lwjgl/util/tinyfd/TinyFileDialogs;tinyfd_messageBox(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Z)Z"))
 	private static boolean realcameraTest$noBox(CharSequence title, CharSequence text, CharSequence type, CharSequence icon, boolean ok,
 			com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original) {
-		System.out.println("[rdctest] the game wanted a message box: " + title + ": " + text);
+		System.out.println("[pmtest] the game wanted a message box: " + title + ": " + text);
 		return true;
 	}
 	*///?}

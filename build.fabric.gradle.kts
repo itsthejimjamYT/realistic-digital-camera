@@ -61,7 +61,8 @@ if (sc.current.parsed >= "1.19.4") sourceSets.main { java.exclude("com/itsthejim
 if (sc.current.parsed >= "1.19.3") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/BuiltInRegistries.java", "com/itsthejimjam/realcamera/legacy/Registries.java", "com/itsthejimjam/realcamera/legacy/Joml.java", "com/itsthejimjam/realcamera/legacy/DataValue.java") }
 
 tasks.withType<JavaCompile>().configureEach {
-	if (javaVersion >= 22) options.release = javaVersion
+	// "release" checks every call against that Java's own library (a Java 21 List.reversed() crashed 1.20.1, which runs on 17)
+	if (javaVersion >= 22 || javaVersion == 17 || providers.gradleProperty("checkrelease").isPresent) options.release = javaVersion   // -Pcheckrelease: the Java 21 versions too (the foreign API then fails as a preview: only other errors count)
 	else {   // java.lang.foreign is a preview in Java 21: there, but only "release" builds refuse it
 		sourceCompatibility = "$javaVersion"
 		targetCompatibility = "$javaVersion"
@@ -89,25 +90,57 @@ tasks.withType<Jar>().configureEach {
 	from(rootProject.file("LICENSE")) { rename { "${it}_realcamera" } }
 }
 
-// Background test client (tools/bgtest.sh, never part of the shipped jar): written against 26.2 only so far.
-if (sc.current.version == "26.2") {
-	fabricApi {
-		configureTests {
-			createSourceSet = true
-			modId = "realcamera-test"
-			enableGameTests = false
-			enableClientGameTests = true
-			eula = true
-			clearRunDirectory = false
-		}
-	}
-}
-loom.runs.configureEach {
-	property("fabric.noGui", "true")   // never a window, not the loader's error window either
-}
-
 // Every version's jar in build/libs/<mod version>.
 tasks.register<Copy>("collect") {
 	from(loomx.modJar.flatMap { it.archiveFile })
 	into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
 }
+
+// Background test client (never part of the shipped jar), as Photomode: Fabric's client game test API from 1.21.4, our copy of it
+// (src/gametest/.../test/harness, copied from Photomode) before that or with PM_HARNESS set. bash tools/bgtest.sh with PM_MC=<ver>-fabric.
+// The test: RdcSmokeTest on every version; RDC_FULL=1 on 26.2 runs the full 26.2 test (RdcClientTest) instead.
+val harness = System.getenv("PM_HARNESS") != null || sc.current.parsed < "1.21.4"
+val fullTest = System.getenv("RDC_FULL") != null && sc.current.version == "26.2"
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "realcamera-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+		clearRunDirectory = false
+	}
+}
+apply(from = rootProject.file("gradle/testrun.gradle.kts"))
+loom.runs.configureEach {
+	property("fabric.noGui", "true")   // never a window, not the loader's error window either
+	vmArg("-javaagent:${extra["pm.agentJar"]}")
+}
+if (!fullTest) sourceSets.matching { it.name == "gametest" }.configureEach { java.exclude("**/test/RdcClientTest.java") }
+if (harness) {
+	afterEvaluate {
+		loom.runs.named("clientGameTest") {
+			val props = systemProperties.get().filterKeys { !it.startsWith("fabric.client.gametest") }
+			systemProperties.set(props + ("pm.harness" to "1"))
+		}
+	}
+	if (sc.current.isActive) {
+		val copy = tasks.register<Sync>("harnessSources") {
+			from(rootProject.file("src/gametest/java"))
+			into(layout.buildDirectory.dir("generated/harness/gametest/java"))
+			if (!fullTest) exclude("**/test/RdcClientTest.java")
+			filter { it.replace("net.fabricmc.fabric.api.client.gametest.v1", "com.itsthejimjam.realcamera.test.harness") }
+		}
+		sourceSets.matching { it.name == "gametest" }.configureEach { java.setSrcDirs(listOf(copy.map { it.destinationDir })) }
+		tasks.matching { it.name == "compileGametestJava" }.configureEach { dependsOn(copy) }
+	}
+} else {
+	sourceSets.matching { it.name == "gametest" }.configureEach { java.exclude("**/test/harness/**") }
+}
+tasks.matching { it.name == "processGametestResources" }.configureEach {
+	inputs.property("pmHarness", harness)
+	inputs.property("rdcFull", fullTest)
+	(this as ProcessResources).filesMatching("fabric.mod.json") { filter { line -> if (!harness && "realcamera-harness" in line) "" else if (fullTest) line.replace("test.RdcSmokeTest", "test.RdcClientTest") else line } }
+}
+// PM_JAVA=<java folder>: the test client runs on that Java (what players of the version have: 17 before 1.20.5), as Photomode.
+System.getenv("PM_JAVA")?.let { home -> tasks.withType<JavaExec>().configureEach { setExecutable("$home/bin/java.exe") } }

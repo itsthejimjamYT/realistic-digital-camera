@@ -94,7 +94,7 @@ public class OldTripodRenderer implements BlockEntityRenderer<TripodBlockEntity>
 		AABB bb = camera.getModelBoundingBox();
 		//?} else if >=1.21.4 {
 		/^itemModels.updateForTopItem(camera, cam, ItemDisplayContext.NONE, false, level, null, seed);
-		AABB bb = bounds(com.itsthejimjam.realcamera.client.mixin.ItemLayersAccessor.firstModel(camera));
+		AABB bb = bounds(firstModel(camera));
 		^///?} else
 		/^AABB bb = bounds(itemRenderer.getModel(cam, level, null, seed));^/
 
@@ -146,6 +146,14 @@ public class OldTripodRenderer implements BlockEntityRenderer<TripodBlockEntity>
 			}
 			return new AABB(x0 - 0.5, y0 - 0.5, z0 - 0.5, x1 - 0.5, y1 - 0.5, z1 - 0.5);
 		});
+	}
+	^///?}
+
+	//? if >=1.21.4 && <1.21.5 {
+	/^// 1.21.4: the first layer's baked model of an item's render state
+	private static net.minecraft.client.resources.model.BakedModel firstModel(net.minecraft.client.renderer.item.ItemStackRenderState state) {
+		var a = (com.itsthejimjam.realcamera.client.mixin.ItemLayersAccessor) state;
+		return a.realcamera$count() > 0 ? ((com.itsthejimjam.realcamera.client.mixin.ItemLayerAccessor) a.realcamera$layers()[0]).realcamera$model() : null;
 	}
 	^///?}
 }

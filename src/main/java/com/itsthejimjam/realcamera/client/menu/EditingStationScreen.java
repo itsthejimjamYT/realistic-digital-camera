@@ -130,11 +130,11 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		photos.clear();
 		sureToRemove = false;
 		sureToFormat = false;
-		for (String name : now.reversed()) {
+		for (String name : com.google.common.collect.Lists.reverse(now)) {   // (List.reversed is Java 21; old versions run 17)
 			photos.add(CardFiles.find(name));
 		}
 		if (picked == null || !photos.contains(picked)) {
-			picked = photos.isEmpty() ? null : photos.getFirst();
+			picked = photos.isEmpty() ? null : photos.get(0);
 		}
 		topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow, 0, Math.max(0, rows() - ROWS));
 	}

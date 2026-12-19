@@ -1,0 +1,30 @@
+{
+	"required": true,
+	"package": "com.itsthejimjam.realcamera.test.harness.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"client": [
+		"ChunkCacheMixin",
+		"ClientLevelAccess",
+		"ClientMixin",
+		"CreateWorldAccess",
+		"CycleButtonAccess",
+		"DedicatedServerMixin",
+		"GameRulesAccess",
+		"InputConstantsMixin",
+		"KeyboardAccess",
+		"KeyMappingAccess",
+		"LevelDataMixin",
+		"MainMixin",
+		"MouseAccess",
+		"NeoRegistrySyncMixin",
+		"OptionsMixin",
+		"ScreenAccess",
+		"ServerMixin",
+		"WindowMixin",
+		"WorldGenAccess",
+		"WorldPresetAccess"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

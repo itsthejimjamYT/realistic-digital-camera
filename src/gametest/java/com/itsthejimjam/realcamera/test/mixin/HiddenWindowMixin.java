@@ -27,7 +27,7 @@ public class HiddenWindowMixin {
 			target = "Lorg/lwjgl/util/tinyfd/TinyFileDialogs;tinyfd_messageBox(Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Z)Z"))
 	private boolean realcameraTest$noBox(CharSequence title, CharSequence text, CharSequence type, CharSequence icon, boolean ok,
 			com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original) {
-		System.out.println("[rdctest] the game wanted a message box: " + title + ": " + text);
+		System.out.println("[pmtest] the game wanted a message box: " + title + ": " + text);
 		return true;
 	}
 	*///?}

@@ -12,7 +12,7 @@ val pmAgentJar = tasks.register<Jar>("pmAgentJar") {
 	from(pmAgentClasses)
 	destinationDirectory = layout.buildDirectory.dir("pmagent")
 	archiveFileName = "pm-nodialogs.jar"
-	manifest { attributes("Premain-Class" to "com.itsthejimjam.photomode.testagent.NoDialogs") }
+	manifest { attributes("Premain-Class" to "com.itsthejimjam.realcamera.testagent.NoDialogs") }
 }
 extra["pm.agentJar"] = layout.buildDirectory.file("pmagent/pm-nodialogs.jar").get().asFile
 tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(pmAgentJar) }

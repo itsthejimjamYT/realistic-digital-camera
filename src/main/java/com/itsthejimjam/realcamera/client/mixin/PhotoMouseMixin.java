@@ -53,6 +53,13 @@ public abstract class PhotoMouseMixin {
 			return; // handheld idle look — let vanilla turn the head
 		}
 		ci.cancel();
+		//? if <1.20.5 {
+		/*double dx = this.accumulatedDX, dy = this.accumulatedDY;
+		this.accumulatedDX = 0;   // before 1.20.5 turnPlayer clears them itself: cancelled, they would pile up and spin the drone
+		this.accumulatedDY = 0;
+		*///?} else {
+		double dx = this.accumulatedDX, dy = this.accumulatedDY;
+		//?}
 		if (capture) {
 			return; // aim is frozen for the duration of a multi-frame capture
 		}
@@ -60,8 +67,8 @@ public abstract class PhotoMouseMixin {
 		Minecraft mc = Minecraft.getInstance();
 		double sens = mc.options.sensitivity().get() * 0.6 + 0.2;
 		double scale = sens * sens * sens * 8.0;
-		double yaw = this.accumulatedDX * scale;
-		double pitch = this.accumulatedDY * scale;
+		double yaw = dx * scale;
+		double pitch = dy * scale;
 		//? if >=1.21.9 {
 		if (mc.options.invertMouseX().get()) {
 			yaw = -yaw;
