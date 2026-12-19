@@ -56,8 +56,11 @@ public class TripodBlockEntityRenderer implements BlockEntityRenderer<TripodBloc
 		Level level = be.getLevel();
 		if (level instanceof ClientLevel cl) {
 			s.biome = cl.getBiome(be.getBlockPos());
+			//? if >=26.1 {
 			s.cardinalLighting = cl.cardinalLighting();
 			s.lightEngine = cl.getLightEngine();
+			//?} else
+			/*s.level = cl;*/
 		}
 
 		ItemStack cam = be.getCamera();
@@ -83,8 +86,11 @@ public class TripodBlockEntityRenderer implements BlockEntityRenderer<TripodBloc
 		stand.randomSeedPos = s.blockPos;
 		stand.blockState = PhotoMode.TRIPOD.defaultBlockState();
 		stand.biome = s.biome;
+		//? if >=26.1 {
 		stand.cardinalLighting = s.cardinalLighting;
 		stand.lightEngine = s.lightEngine;
+		//?} else
+		/*stand.level = s.level;*/
 		// Turn the stand 45deg about its centre so the three legs splay toward the
 		// block's corners (~0.71 away) instead of straight out through a face (0.5
 		// away) — that keeps the feet inside the block's footprint, not hanging off.

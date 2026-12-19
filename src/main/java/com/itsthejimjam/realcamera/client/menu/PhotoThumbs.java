@@ -117,6 +117,6 @@ final class PhotoThumbs {
 		int ph = Math.max(1, Math.round(t.h * fit));
 		int px = x + (w - pw) / 2;
 		int py = y + (h - ph) / 2;
-		g.blit(t.texture, px, py, px + pw, py + ph, 0, 1, 0, 1);
+		com.itsthejimjam.realcamera.client.Ui.blit(g, t.texture, px, py, 0.0f, 0.0f, pw, ph, 1, 1, 1, 1, 0xFFFFFFFF);
 	}
 }

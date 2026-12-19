@@ -88,7 +88,10 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 			CraftingInput input = craft.asCraftInput();
 			java.util.Optional<RecipeHolder<WorkbenchRecipe>> match =
 					serverLevel.recipeAccess().getRecipeFor(PhotoMode.WORKBENCH_RECIPE_TYPE, input, serverLevel);
+			//? if >=26.1 {
 			ItemStack out = match.map(h -> h.value().assemble(input)).orElse(ItemStack.EMPTY);
+			//?} else
+			/*ItemStack out = match.map(h -> h.value().assemble(input, serverLevel.registryAccess())).orElse(ItemStack.EMPTY);*/
 			result.setItem(0, out);
 			result.setRecipeUsed(match.orElse(null));
 			if (player instanceof ServerPlayer sp) {

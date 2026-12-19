@@ -48,8 +48,11 @@ public class PrintItem extends Item {
 		PrintEntity entity = new PrintEntity(level, pos, face, stack.copyWithCount(1));
 		if (!entity.survives()) {
 			if (player != null && level.isClientSide()) {
-				player.sendOverlayMessage(Component.translatable("item.realcamera.print.no_room",
-						print.blocksWide(), print.blocksHigh()));
+				Component text = Component.translatable("item.realcamera.print.no_room", print.blocksWide(), print.blocksHigh());
+				//? if >=26.1 {
+				player.sendOverlayMessage(text);
+				//?} else
+				/*player.displayClientMessage(text, true);*/
 			}
 			return InteractionResult.CONSUME;
 		}

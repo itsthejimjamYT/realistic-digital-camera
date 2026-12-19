@@ -23,14 +23,14 @@ public final class PhotoStore {
 
 	public static final int MAX_EDGE = 1536;
 	public static final int MAX_BYTES = 2 * 1024 * 1024;
-	private static final LevelResource DIR = new LevelResource("realcamera/photos");
+	private static final String DIR = "realcamera/photos";   // under the world folder
 
 	private PhotoStore() {
 	}
 
 	/** Where a picture is kept. Ask on the server's own thread only: the game's look-up of the world folder is not safe from others. */
 	public static Path file(MinecraftServer server, UUID id) {
-		return server.getWorldPath(DIR).resolve(id + ".jpg");
+		return server.getWorldPath(LevelResource.ROOT).resolve(DIR).normalize().resolve(id + ".jpg");
 	}
 
 	public static UUID idOf(byte[] jpeg) {

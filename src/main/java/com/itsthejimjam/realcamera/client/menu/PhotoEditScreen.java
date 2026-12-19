@@ -238,9 +238,11 @@ public class PhotoEditScreen extends Screen {
 	/*public void extractBackground(GuiGraphicsExtractor g) {
 		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 		float partialTick = 0.0f;
-	*///?} else {
+	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	//?}
+	//?} else {
+	/*public void renderBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	*///?}
 		g.fill(0, 0, this.width, this.height, 0xFF141416);   // a plain dark room, to judge the picture by
 	}
 
@@ -249,9 +251,14 @@ public class PhotoEditScreen extends Screen {
 	/*public void extractRenderState(GuiGraphicsExtractor g) {
 		int mouseX = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), mouseY = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 		float partialTick = 0.0f;
-	*///?} else {
+	*///?} else if >=26.1 {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-	//?}
+	//?} else if >=1.21.6 {
+	/*public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	*///?} else {
+	/*public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		this.renderBackground(g, mouseX, mouseY, partialTick);
+	*///?}
 		Ui.measure();
 		float areaW = Ui.w() - 310.0f - 42.0f;
 		float areaH = Ui.h() - BAR_H - 24.0f;
@@ -263,7 +270,7 @@ public class PhotoEditScreen extends Screen {
 			int y0 = Math.round(Ui.toGui(12.0f + (areaH - ph) / 2.0f));
 			int x1 = x0 + Math.max(1, Math.round(Ui.toGui(pw)));
 			int y1 = y0 + Math.max(1, Math.round(Ui.toGui(ph)));
-			g.blit(PICTURE, x0, y0, x1, y1, 0, 1, 1, 0);
+			com.itsthejimjam.realcamera.client.Ui.blit(g, PICTURE, x0, y0, 0.0f, 1.0f, x1 - x0, y1 - y0, 1, -1, 1, 1, 0xFFFFFFFF);   // upside down
 			Editor.photoAt(Ui.fromGui(x0), Ui.fromGui(y0), Ui.fromGui(x1 - x0), Ui.fromGui(y1 - y0));
 		}
 		Ui.begin(g);

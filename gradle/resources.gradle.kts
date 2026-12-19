@@ -25,7 +25,7 @@ tasks.named<ProcessResources>("processResources") {
 	filesMatching(pmMeta + "*.mixins.json") { expand(pmProps) }
 	// Mixins this version has no use for.
 	inputs.property("skip", pmSkip.joinToString())
-	filesMatching("realcamera.client.mixins.json") { filter { line -> if (pmSkip.any { "\"$it\"" in line }) "" else line } }
+	filesMatching("realcamera*.mixins.json") { filter { line -> if (pmSkip.any { "\"$it\"" in line }) "" else line } }
 	// Before 26.2 the game's depth runs as a shader pack's: the same switch the shader-pack versions of these files set.
 	inputs.property("oldDepth", pmOldDepth)
 	if (pmOldDepth) filesMatching(listOf("**/post/dof.fsh", "**/post/weather.fsh")) {

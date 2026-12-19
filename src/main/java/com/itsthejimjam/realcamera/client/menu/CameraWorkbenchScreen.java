@@ -16,7 +16,13 @@ public class CameraWorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
 	private static final int H = WorkbenchMenu.INV_Y + 3 * 18 + 4 + 18 + 8;
 
 	public CameraWorkbenchScreen(WorkbenchMenu menu, Inventory inv, Component title) {
+		//? if >=26.1 {
 		super(menu, inv, title, W, H);
+		//?} else {
+		/*super(menu, inv, title);
+		this.imageWidth = W;
+		this.imageHeight = H;
+		*///?}
 		this.inventoryLabelY = WorkbenchMenu.INV_Y - 12;
 		this.titleLabelX = WorkbenchMenu.GRID_X;
 	}
@@ -27,10 +33,12 @@ public class CameraWorkbenchScreen extends AbstractContainerScreen<WorkbenchMenu
 		int mouseX = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), mouseY = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 		float partialTick = 0.0f;
 		super.extractBackground(g);
-	*///?} else {
+	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
-	//?}
+	//?} else {
+	/*protected void renderBg(GuiGraphicsExtractor g, float partialTick, int mouseX, int mouseY) {
+	*///?}
 		int x = this.leftPos;
 		int y = this.topPos;
 		MenuLook.panel(g, x, y, this.imageWidth, this.imageHeight);

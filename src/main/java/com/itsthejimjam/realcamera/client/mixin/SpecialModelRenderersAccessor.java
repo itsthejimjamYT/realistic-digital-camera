@@ -14,7 +14,10 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(SpecialModelRenderers.class)
 public interface SpecialModelRenderersAccessor {
 	@Accessor("ID_MAPPER")
+	//? if >=26.1 {
 	static ExtraCodecs.LateBoundIdMapper<Identifier, MapCodec<? extends SpecialModelRenderer.Unbaked<?>>> realcamera$ids() {
+	//?} else
+	/*static ExtraCodecs.LateBoundIdMapper<Identifier, MapCodec<? extends SpecialModelRenderer.Unbaked>> realcamera$ids() {*/
 		throw new AssertionError();
 	}
 }

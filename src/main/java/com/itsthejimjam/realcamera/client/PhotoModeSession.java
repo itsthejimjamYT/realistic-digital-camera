@@ -497,7 +497,7 @@ public final class PhotoModeSession {
 			return;
 		}
 		if (!mc.hasSingleplayerServer()) {
-			mc.player.sendOverlayMessage(Component.literal("Photo mode is singleplayer-only for now"));
+			overlay(mc.player, Component.literal("Photo mode is singleplayer-only for now"));
 			return;
 		}
 
@@ -529,7 +529,7 @@ public final class PhotoModeSession {
 		active = true;
 		FilterSession.enter();
 		wasUseKeyDown = mc.options.keyUse.isDown();
-		mc.player.sendOverlayMessage(Component.literal(mode == Mode.DRONE
+		overlay(mc.player, Component.literal(mode == Mode.DRONE
 				? "Drone  ·  fly to compose  ·  scroll zoom  ·  right-click to exit"
 				: "Camera  ·  walk to compose  ·  scroll zoom  ·  right-click to exit"));
 		// The blur's switches, for the log: James 2026-12-19 had no blur in the viewfinder once, gone after reloading the world.
@@ -580,7 +580,7 @@ public final class PhotoModeSession {
 		setDroneActive(toFly);
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player != null) {
-			mc.player.sendOverlayMessage(Component.literal(toFly ? "Fly" : "Walk"));
+			overlay(mc.player, Component.literal(toFly ? "Fly" : "Walk"));
 		}
 	}
 
@@ -789,5 +789,13 @@ public final class PhotoModeSession {
 		stashMain = ItemStack.EMPTY;
 		stashOff = ItemStack.EMPTY;
 		CustomRecipes.save();
+	}
+
+	/** A line over the hotbar. */
+	private static void overlay(net.minecraft.client.player.LocalPlayer player, Component text) {
+		//? if >=26.1 {
+		player.sendOverlayMessage(text);
+		//?} else
+		/*player.displayClientMessage(text, true);*/
 	}
 }

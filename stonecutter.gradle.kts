@@ -165,6 +165,15 @@ stonecutter parameters {
 		}
 		string(current.parsed < "26.1") {
 			replace("GuiGraphicsExtractor", "GuiGraphics")
+			replace("g.text(", "g.drawString(")   // realcamera's own screens
+			replace("g.textWithWordWrap(", "g.drawWordWrap(")
+			replace("PayloadTypeRegistry.serverboundPlay()", "PayloadTypeRegistry.playC2S()")   // Fabric API
+			replace("PayloadTypeRegistry.clientboundPlay()", "PayloadTypeRegistry.playS2C()")
+			replace("api.creativetab.v1.CreativeModeTabEvents", "api.itemgroup.v1.ItemGroupEvents")
+			replace("CreativeModeTabEvents.modifyOutputEvent(", "ItemGroupEvents.modifyEntriesEvent(")
+			replace("rendering.v1.ClientTooltipComponentCallback", "rendering.v1.TooltipComponentCallback")
+			replace("renderer.state.level.LevelRenderState", "renderer.state.LevelRenderState")
+			replace("public void extractImage(Font", "public void renderImage(Font")
 			replace(".getClientLevel()", ".getClientWorld()")   // the test code
 			replace(".withDeltaTicks(", ".withTickDelta(")
 			replace(".entityTags()", ".getTags()")

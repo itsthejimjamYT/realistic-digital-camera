@@ -19,6 +19,7 @@
 		"HandRenderMixin",
 		"HeldFrameMixin",
 		"HudSuppressMixin",
+		"ItemDecorationsMixin",
 		"ItemInHandMixin",
 		"LevelPostMixin",
 		"MouseHandlerAccessor",

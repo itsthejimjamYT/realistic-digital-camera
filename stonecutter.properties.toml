@@ -36,16 +36,16 @@ mixins.skip = "PostChainFormatMixin LevelRendererAccessor DyedItemColorAccessor 
 mixins.skip = "PostChainFormatMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor"
 
 ["26.1.2"]
-mixins.skip = "PostChainFormatMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor"
+mixins.skip = "PostChainFormatMixin LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ShapedRecipeAccessor ItemDecorationsMixin"
 
 ["26.2"]
-mixins.skip = "LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor"
+mixins.skip = "LevelRendererAccessor DyedItemColorAccessor GlTextureAccessor ShapedRecipeAccessor ItemDecorationsMixin"
 
 ["26.3"]
-mixins.skip = "DyedItemColorAccessor GlTextureAccessor"
+mixins.skip = "DyedItemColorAccessor GlTextureAccessor ShapedRecipeAccessor ItemDecorationsMixin"
 
 ["26.4"]
-mixins.skip = "SpecialModelRenderersAccessor"
+mixins.skip = "SpecialModelRenderersAccessor ShapedRecipeAccessor ItemDecorationsMixin"
 
 # Fabric: Fabric API as Photomode. deps.cloth / deps.modmenu / deps.jei = the optional integrations (none: left out).
 

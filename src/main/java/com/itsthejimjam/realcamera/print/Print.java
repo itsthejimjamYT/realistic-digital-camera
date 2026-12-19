@@ -69,8 +69,15 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 
 	/** What can go in the station's frame slot: any dye, any block. */
 	public static boolean isFrame(net.minecraft.world.item.ItemStack stack) {
-		return stack.has(net.minecraft.core.component.DataComponents.DYE)
-				|| stack.getItem() instanceof net.minecraft.world.item.BlockItem;
+		return dyeOf(stack) != null || stack.getItem() instanceof net.minecraft.world.item.BlockItem;
+	}
+
+	/** The colour of a dye, null for anything else. */
+	public static net.minecraft.world.item.DyeColor dyeOf(net.minecraft.world.item.ItemStack stack) {
+		//? if >=26.1 {
+		return stack.get(net.minecraft.core.component.DataComponents.DYE);
+		//?} else
+		/*return stack.getItem() instanceof net.minecraft.world.item.DyeItem dye ? dye.getDyeColor() : null;*/
 	}
 
 	/** Dye or blocks a print costs: one for every four blocks of wall or part of them. */

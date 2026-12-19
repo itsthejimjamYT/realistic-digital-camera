@@ -32,7 +32,7 @@ public record PrintTooltip(Print print) implements ClientTooltipComponent {
 		g.fill(x, y, x + s[0], y + s[1], 0xFF2A2A2A);
 		Identifier photo = PrintPhotos.texture(print.photo());
 		if (photo != null) {
-			g.blit(photo, x, y, x + s[0], y + s[1], 0, 1, 0, 1);
+			com.itsthejimjam.realcamera.client.Ui.blit(g, photo, x, y, 0.0f, 0.0f, s[0], s[1], 1, 1, 1, 1, 0xFFFFFFFF);
 		}
 	}
 }

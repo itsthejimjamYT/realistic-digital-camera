@@ -4,6 +4,7 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+//? if >=26.1
 import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.lighting.LevelLightEngine;
@@ -18,6 +19,9 @@ public class TripodRenderState extends BlockEntityRenderState {
 	public Direction facing = Direction.NORTH;
 	public final ItemStackRenderState camera = new ItemStackRenderState();
 	public Holder<Biome> biome;
+	//? if >=26.1 {
 	public CardinalLighting cardinalLighting = CardinalLighting.DEFAULT;
 	public LevelLightEngine lightEngine = LevelLightEngine.EMPTY;
+	//?} else
+	/*public net.minecraft.world.level.BlockAndTintGetter level;*/
 }

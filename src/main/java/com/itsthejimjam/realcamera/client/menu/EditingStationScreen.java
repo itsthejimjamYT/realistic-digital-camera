@@ -22,7 +22,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -79,7 +78,13 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private long saidAt;
 
 	public EditingStationScreen(EditingStationMenu menu, Inventory inv, Component title) {
+		//? if >=26.1 {
 		super(menu, inv, title, EditingStationMenu.W, EditingStationMenu.H);
+		//?} else {
+		/*super(menu, inv, title);
+		this.imageWidth = EditingStationMenu.W;
+		this.imageHeight = EditingStationMenu.H;
+		*///?}
 		this.inventoryLabelY = EditingStationMenu.INV_Y - 11;
 	}
 
@@ -331,8 +336,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	//? if >=26.4 {
 	/*protected void extractLabels(GuiGraphicsExtractor g) {
 		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
-	*///?} else
+	*///?} else if >=26.1 {
 	protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
+	//?} else
+	/*protected void renderLabels(GuiGraphicsExtractor g, int mx, int my) {*/
 		g.text(this.font, this.title, 8, 6, TEXT, false);
 		g.text(this.font, this.playerInventoryTitle, EditingStationMenu.INV_X, this.inventoryLabelY, LABEL, false);
 		if (rows() > ROWS) {
@@ -347,10 +354,12 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 		float partialTick = 0.0f;
 		super.extractBackground(g);
-	*///?} else {
+	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 		super.extractBackground(g, mx, my, partialTick);
-	//?}
+	//?} else {
+	/*protected void renderBg(GuiGraphicsExtractor g, float partialTick, int mx, int my) {
+	*///?}
 		int x = leftPos;
 		int y = topPos;
 		MenuLook.panel(g, x, y, imageWidth, imageHeight);
@@ -426,11 +435,11 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			slotBox(g, at, y + EditingStationMenu.INV_Y);
 			// smaller: the three names do not fit side by side at full size
 			String name = Component.translatable(names[i]).getString();
-			g.pose().pushMatrix();
-			g.pose().translate(at + 8 - this.font.width(name) * 0.75f / 2.0f, y + EditingStationMenu.INV_Y + 21);
-			g.pose().scale(0.75f, 0.75f);
+			com.itsthejimjam.realcamera.client.Ui.push(g);
+			com.itsthejimjam.realcamera.client.Ui.translate(g, at + 8 - this.font.width(name) * 0.75f / 2.0f, y + EditingStationMenu.INV_Y + 21);
+			com.itsthejimjam.realcamera.client.Ui.scale(g, 0.75f, 0.75f);
 			g.text(this.font, name, 0, 0, LABEL, false);
-			g.pose().popMatrix();
+			com.itsthejimjam.realcamera.client.Ui.pop(g);
 		}
 		for (int r = 0; r < 3; r++) {
 			for (int c = 0; c < 9; c++) {
@@ -445,8 +454,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	/** One of the game's own buttons; {@code on} = the one picked of a row. */
 	private void button(GuiGraphicsExtractor g, int x, int y, int w, String label, boolean on, boolean enabled, int mx, int my) {
 		boolean hover = enabled && over(mx, my, x, y, w, BUTTON_H);
-		g.blitSprite(RenderPipelines.GUI_TEXTURED, !enabled ? BUTTON_OFF : on || hover ? BUTTON_HOT : BUTTON,
-				leftPos + x, topPos + y, w, BUTTON_H);
+		MenuLook.sprite(g, !enabled ? BUTTON_OFF : on || hover ? BUTTON_HOT : BUTTON, leftPos + x, topPos + y, w, BUTTON_H);
 		g.text(this.font, label, leftPos + x + (w - this.font.width(label)) / 2, topPos + y + 3,
 				!enabled ? 0xFFA0A0A0 : on ? 0xFFFFFFA0 : 0xFFFFFFFF, true);
 	}

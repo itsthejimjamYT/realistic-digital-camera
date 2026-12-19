@@ -138,9 +138,11 @@ public class FolderPickScreen extends Screen {
 	/*public void extractBackground(GuiGraphicsExtractor g) {
 		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 		float partialTick = 0.0f;
-	*///?} else {
+	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	//?}
+	//?} else {
+	/*public void renderBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	*///?}
 		g.fill(0, 0, this.width, this.height, 0xA0000000);
 	}
 
@@ -149,9 +151,14 @@ public class FolderPickScreen extends Screen {
 	/*public void extractRenderState(GuiGraphicsExtractor g) {
 		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 		float partialTick = 0.0f;
-	*///?} else {
+	*///?} else if >=26.1 {
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	//?}
+	//?} else if >=1.21.6 {
+	/*public void render(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	*///?} else {
+	/*public void render(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+		this.renderBackground(g, mx, my, partialTick);
+	*///?}
 		int x = left();
 		int y = topY();
 		g.fill(x - 1, y - 1, x + W + 1, y + H + 1, BORDER);

@@ -28,8 +28,18 @@ public abstract class CameraShakeMixin {
 	@Shadow
 	public abstract float xRot();
 
+	//? if >=26.1 {
 	@Inject(method = "alignWithEntity(F)V", at = @At("TAIL"))
 	private void realcamera$shake(float partialTick, CallbackInfo ci) {
+	//?} else if >=1.21.11 {
+	/*@Inject(method = "setup", at = @At("TAIL"))
+	private void realcamera$shake(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity, boolean detached, boolean mirrored,
+			float partialTick, CallbackInfo ci) {
+	*///?} else {
+	/*@Inject(method = "setup", at = @At("TAIL"))
+	private void realcamera$shake(net.minecraft.world.level.BlockGetter level, net.minecraft.world.entity.Entity entity, boolean detached,
+			boolean mirrored, float partialTick, CallbackInfo ci) {
+	*///?}
 		if (!PhotoModeSession.shakeActive()) {
 			return;
 		}

@@ -1,6 +1,7 @@
 package com.itsthejimjam.realcamera.client.print;
 
 import net.minecraft.client.Minecraft;
+//? if >=26.1
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.component.DataComponents;
@@ -34,7 +35,7 @@ final class PrintFrame {
 			return PAPER;
 		}
 		Item item = BuiltInRegistries.ITEM.getValue(id);
-		DyeColor dye = new ItemStack(item).get(DataComponents.DYE);
+		DyeColor dye = com.itsthejimjam.realcamera.print.Print.dyeOf(new ItemStack(item));
 		if (dye != null) {
 			//? if >=26.4 {
 			/*return new Look(null, 0xFF000000 | com.itsthejimjam.realcamera.client.mixin.DyedItemColorAccessor.realcamera$dyeColors().pick(dye));
@@ -47,14 +48,24 @@ final class PrintFrame {
 		Minecraft mc = Minecraft.getInstance();
 		BlockState state = block.getBlock().defaultBlockState();
 		// the texture the block's break particles use: its most telling one (bark for a log, planks for planks)
+		//? if >=26.1 {
 		TextureAtlasSprite sprite = mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+		//?} else
+		/*TextureAtlasSprite sprite = mc.getModelManager().getBlockModelShaper().getParticleIcon(state);*/
 		int color = -1;
 		// grey textures that the game colours (leaves, grass plants) get their colour away from any biome; the grass block's
 		// particle texture is dirt, which the game leaves alone too
+		//? if >=26.1 {
 		BlockTintSource tint = state.is(Blocks.GRASS_BLOCK) ? null : mc.getBlockColors().getTintSource(state, 0);
 		if (tint != null) {
 			color = 0xFF000000 | tint.color(state);
 		}
+		//?} else {
+		/*int tint = state.is(Blocks.GRASS_BLOCK) ? -1 : mc.getBlockColors().getColor(state, null, null, 0);
+		if (tint != -1) {
+			color = 0xFF000000 | tint;
+		}
+		*///?}
 		return new Look(sprite, color);
 	}
 

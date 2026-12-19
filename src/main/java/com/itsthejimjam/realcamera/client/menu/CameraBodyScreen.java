@@ -17,7 +17,13 @@ public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
 	private static final int LABEL = MenuLook.TEXT;
 
 	public CameraBodyScreen(CameraBodyMenu menu, Inventory inv, Component title) {
+		//? if >=26.1 {
 		super(menu, inv, title, 176, 166);
+		//?} else {
+		/*super(menu, inv, title);
+		this.imageWidth = 176;
+		this.imageHeight = 166;
+		*///?}
 		this.inventoryLabelY = this.imageHeight - 94;
 	}
 
@@ -35,10 +41,12 @@ public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
 		int mouseX = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), mouseY = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
 		float partialTick = 0.0f;
 		super.extractBackground(g);
-	*///?} else {
+	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
-	//?}
+	//?} else {
+	/*protected void renderBg(GuiGraphicsExtractor g, float partialTick, int mouseX, int mouseY) {
+	*///?}
 		int x = this.leftPos;
 		int y = this.topPos;
 		MenuLook.panel(g, x, y, this.imageWidth, this.imageHeight);

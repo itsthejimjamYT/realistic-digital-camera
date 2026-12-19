@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.MapCodec;
 
+//? if >=26.1
 import net.fabricmc.fabric.api.client.rendering.v1.ExtractItemDecorationsCallback;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -29,7 +30,10 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	public record Shown(int w, int h, Identifier photo, String frame) {
 	}
 
+	//? if >=26.1 {
 	public record Unbaked() implements SpecialModelRenderer.Unbaked<Shown> {
+	//?} else
+	/*public record Unbaked() implements SpecialModelRenderer.Unbaked {*/
 		public static final MapCodec<Unbaked> MAP_CODEC = MapCodec.unit(new Unbaked());
 
 		@Override
@@ -49,18 +53,22 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 				PhotoMode.id("print"), Unbaked.MAP_CODEC);
 		*///?} else
 		com.itsthejimjam.realcamera.client.mixin.SpecialModelRenderersAccessor.realcamera$ids().put(PhotoMode.id("print"), Unbaked.MAP_CODEC);
-		ExtractItemDecorationsCallback.EVENT.register((g, font, stack, x, y) -> {
-			Print print = stack.get(PhotoMode.PRINT);
-			if (print == null) {
-				return;
-			}
-			String size = print.blocksWide() + "×" + print.blocksHigh();
-			g.pose().pushMatrix();
-			g.pose().translate(x, y);
-			g.pose().scale(0.75f, 0.75f);
-			g.text(font, size, 0, 0, -1, true);
-			g.pose().popMatrix();
-		});
+		//? if >=26.1
+		ExtractItemDecorationsCallback.EVENT.register(PrintItemRenderer::decorate);
+	}
+
+	/** The print's size in blocks in the slot's corner (before 26.1 from {@code ItemDecorationsMixin}). */
+	public static void decorate(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, ItemStack stack, int x, int y) {
+		Print print = stack.get(PhotoMode.PRINT);
+		if (print == null) {
+			return;
+		}
+		String size = print.blocksWide() + "×" + print.blocksHigh();
+		com.itsthejimjam.realcamera.client.Ui.push(g);
+		com.itsthejimjam.realcamera.client.Ui.translate(g, x, y);
+		com.itsthejimjam.realcamera.client.Ui.scale(g, 0.75f, 0.75f);
+		g.text(font, size, 0, 0, -1, true);
+		com.itsthejimjam.realcamera.client.Ui.pop(g);
 	}
 
 	@Override
@@ -76,7 +84,10 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	}
 
 	@Override
+	//? if >=26.1 {
 	public void submit(Shown print, PoseStack pose, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {
+	//?} else
+	/*public void submit(Shown print, net.minecraft.world.item.ItemDisplayContext context, PoseStack pose, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {*/
 		if (print == null) {
 			return;
 		}

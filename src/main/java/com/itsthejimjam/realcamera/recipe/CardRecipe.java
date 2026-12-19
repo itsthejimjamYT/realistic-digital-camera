@@ -9,6 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+//? if >=26.1
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.crafting.ShapedRecipePattern;
  */
 public class CardRecipe extends ShapedRecipe {
 
+	//? if >=26.1 {
 	private final CommonInfo common;
 	private final CraftingBookInfo book;
 	private final ShapedRecipePattern shape;
@@ -34,10 +36,22 @@ public class CardRecipe extends ShapedRecipe {
 		this.shape = shape;
 		this.made = made;
 	}
+	//?} else {
+	/*/^* The same recipe as the game's own one read from the same file. ^/
+	CardRecipe(ShapedRecipe r) {
+		super(r.group(), r.category(), ((com.itsthejimjam.realcamera.mixin.ShapedRecipeAccessor) r).realcamera$pattern(),
+				((com.itsthejimjam.realcamera.mixin.ShapedRecipeAccessor) r).realcamera$result(), r.showNotification());
+	}
+	*///?}
 
 	@Override
+	//? if >=26.1 {
 	public ItemStack assemble(CraftingInput input) {
 		ItemStack out = super.assemble(input);
+	//?} else {
+	/*public ItemStack assemble(CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {
+		ItemStack out = super.assemble(input, registries);
+	*///?}
 		if (MemoryCard.is(out)) {
 			for (ItemStack in : input.items()) {
 				if (MemoryCard.is(in)) {
@@ -54,6 +68,7 @@ public class CardRecipe extends ShapedRecipe {
 		return SERIALIZER;
 	}
 
+	//? if >=26.1 {
 	// The same fields as the game's shaped recipe (ShapedRecipe.MAP_CODEC), which keeps its own private.
 	private static final MapCodec<ShapedRecipe> CODEC = RecordCodecBuilder.<CardRecipe>mapCodec(i -> i.group(
 			CommonInfo.MAP_CODEC.forGetter(r -> r.common),
@@ -68,6 +83,12 @@ public class CardRecipe extends ShapedRecipe {
 			ShapedRecipePattern.STREAM_CODEC, r -> ((CardRecipe) r).shape,
 			ItemStackTemplate.STREAM_CODEC, r -> ((CardRecipe) r).made,
 			CardRecipe::new);
+	//?} else {
+	/*// The game's own shaped recipe codecs, the result turned into a card recipe.
+	private static final MapCodec<ShapedRecipe> CODEC = RecipeSerializer.SHAPED_RECIPE.codec().xmap(CardRecipe::new, r -> r);
+	private static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipe> STREAM_CODEC =
+			RecipeSerializer.SHAPED_RECIPE.streamCodec().map(CardRecipe::new, r -> r);
+	*///?}
 
-	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = new RecipeSerializer<>(CODEC, STREAM_CODEC);
+	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = Recipes.serializer(CODEC, STREAM_CODEC);
 }

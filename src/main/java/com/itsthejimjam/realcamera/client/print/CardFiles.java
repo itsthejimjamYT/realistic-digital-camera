@@ -17,7 +17,7 @@ import net.minecraft.world.level.storage.LevelResource;
  */
 public final class CardFiles {
 
-	private static final LevelResource DIR = new LevelResource("realcamera/cards");
+	private static final String DIR = "realcamera/cards";   // under the world folder (LevelResource's constructor is private before 26.1)
 
 	private CardFiles() {
 	}
@@ -25,7 +25,7 @@ public final class CardFiles {
 	public static File dir() {
 		Minecraft mc = Minecraft.getInstance();
 		var server = mc.getSingleplayerServer();
-		return server != null ? server.getWorldPath(DIR).toFile() : new File(mc.gameDirectory, "realcamera_cards");
+		return server != null ? server.getWorldPath(LevelResource.ROOT).resolve(DIR).normalize().toFile() : new File(mc.gameDirectory, "realcamera_cards");
 	}
 
 	/** The file of a photo on a card. Cards from before 2026-12-17 have theirs in the photo folder. */

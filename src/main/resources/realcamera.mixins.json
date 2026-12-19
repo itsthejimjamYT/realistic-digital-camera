@@ -2,7 +2,9 @@
 	"required": true,
 	"package": "com.itsthejimjam.realcamera.mixin",
 	"compatibilityLevel": "JAVA_${java}",
-	"mixins": [],
+	"mixins": [
+		"ShapedRecipeAccessor"
+	],
 	"injectors": {
 		"defaultRequire": 1
 	},

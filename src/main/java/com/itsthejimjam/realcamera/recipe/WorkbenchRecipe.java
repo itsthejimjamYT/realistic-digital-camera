@@ -178,7 +178,10 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 	}
 
 	@Override
+	//? if >=26.1 {
 	public ItemStack assemble(CraftingInput input) {
+	//?} else
+	/*public ItemStack assemble(CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {*/
 		ItemStack out = new ItemStack(resultItem, resultCount);
 		if (MemoryCard.is(out)) {   // a bigger card keeps what was on the smaller one
 			for (ItemStack in : input.items()) {
@@ -235,6 +238,5 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 			ByteBufCodecs.VAR_INT, r -> r.resultCount,
 			WorkbenchRecipe::new);
 
-	public static final RecipeSerializer<WorkbenchRecipe> SERIALIZER =
-			new RecipeSerializer<>(CODEC, STREAM_CODEC);
+	public static final RecipeSerializer<WorkbenchRecipe> SERIALIZER = Recipes.serializer(CODEC, STREAM_CODEC);
 }
