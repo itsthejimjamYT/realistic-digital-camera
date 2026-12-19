@@ -22,11 +22,19 @@ public abstract class CameraShakeMixin {
 	@Shadow
 	protected abstract void setRotation(float yaw, float pitch);
 
+	//? if >=1.21.11 {
 	@Shadow
 	public abstract float yRot();
 
 	@Shadow
 	public abstract float xRot();
+	//?} else {
+	/*@Shadow
+	public abstract float getYRot();
+
+	@Shadow
+	public abstract float getXRot();
+	*///?}
 
 	//? if >=26.1 {
 	@Inject(method = "alignWithEntity(F)V", at = @At("TAIL"))
@@ -47,7 +55,10 @@ public abstract class CameraShakeMixin {
 		float dy = PhotoModeSession.shakeYawDeg();
 		float dp = PhotoModeSession.shakePitchDeg();
 		if (dy != 0.0f || dp != 0.0f) {
+			//? if >=1.21.11 {
 			this.setRotation(this.yRot() + dy, this.xRot() + dp);
+			//?} else
+			/*this.setRotation(this.getYRot() + dy, this.getXRot() + dp);*/
 		}
 	}
 }
