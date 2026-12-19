@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- More Minecraft versions (Fabric): 1.19.2 to 26.4.
+- HDR bracketing and RAW files are taken out for now. They were still experimental and didn't work properly yet;
+  they'll come back once they do.
+
 ## 1.1.0 (Minecraft 26.2, Fabric)
 
 The camera now has a full survival loop: **shoot on a memory card, edit at the Editing Station, print, and hang

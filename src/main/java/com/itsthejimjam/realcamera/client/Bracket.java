@@ -25,7 +25,7 @@ public final class Bracket {
 	}
 
 	public static boolean on() {
-		return framesIdx != 0;
+		return PhotoCapture.EXPERIMENTAL && framesIdx != 0;
 	}
 
 	public static int frames() {

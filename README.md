@@ -44,8 +44,7 @@ renders real optical depth of field. Every photo is written out as a PNG on your
 - **Composition aids** — aspect-ratio framing guides, rule-of-thirds / golden / centre
   grids, a focus-peaking and clipping-warning overlay.
 - **Output** — photos at 1× to 4× your screen size as 16-bit or 8-bit PNG, long exposure,
-  double exposure, exposure bracketing with in-mod HDR merge, and an optional 16-bit RAW
-  file.
+  and double exposure.
 
 ## Crafting
 
@@ -145,17 +144,6 @@ C:\Users\<you>\AppData\Roaming\.minecraft\screenshots\
 
 If you run a custom launcher (CurseForge, Modrinth App, Prism, MultiMC, …), it's the `screenshots` folder
 inside that instance / profile's game folder instead. Pick another folder at the station or on the **Shot** tab.
-
-**Bracketing** is merged into one 16-bit HDR file (`..._HDR.png`) by default. Set **Bracket
-Files** (Shot tab) to *Save Each* to get every exposure as its own JPEG with real EXIF
-(`..._BRACKET_1of3_...`) and combine them yourself in an HDR / photo editor (Lightroom,
-Photoshop, Darktable, …).
-
-**RAW File** (Shot tab) additionally saves a 16-bit `..._RAW.png` next to each
-photo, without the camera's contrast and grade baked in, for more room to edit.
-
-HDR merge and RAW mode both run while an [Iris](https://modrinth.com/mod/iris) shader pack is
-active. Without one, a bracket saves its frames as separate JPEGs and RAW mode is skipped.
 
 ## Install
 

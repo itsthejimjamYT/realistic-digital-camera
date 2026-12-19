@@ -187,6 +187,12 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		click(RIGHT);
 		ctx.waitTicks(80);
 		check("print hung on the wall with its picture", () -> printsShown() == 1);
+		check("a block frame uses the whole block texture, not one pixel of it", () -> {
+			float[] f = com.itsthejimjam.realcamera.client.print.PrintFrame.testSpan("minecraft:spruce_planks");
+			note("  spruce planks frame: u " + f[0] + ".." + f[1] + " of " + f[2] + ".." + f[3] + ", v " + f[4] + ".." + f[5] + " of " + f[6] + ".." + f[7]);
+			return f[3] > f[2] && Math.abs(f[0] - f[2]) < 1e-5f && Math.abs(f[1] - f[3]) < 1e-5f
+					&& Math.abs(f[4] - f[6]) < 1e-5f && Math.abs(f[5] - f[7]) < 1e-5f;
+		});
 		checkPrintColour("print_hung");
 	}
 
@@ -240,6 +246,12 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_TAB));
 		ctx.waitTicks(5);
 		check("Tab opens the camera's menu", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.SettingsPanelScreen);
+		check("HDR bracketing and RAW are off, even when a saved setting asks for them", () -> {
+			com.itsthejimjam.realcamera.client.Bracket.setFramesIndex(2);
+			boolean off = !com.itsthejimjam.realcamera.client.Bracket.on() && !com.itsthejimjam.realcamera.client.PhotoCapture.experimental();
+			com.itsthejimjam.realcamera.client.Bracket.resetFrames();
+			return off;
+		});
 		ctx.runOnClient(mc -> McWorld.setScreen(null));
 		ctx.waitTicks(5);
 		ctx.runOnClient(mc -> McWorld.setScreen(new com.itsthejimjam.realcamera.client.menu.CardViewScreen(Mc.screen())));

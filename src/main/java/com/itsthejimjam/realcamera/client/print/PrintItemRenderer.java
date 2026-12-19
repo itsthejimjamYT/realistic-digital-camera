@@ -168,8 +168,8 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 			float u = i == 1 || i == 2 ? 1 : 0;
 			float v = i < 2 ? 1 : 0;
 			if (b.sprite != null) {   // the sprite at the corner's own place on the item instead of the corner of the texture
-				u = b.sprite.getU(com.itsthejimjam.realcamera.client.Mc.clamp(c[i * 3] + 0.5f, 0.0f, 1.0f));
-				v = b.sprite.getV(com.itsthejimjam.realcamera.client.Mc.clamp(0.5f - c[i * 3 + 1], 0.0f, 1.0f));
+				u = PrintFrame.u(b.sprite, com.itsthejimjam.realcamera.client.Mc.clamp(c[i * 3] + 0.5f, 0.0f, 1.0f));
+				v = PrintFrame.v(b.sprite, com.itsthejimjam.realcamera.client.Mc.clamp(0.5f - c[i * 3 + 1], 0.0f, 1.0f));
 			}
 			Vtx.put(b.to, p, c[i * 3], c[i * 3 + 1], c[i * 3 + 2], b.color, u, v, overlay, light, nx, ny, nz);
 		}

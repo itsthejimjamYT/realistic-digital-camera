@@ -163,7 +163,7 @@ public final class PhotoCapture {
 		warmupLeft = packNeedsSettle ? packSettleFrames : bracketEvs != null ? 8 : 3;
 		readbackInFlight = false;
 		sampleThisFrame = false;
-		if (JbsConfig.get().saveRawFile && bracketEvs == null && doubleExposure == 0 && !wantsRawFile()) {
+		if (EXPERIMENTAL && JbsConfig.get().saveRawFile && bracketEvs == null && doubleExposure == 0 && !wantsRawFile()) {
 			Toast.show(rawRefusal("RAW file"));
 		}
 		if (bracketEvs != null && JbsConfig.get().autoMergeHdr && !wantsHdrMerge()) {
@@ -231,9 +231,20 @@ public final class PhotoCapture {
 				&& Math.max(overrideWidth(), overrideHeight()) <= RAW_MAX_EDGE;
 	}
 
+	/**
+	 * HDR bracketing and RAW files: still experimental, so off and out of the menu on every version (James 2026-12-19: "these
+	 * are still experimental and not working properly yet"). The code stays; true brings both back. A setting saved while they
+	 * were offered is kept in the config file but has no effect.
+	 */
+	public static final boolean EXPERIMENTAL = false;
+
+	public static boolean experimental() {
+		return EXPERIMENTAL;
+	}
+
 	/** A 16-bit RAW file is saved next to this photo (single shot or long exposure). */
 	public static boolean wantsRawFile() {
-		return JbsConfig.get().saveRawFile && bracketEvs == null && doubleExposure == 0 && hdrPossible();
+		return EXPERIMENTAL && JbsConfig.get().saveRawFile && bracketEvs == null && doubleExposure == 0 && hdrPossible();
 	}
 
 	/** This bracket's frames are fused into one 16-bit file ({@link HdrMerge}) instead of saved one by one. */

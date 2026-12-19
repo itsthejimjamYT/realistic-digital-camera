@@ -180,10 +180,10 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 					// the model's x runs to the viewer's left, a texture's u to the right
 					float bx = i + 1 - w / 2.0f;
 					float by = j + 1 - h / 2.0f;
-					ul = sprite.getU(bx - l);
-					ur = sprite.getU(bx - r);
-					vLo = sprite.getV(by - lo);
-					vHi = sprite.getV(by - hi);
+					ul = PrintFrame.u(sprite, bx - l);
+					ur = PrintFrame.u(sprite, bx - r);
+					vLo = PrintFrame.v(sprite, by - lo);
+					vHi = PrintFrame.v(sprite, by - hi);
 				}
 				vertex(pose, b, l, lo, -Z, ul, vLo, 0, 0, -1, light, color);
 				vertex(pose, b, r, lo, -Z, ur, vLo, 0, 0, -1, light, color);
@@ -226,8 +226,8 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 	private static void vertex(PoseStack.Pose pose, Rim b, float x, float y, float z, float u, float v,
 			int nx, int ny, int nz, int light, int tint) {
 		if (b.sprite != null) {
-			u = b.sprite.getU(u);
-			v = b.sprite.getV(v / 16.0f);
+			u = PrintFrame.u(b.sprite, u);
+			v = PrintFrame.v(b.sprite, v / 16.0f);
 		}
 		vertex(pose, b.to, x, y, z, u, v, nx, ny, nz, light, tint);
 	}

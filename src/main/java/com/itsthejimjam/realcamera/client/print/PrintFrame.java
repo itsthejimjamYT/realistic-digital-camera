@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** What a print's frame looks like, from the item it was made with ({@code Print.frame}). */
-final class PrintFrame {
+public final class PrintFrame {
 
 	/** {@code sprite} null: the paper's own white border in {@code color}; else a frame cut from that block texture. */
 	record Look(TextureAtlasSprite sprite, int color) {
@@ -87,5 +87,27 @@ final class PrintFrame {
 			out |= ((a >>> s & 255) * (b >>> s & 255) + 127) / 255 << s;
 		}
 		return out;
+	}
+
+	/** A place on the sprite, 0..1 across it. Before 1.20.2 the game's getU / getV take texture pixels, 0..16 (1.20.1 read: x / 16;
+	 * 1.20.4: 0..1): given 0..1 there, every frame showed one pixel of the block, a plain colour (James 2026-12-19, 1.19.2). */
+	public static float u(TextureAtlasSprite s, float f) {
+		//? if <1.20.2 {
+		/*return s.getU(f * 16.0f);
+		*///?} else
+		return s.getU(f);
+	}
+
+	public static float v(TextureAtlasSprite s, float f) {
+		//? if <1.20.2 {
+		/*return s.getV(f * 16.0f);
+		*///?} else
+		return s.getV(f);
+	}
+
+	/** For the game test: a block frame's texture across the whole sprite? {u(0), u(1), sprite's u0, u1, v(0), v(1), v0, v1}. */
+	public static float[] testSpan(String frame) {
+		TextureAtlasSprite s = of(frame).sprite();
+		return s == null ? null : new float[] {u(s, 0), u(s, 1), s.getU0(), s.getU1(), v(s, 0), v(s, 1), s.getV0(), s.getV1()};
 	}
 }
