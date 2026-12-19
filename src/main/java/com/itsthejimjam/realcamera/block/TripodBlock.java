@@ -47,7 +47,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class TripodBlock extends BaseEntityBlock {
 
-	//? if <26.3
+	//? if <26.3 && >=1.20.3
 	public static final MapCodec<TripodBlock> CODEC = simpleCodec(TripodBlock::new);
 	public static final BooleanProperty MOUNTED = BooleanProperty.create("mounted");
 	public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
@@ -86,7 +86,7 @@ public class TripodBlock extends BaseEntityBlock {
 				.setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
 	}
 
-	//? if <26.3 {
+	//? if <26.3 && >=1.20.3 {
 	@Override
 	protected MapCodec<TripodBlock> codec() {
 		return CODEC;
@@ -277,7 +277,10 @@ public class TripodBlock extends BaseEntityBlock {
 	}
 
 	@Override
+	//? if >=1.20.2 {
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+	//?} else
+	/*public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {*/
 		if (!level.isClientSide()) {
 			BlockPos bp = basePos(state, pos);
 			popCamera(level, bp);
@@ -294,7 +297,10 @@ public class TripodBlock extends BaseEntityBlock {
 				}
 			}
 		}
+		//? if >=1.20.2 {
 		return super.playerWillDestroy(level, pos, state, player);
+		//?} else
+		/*super.playerWillDestroy(level, pos, state, player);*/
 	}
 
 	private static void popCamera(Level level, BlockPos basePos) {

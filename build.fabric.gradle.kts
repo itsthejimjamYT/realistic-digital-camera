@@ -55,6 +55,7 @@ if (sc.current.parsed >= "1.21.2") sourceSets.main { java.exclude("com/itsthejim
 if (sc.current.parsed < "1.21.2") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/mixin/PrintPreviewMixin.java") }   // Fabric's render event there (PhotoModeClient)
 if (sc.current.parsed < "1.21.4") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/mixin/ItemLayerAccessor.java", "com/itsthejimjam/realcamera/client/mixin/ItemLayersAccessor.java", "com/itsthejimjam/realcamera/client/mixin/SpecialModelRenderersAccessor.java") }   // no item render states or special models
 if (sc.current.parsed >= "1.20") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/GuiGraphics.java") }
+if (sc.current.parsed < "1.20.2") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/mixin/ShapedRecipeAccessor.java") }   // no recipe pattern; CardRecipe copies through the getters
 if (sc.current.parsed >= "1.20.5") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/foreign/**") }
 if (sc.current.parsed >= "1.19.4") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/PropItem.java") }
 if (sc.current.parsed >= "1.19.3") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/BuiltInRegistries.java", "com/itsthejimjam/realcamera/legacy/Registries.java", "com/itsthejimjam/realcamera/legacy/Joml.java", "com/itsthejimjam/realcamera/legacy/DataValue.java") }

@@ -240,8 +240,10 @@ public class PhotoEditScreen extends Screen {
 		float partialTick = 0.0f;
 	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	//?} else {
+	//?} else if >=1.20.2 {
 	/*public void renderBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	*///?} else {
+	/*public void renderBackground(GuiGraphicsExtractor g) {
 	*///?}
 		g.fill(0, 0, this.width, this.height, 0xFF141416);   // a plain dark room, to judge the picture by
 	}
@@ -257,7 +259,10 @@ public class PhotoEditScreen extends Screen {
 	/*public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 	*///?} else {
 	/*public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		this.renderBackground(g, mouseX, mouseY, partialTick);
+		//? if >=1.20.2 {
+		/^this.renderBackground(g, mouseX, mouseY, partialTick);^/
+		//?} else
+		/^this.renderBackground(g);^/
 	*///?}
 		Ui.measure();
 		float areaW = Ui.w() - 310.0f - 42.0f;
@@ -414,7 +419,12 @@ public class PhotoEditScreen extends Screen {
 	}
 
 	@Override
+	//? if >=1.20.2 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+	//?} else {
+	/*public boolean mouseScrolled(double x, double y, double scrollY) {
+		double scrollX = 0;
+	*///?}
 		if (scrollY != 0 && !saving) {
 			Ui.measure();
 			WIN.wheel(Ui.fromGui(x), Ui.fromGui(y), scrollY > 0 ? 1 : -1, Input.shiftHeld());

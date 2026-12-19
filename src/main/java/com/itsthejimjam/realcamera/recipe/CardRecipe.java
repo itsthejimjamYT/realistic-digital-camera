@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+//? if >=1.20.2
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 
 /**
@@ -35,7 +36,13 @@ public class CardRecipe extends ShapedRecipe {
 		this.shape = shape;
 		this.made = made;
 	}
-	//?} else {
+	//?} else if <1.20.2 {
+	/*/^* The same recipe as the game's own one read from the same file. ^/
+	CardRecipe(ShapedRecipe r) {
+		super(r.getId(), r.getGroup(), r.category(), r.getWidth(), r.getHeight(), r.getIngredients(), r.getResultItem(null),
+				r.showNotification());
+	}
+	*///?} else {
 	/*/^* The same recipe as the game's own one read from the same file. ^/
 	CardRecipe(ShapedRecipe r) {
 		super(group(r), r.category(), ((com.itsthejimjam.realcamera.mixin.ShapedRecipeAccessor) r).realcamera$pattern(),
@@ -93,12 +100,32 @@ public class CardRecipe extends ShapedRecipe {
 	private static final MapCodec<ShapedRecipe> CODEC = RecipeSerializer.SHAPED_RECIPE.codec().xmap(CardRecipe::new, r -> r);
 	private static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipe> STREAM_CODEC =
 			RecipeSerializer.SHAPED_RECIPE.streamCodec().map(CardRecipe::new, r -> r);
-	*///?} else {
+	*///?} else if >=1.20.2 {
 	/*// The game's own shaped recipe codec and packet calls (a whole codec, not a map codec, before 1.20.5)
 	private static final com.mojang.serialization.Codec<ShapedRecipe> CODEC = RecipeSerializer.SHAPED_RECIPE.codec().xmap(CardRecipe::new, r -> r);
 	private static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipe> STREAM_CODEC = StreamCodec.of(
 			(buf, r) -> RecipeSerializer.SHAPED_RECIPE.toNetwork(buf, r), buf -> new CardRecipe(RecipeSerializer.SHAPED_RECIPE.fromNetwork(buf)));
 	*///?}
 
+	//? if >=1.20.2 {
 	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = Recipes.serializer(CODEC, STREAM_CODEC);
+	//?} else {
+	/*// before 1.20.2: the game's shaped recipe reader, which reads JSON with the recipe's name
+	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = new RecipeSerializer<>() {
+		@Override
+		public ShapedRecipe fromJson(net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json) {
+			return new CardRecipe(RecipeSerializer.SHAPED_RECIPE.fromJson(id, json));
+		}
+
+		@Override
+		public ShapedRecipe fromNetwork(net.minecraft.resources.ResourceLocation id, net.minecraft.network.FriendlyByteBuf buf) {
+			return new CardRecipe(RecipeSerializer.SHAPED_RECIPE.fromNetwork(id, buf));
+		}
+
+		@Override
+		public void toNetwork(net.minecraft.network.FriendlyByteBuf buf, ShapedRecipe recipe) {
+			RecipeSerializer.SHAPED_RECIPE.toNetwork(buf, recipe);
+		}
+	};
+	*///?}
 }

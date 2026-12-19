@@ -334,12 +334,20 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	}
 
 	@Override
+	//? if >=1.20.2 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+	//?} else {
+	/*public boolean mouseScrolled(double x, double y, double scrollY) {
+		double scrollX = 0;
+	*///?}
 		if (over(x, y, 0, 0, SIDE, EditingStationMenu.INV_Y - 12)) {
 			topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow - (int) Math.signum(scrollY), 0, Math.max(0, rows() - ROWS));
 			return true;
 		}
+		//? if >=1.20.2 {
 		return super.mouseScrolled(x, y, scrollX, scrollY);
+		//?} else
+		/*return super.mouseScrolled(x, y, scrollY);*/
 	}
 
 	// ------------------------------------------------------------------ drawing

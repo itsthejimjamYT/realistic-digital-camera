@@ -89,14 +89,22 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 			CraftingInput input = craft.asCraftInput();
 			//?} else
 			/*TransientCraftingContainer input = craft;*/
+			//? if >=1.20.2 {
 			java.util.Optional<RecipeHolder<WorkbenchRecipe>> match =
 					serverLevel.recipeAccess().getRecipeFor(PhotoMode.WORKBENCH_RECIPE_TYPE, input, serverLevel);
+			//?} else {
+			/*java.util.Optional<RecipeHolder<WorkbenchRecipe>> match =
+					serverLevel.recipeAccess().getRecipeFor(PhotoMode.WORKBENCH_RECIPE_TYPE, input, serverLevel).map(RecipeHolder::of);
+			*///?}
 			//? if >=26.1 {
 			ItemStack out = match.map(h -> h.value().assemble(input)).orElse(ItemStack.EMPTY);
 			//?} else
 			/*ItemStack out = match.map(h -> h.value().assemble(input, serverLevel.registryAccess())).orElse(ItemStack.EMPTY);*/
 			result.setItem(0, out);
+			//? if >=1.20.2 {
 			result.setRecipeUsed(match.orElse(null));
+			//?} else
+			/*result.setRecipeUsed(match.map(RecipeHolder::value).orElse(null));*/
 			if (player instanceof ServerPlayer sp) {
 				sp.connection.send(new ClientboundContainerSetSlotPacket(containerId, incrementStateId(), RESULT, out));
 			}

@@ -172,8 +172,10 @@ public class CardViewScreen extends Screen {
 		float partialTick = 0.0f;
 	*///?} else if >=26.1 {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-	//?} else {
+	//?} else if >=1.20.2 {
 	/*public void renderBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	*///?} else {
+	/*public void renderBackground(GuiGraphicsExtractor g) {
 	*///?}
 		g.fill(0, 0, this.width, this.height, 0xA0000000);
 	}
@@ -189,7 +191,10 @@ public class CardViewScreen extends Screen {
 	/*public void render(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 	*///?} else {
 	/*public void render(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-		this.renderBackground(g, mx, my, partialTick);
+		//? if >=1.20.2 {
+		/^this.renderBackground(g, mx, my, partialTick);^/
+		//?} else
+		/^this.renderBackground(g);^/
 	*///?}
 		int x = left();
 		int y = top();
@@ -267,7 +272,12 @@ public class CardViewScreen extends Screen {
 	}
 
 	@Override
+	//? if >=1.20.2 {
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+	//?} else {
+	/*public boolean mouseScrolled(double x, double y, double scrollY) {
+		double scrollX = 0;
+	*///?}
 		topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow - (int) Math.signum(scrollY), 0, Math.max(0, rows() - ROWS));
 		return true;
 	}

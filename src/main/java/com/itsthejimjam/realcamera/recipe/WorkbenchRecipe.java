@@ -37,9 +37,27 @@ import net.minecraft.world.level.Level;
  * {@link net.minecraft.world.item.crafting.ShapedRecipePattern} is still 3×3-capped, so
  * this parses and matches its own pattern).
  */
+//? if >=1.20.2 {
 public class WorkbenchRecipe implements Recipe<CraftingInput> {
+//?} else
+/*public class WorkbenchRecipe implements Recipe<CraftingInput>, Recipes.Named {*/
 
 	public static final int MAX = 7;
+
+	//? if <1.20.2 {
+	/*// before 1.20.2 the recipe knows its own name (Recipes sets it once read)
+	private net.minecraft.resources.ResourceLocation id;
+
+	@Override
+	public void realcamera$name(net.minecraft.resources.ResourceLocation id) {
+		this.id = id;
+	}
+
+	@Override
+	public net.minecraft.resources.ResourceLocation getId() {
+		return id;
+	}
+	*///?}
 
 	private final List<String> patternRows;
 	private final Map<String, Ingredient> key;

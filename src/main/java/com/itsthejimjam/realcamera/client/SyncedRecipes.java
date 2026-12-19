@@ -49,8 +49,13 @@ public final class SyncedRecipes {
 		/*return List.of();
 		*///?} else {
 		/*var connection = net.minecraft.client.Minecraft.getInstance().getConnection();
-		return connection == null ? List.of()
-				: List.copyOf(connection.getRecipeManager().getAllRecipesFor(PhotoMode.WORKBENCH_RECIPE_TYPE));
+		if (connection == null) {
+			return List.of();
+		}
+		//? if >=1.20.2 {
+		return List.copyOf(connection.getRecipeManager().getAllRecipesFor(PhotoMode.WORKBENCH_RECIPE_TYPE));
+		//?} else
+		/^return connection.getRecipeManager().getAllRecipesFor(PhotoMode.WORKBENCH_RECIPE_TYPE).stream().map(RecipeHolder::of).toList();^/
 		*///?}
 	}
 }

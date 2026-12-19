@@ -251,9 +251,8 @@ public final class PhotoModeSession {
 
 	/** True while the server is still working through a {@link #stepWorldTicks} request. */
 	public static boolean isWorldStepping() {
-		Minecraft mc = Minecraft.getInstance();
-		return mc.getSingleplayerServer() != null
-				&& (stepQueued || mc.getSingleplayerServer().tickRateManager().frozenTicksToRun() > 0);
+		var server = Minecraft.getInstance().getSingleplayerServer();
+		return server != null && (stepQueued || server.tickRateManager().frozenTicksToRun() > 0);
 	}
 
 	public static boolean isActive() {

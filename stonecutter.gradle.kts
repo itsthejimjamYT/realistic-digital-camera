@@ -104,6 +104,9 @@ stonecutter parameters {
 		string(current.parsed < "1.20.2") {
 			replace("net.minecraft.client.resources.PlayerSkin", "com.itsthejimjam.realcamera.legacy.PlayerSkin")
 			replace("super.getSkin()", "new com.itsthejimjam.realcamera.legacy.PlayerSkin(super.getSkinTextureLocation(), super.getModelName())")
+			// recipes knew their own names and were read from JSON (legacy/RecipeHolder, legacy/LegacyIngredient, Recipes)
+			replace("net.minecraft.world.item.crafting.RecipeHolder", "com.itsthejimjam.realcamera.legacy.RecipeHolder")
+			replace("Ingredient.CODEC", "com.itsthejimjam.realcamera.legacy.LegacyIngredient.CODEC")
 		}
 		// Before 1.20.3 there is no tick rate manager: legacy/TickRateManager.java stands in for it.
 		string(current.parsed < "1.20.3") {

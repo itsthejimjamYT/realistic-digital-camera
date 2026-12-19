@@ -64,6 +64,18 @@ public final class TickRateManager {
 		return true;
 	}
 
+	/** As the game's: ticks a frozen world is still to run (realcamera's long exposure steps it). */
+	public int frozenTicksToRun() {
+		return frozenTicksToRun;
+	}
+
+	public void setFrozenTicksToRun(int ticks) {
+		frozenTicksToRun = ticks;
+		if (server) {
+			CLIENT.frozenTicksToRun = ticks;
+		}
+	}
+
 	public boolean runsNormally() {
 		return runGameElements;
 	}
