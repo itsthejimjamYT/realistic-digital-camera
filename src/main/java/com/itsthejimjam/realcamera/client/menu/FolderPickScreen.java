@@ -232,7 +232,7 @@ public class FolderPickScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		top = Math.clamp(top - (int) Math.signum(scrollY) * 3, 0, Math.max(0, rows() - ROWS));
+		top = com.itsthejimjam.realcamera.client.Mc.clamp(top - (int) Math.signum(scrollY) * 3, 0, Math.max(0, rows() - ROWS));
 		return true;
 	}
 
@@ -267,7 +267,7 @@ public class FolderPickScreen extends Screen {
 	public boolean testClick(String name) {
 		for (int r = 0; r < rows(); r++) {
 			if (name(r).equals(name)) {
-				top = Math.clamp(r, 0, Math.max(0, rows() - ROWS));
+				top = com.itsthejimjam.realcamera.client.Mc.clamp(r, 0, Math.max(0, rows() - ROWS));
 				double gx = left() + 20;
 				double gy = topY() + LIST_Y + (r - top) * ROW + 4;
 				if (rowAt(gx, gy) != r) {

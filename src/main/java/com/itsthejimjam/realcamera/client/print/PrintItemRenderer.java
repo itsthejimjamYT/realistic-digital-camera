@@ -134,7 +134,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		float edge = sprite == null ? EDGE : PrintFrame.BLOCK_EDGE;
 		out.submitCustomGeometry(pose, RenderTypes.entitySolid(sprite == null ? PAPER : sprite.atlasLocation()), (p, b0) -> {
 			// a block's frame: its texture once over the whole item, so the frame is the texture's own edge
-			VertexConsumer b = sprite == null ? new Painted(b0, null, look.color()) : new Painted(b0, sprite, look.color());
+			Paint b = new Paint(b0, sprite, look.color());
 			if (shown) {
 				float px = x - edge;
 				float py = y - edge;
@@ -153,104 +153,29 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		});
 		if (shown) {
 			out.submitCustomGeometry(pose, RenderTypes.entitySolid(print.photo),
-					(p, b) -> front(p, b, edge - x, edge - y, x - edge, y - edge, light, overlay));
+					(p, b) -> front(p, new Paint(b, null, -1), edge - x, edge - y, x - edge, y - edge, light, overlay));
 		}
 		pose.popPose();
 	}
 
-	private static void front(PoseStack.Pose p, VertexConsumer b, float x0, float y0, float x1, float y1, int light, int overlay) {
+	private static void front(PoseStack.Pose p, Paint b, float x0, float y0, float x1, float y1, int light, int overlay) {
 		quad(p, b, light, overlay, 0, 0, 1, x0, y0, Z, x1, y0, Z, x1, y1, Z, x0, y1, Z);
 	}
 
 	/** Corners from the bottom left, anticlockwise as seen from outside. */
-	private static void quad(PoseStack.Pose p, VertexConsumer b, int light, int overlay, int nx, int ny, int nz, float... c) {
+	private static void quad(PoseStack.Pose p, Paint b, int light, int overlay, int nx, int ny, int nz, float... c) {
 		for (int i = 0; i < 4; i++) {
-			if (b instanceof Painted painted && painted.sprite != null) {
-				painted.at(c[i * 3] + 0.5f, 0.5f - c[i * 3 + 1]);
+			float u = i == 1 || i == 2 ? 1 : 0;
+			float v = i < 2 ? 1 : 0;
+			if (b.sprite != null) {   // the sprite at the corner's own place on the item instead of the corner of the texture
+				u = b.sprite.getU(com.itsthejimjam.realcamera.client.Mc.clamp(c[i * 3] + 0.5f, 0.0f, 1.0f));
+				v = b.sprite.getV(com.itsthejimjam.realcamera.client.Mc.clamp(0.5f - c[i * 3 + 1], 0.0f, 1.0f));
 			}
-			b.addVertex(p, c[i * 3], c[i * 3 + 1], c[i * 3 + 2]).setColor(-1).setUv(i == 1 || i == 2 ? 1 : 0, i < 2 ? 1 : 0)
-					.setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+			Vtx.put(b.to, p, c[i * 3], c[i * 3 + 1], c[i * 3 + 2], b.color, u, v, overlay, light, nx, ny, nz);
 		}
 	}
 
-	/** Passes vertices on in the frame's colour, and with a sprite at the place {@link #at} gave instead of the corner's own. */
-	private static final class Painted implements VertexConsumer {
-		private final VertexConsumer to;
-		private final TextureAtlasSprite sprite;
-		private final int color;
-		private float u, v;
-
-		Painted(VertexConsumer to, TextureAtlasSprite sprite, int color) {
-			this.to = to;
-			this.sprite = sprite;
-			this.color = color;
-		}
-
-		void at(float u, float v) {
-			this.u = Math.clamp(u, 0.0f, 1.0f);
-			this.v = Math.clamp(v, 0.0f, 1.0f);
-		}
-
-		@Override
-		public VertexConsumer addVertex(float x, float y, float z) {
-			to.addVertex(x, y, z);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setColor(int r, int g, int b, int a) {
-			to.setColor(color);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setColor(int white) {
-			to.setColor(color);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv(float cornerU, float cornerV) {
-			if (sprite == null) {
-				to.setUv(cornerU, cornerV);
-			} else {
-				to.setUv(sprite.getU(u), sprite.getV(v));
-			}
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv1(int a, int b) {
-			to.setUv1(a, b);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv2(int a, int b) {
-			to.setUv2(a, b);
-			return this;
-		}
-
-		//? if >=26.3 {
-		/*@Override
-		public VertexConsumer setUv3(float u3, float v3) {
-			to.setUv3(u3, v3);
-			return this;
-		}
-		*///?}
-
-		@Override
-		public VertexConsumer setNormal(float x, float y, float z) {
-			to.setNormal(x, y, z);
-			return this;
-		}
-
-		//? if >=1.21.11 {
-		@Override
-		public VertexConsumer setLineWidth(float width) {
-			to.setLineWidth(width);
-			return this;
-		}
-		//?}
+	/** Where the vertices go, in the frame's colour, and with a sprite: that sprite at each corner's place on the item. */
+	private record Paint(VertexConsumer to, TextureAtlasSprite sprite, int color) {
 	}
 }

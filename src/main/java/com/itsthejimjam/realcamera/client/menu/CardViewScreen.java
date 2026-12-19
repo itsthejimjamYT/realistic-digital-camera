@@ -85,7 +85,7 @@ public class CardViewScreen extends Screen {
 		if (picked == null || !photos.contains(picked)) {
 			picked = photos.isEmpty() ? null : photos.getFirst();
 		}
-		topRow = Math.clamp(topRow, 0, Math.max(0, rows() - ROWS));
+		topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow, 0, Math.max(0, rows() - ROWS));
 	}
 
 	private void erase(boolean all) {
@@ -268,7 +268,7 @@ public class CardViewScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
-		topRow = Math.clamp(topRow - (int) Math.signum(scrollY), 0, Math.max(0, rows() - ROWS));
+		topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow - (int) Math.signum(scrollY), 0, Math.max(0, rows() - ROWS));
 		return true;
 	}
 
@@ -289,7 +289,7 @@ public class CardViewScreen extends Screen {
 			if (to >= 0 && to < photos.size()) {
 				picked = photos.get(to);
 				sure = -1;
-				topRow = Math.clamp(topRow, Math.max(0, to / COLS - ROWS + 1), to / COLS);
+				topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow, Math.max(0, to / COLS - ROWS + 1), to / COLS);
 			}
 		}
 		return true;

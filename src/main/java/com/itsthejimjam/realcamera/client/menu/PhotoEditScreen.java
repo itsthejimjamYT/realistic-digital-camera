@@ -61,7 +61,7 @@ public class PhotoEditScreen extends Screen {
 		settled = opened;
 		seen = opened;
 		var window = this.minecraft.getWindow();
-		int edge = Math.clamp(Math.max(window.getWidth(), window.getHeight()), 640, PREVIEW_EDGE);
+		int edge = com.itsthejimjam.realcamera.client.Mc.clamp(Math.max(window.getWidth(), window.getHeight()), 640, PREVIEW_EDGE);
 		EditingStationScreen.READER.execute(() -> {
 			NativeImage pixels = null;
 			try {

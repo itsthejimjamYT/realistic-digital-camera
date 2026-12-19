@@ -85,7 +85,10 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 			if (!(level instanceof ServerLevel serverLevel)) {
 				return;
 			}
+			//? if >=1.21 {
 			CraftingInput input = craft.asCraftInput();
+			//?} else
+			/*TransientCraftingContainer input = craft;*/
 			java.util.Optional<RecipeHolder<WorkbenchRecipe>> match =
 					serverLevel.recipeAccess().getRecipeFor(PhotoMode.WORKBENCH_RECIPE_TYPE, input, serverLevel);
 			//? if >=26.1 {

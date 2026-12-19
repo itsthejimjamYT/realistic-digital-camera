@@ -57,6 +57,14 @@ stonecutter parameters {
 			replace(".noCollision()", ".noCollission()")   // the game's own spelling before 1.21.9
 		}
 		string(current.parsed < "1.21.11") { replace("RenderTypes.entity", "RenderType.entity") }   // realcamera's prints
+		string(current.parsed < "1.21") {   // realcamera's recipes: the crafting grid itself is the input before 1.21
+			replace("item.crafting.CraftingInput;", "inventory.CraftingContainer;")
+			replace("CraftingInput input", "CraftingContainer input")
+			replace("Recipe<CraftingInput>", "Recipe<CraftingContainer>")
+			replace("input.width()", "input.getWidth()")
+			replace("input.height()", "input.getHeight()")
+			replace("input.items()", "input.getItems()")
+		}
 		string(current.parsed < "1.21.2") {   // realcamera's own
 			replace("ITEM.getValue(", "ITEM.get(")
 			replace("net.minecraft.client.player.ClientInput", "net.minecraft.client.player.Input")

@@ -20,6 +20,8 @@ val pmPostQuad = (extra.properties["pm.postQuad"] as Boolean?) ?: false
 val pmLegacyPost = (extra.properties["pm.legacyPost"] as Boolean?) ?: false
 val pmOldItemModels = (extra.properties["pm.oldItemModels"] as Boolean?) ?: false
 val pmOldIngredients = (extra.properties["pm.oldIngredients"] as Boolean?) ?: false
+val pmOldDataFolders = (extra.properties["pm.oldDataFolders"] as Boolean?) ?: false
+val pmOldResult = (extra.properties["pm.oldResult"] as Boolean?) ?: false
 
 // Before 1.21.4 there are no item model definitions (assets/*/items): the camera body picks its lens model by an override on
 // a custom_model_data number (the place of the lens's case in items/camera_body.json, from 1; PhotoMode.LENS_MODELS has the
@@ -77,6 +79,16 @@ tasks.named<ProcessResources>("processResources") {
 		filesMatching("assets/realcamera/models/item/print.json") { filter { line -> if (line == "}") print else line } }
 	} else {
 		exclude("assets/realcamera/models/item/print_photo.json")
+	}
+	// Before 1.20.5 a crafted item is {"item": id, "count": n}, not {"id": id}.
+	inputs.property("oldResult", pmOldResult)
+	if (pmOldResult) filesMatching("data/realcamera/recipe/*.json") { filter { line -> line.replace("\"id\": ", "\"item\": ") } }
+	// Before 1.21 the data folders have plural names.
+	inputs.property("oldDataFolders", pmOldDataFolders)
+	if (pmOldDataFolders) {
+		filesMatching("data/realcamera/recipe/**") { path = path.replace("/recipe/", "/recipes/") }
+		filesMatching("data/realcamera/loot_table/**") { path = path.replace("/loot_table/", "/loot_tables/") }
+		includeEmptyDirs = false
 	}
 	// Before 1.21.2 a recipe's ingredient is {"item": id} or {"tag": id}, not the bare id or "#tag".
 	inputs.property("oldIngredients", pmOldIngredients)

@@ -40,7 +40,13 @@ final class PrintFrame {
 			//? if >=26.4 {
 			/*return new Look(null, 0xFF000000 | com.itsthejimjam.realcamera.client.mixin.DyedItemColorAccessor.realcamera$dyeColors().pick(dye));
 			*///?} else
+			//? if >=1.21 {
 			return new Look(null, 0xFF000000 | dye.getTextureDiffuseColor());
+			//?} else {
+			/*// before 1.21 the same colour as 0..1 floats (made from it: each byte / 255)
+			float[] c = dye.getTextureDiffuseColors();
+			return new Look(null, 0xFF000000 | Math.round(c[0] * 255) << 16 | Math.round(c[1] * 255) << 8 | Math.round(c[2] * 255));
+			*///?}
 		}
 		if (!(item instanceof BlockItem block)) {
 			return PAPER;

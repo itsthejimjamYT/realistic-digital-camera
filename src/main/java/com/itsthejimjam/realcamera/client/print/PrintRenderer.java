@@ -196,8 +196,9 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 	/** The four thin sides. The back lies on the wall and is never seen. */
 	private static void rim(PoseStack.Pose pose, VertexConsumer b0, PrintRenderState s, TextureAtlasSprite sprite, int color, float x, float y) {
 		int light = s.light[s.light.length / 2];
-		// a block's frame: one texel of its texture deep, the texture once along each side
-		VertexConsumer b = sprite == null ? b0 : new Mapped(b0, sprite);
+		// a block's frame: one texel of its texture deep, the texture once along each side (0..1 moved onto the sprite, v onto
+		// its first texel row)
+		Rim b = new Rim(b0, sprite);
 		Tint t = new Tint(color);
 		vertex(pose, b, x, y, -Z, 0, 0, 0, 1, 0, light, t.color);
 		vertex(pose, b, -x, y, -Z, 1, 0, 0, 1, 0, light, t.color);
@@ -219,71 +220,22 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer b, float x, float y, float z, float u, float v,
 			int nx, int ny, int nz, int light, int tint) {
-		b.addVertex(pose, x, y, z).setColor(tint).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-				.setNormal(pose, nx, ny, nz);
+		Vtx.put(b, pose, x, y, z, tint, u, v, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+	}
+
+	private static void vertex(PoseStack.Pose pose, Rim b, float x, float y, float z, float u, float v,
+			int nx, int ny, int nz, int light, int tint) {
+		if (b.sprite != null) {
+			u = b.sprite.getU(u);
+			v = b.sprite.getV(v / 16.0f);
+		}
+		vertex(pose, b.to, x, y, z, u, v, nx, ny, nz, light, tint);
 	}
 
 	private record Tint(int color) {
 	}
 
-	/** Passes vertices on with their 0..1 texture coordinates moved onto a sprite: v onto its first texel row. */
-	private record Mapped(VertexConsumer to, TextureAtlasSprite sprite) implements VertexConsumer {
-		@Override
-		public VertexConsumer addVertex(float x, float y, float z) {
-			to.addVertex(x, y, z);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setColor(int r, int g, int b, int a) {
-			to.setColor(r, g, b, a);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setColor(int color) {
-			to.setColor(color);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv(float u, float v) {
-			to.setUv(sprite.getU(u), sprite.getV(v / 16.0f));
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv1(int u, int v) {
-			to.setUv1(u, v);
-			return this;
-		}
-
-		@Override
-		public VertexConsumer setUv2(int u, int v) {
-			to.setUv2(u, v);
-			return this;
-		}
-
-		//? if >=26.3 {
-		/*@Override
-		public VertexConsumer setUv3(float u3, float v3) {
-			to.setUv3(u3, v3);
-			return this;
-		}
-		*///?}
-
-		@Override
-		public VertexConsumer setNormal(float x, float y, float z) {
-			to.setNormal(x, y, z);
-			return this;
-		}
-
-		//? if >=1.21.11 {
-		@Override
-		public VertexConsumer setLineWidth(float width) {
-			to.setLineWidth(width);
-			return this;
-		}
-		//?}
+	/** The rim's vertices: with a sprite, their 0..1 texture coordinates moved onto it, v onto its first texel row. */
+	private record Rim(VertexConsumer to, TextureAtlasSprite sprite) {
 	}
 }

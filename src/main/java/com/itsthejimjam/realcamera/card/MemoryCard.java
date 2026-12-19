@@ -109,7 +109,7 @@ public class MemoryCard extends Item {
 
 	@Override
 	public int getBarWidth(ItemStack stack) {
-		return Math.clamp(Math.round(13.0f * photos(stack).size() / capacity), 1, 13);
+		return Math.max(1, Math.min(13, Math.round(13.0f * photos(stack).size() / capacity)));
 	}
 
 	@Override

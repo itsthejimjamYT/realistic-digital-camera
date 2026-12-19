@@ -110,6 +110,34 @@ public class PrintEntity extends HangingEntity {
 	}
 	*///?}
 
+	//? if <1.21 {
+	/*// before 1.21 the hanging entity's own box comes from getWidth / getHeight in pixels; the print sets it as 1.21 does
+	// (BlockAttachedEntity.recalculateBoundingBox), and the pixel sizes still serve survives()
+	@Override
+	protected void recalculateBoundingBox() {
+		if (this.direction == null) {
+			return;
+		}
+		AABB box = calculateBoundingBox(this.pos, this.direction);
+		Vec3 centre = box.getCenter();
+		setPosRaw(centre.x, centre.y, centre.z);
+		setBoundingBox(box);
+	}
+
+	@Override
+	public int getWidth() {
+		Print print = print();
+		return 16 * (print == null ? 1 : print.blocksWide());
+	}
+
+	@Override
+	public int getHeight() {
+		Print print = print();
+		return 16 * (print == null ? 1 : print.blocksHigh());
+	}
+	*///?}
+
+	//? if >=1.21
 	@Override
 	protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
 		Print print = print();
@@ -162,7 +190,10 @@ public class PrintEntity extends HangingEntity {
 	}
 
 	@Override
+	//? if >=1.21 {
 	public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
+	//?} else
+	/*public Packet<ClientGamePacketListener> getAddEntityPacket() {*/
 		return new ClientboundAddEntityPacket(this, getDirection().get3DDataValue(), getPos());
 	}
 

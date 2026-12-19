@@ -125,7 +125,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		if (picked == null || !photos.contains(picked)) {
 			picked = photos.isEmpty() ? null : photos.getFirst();
 		}
-		topRow = Math.clamp(topRow, 0, Math.max(0, rows() - ROWS));
+		topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow, 0, Math.max(0, rows() - ROWS));
 	}
 
 	private boolean onCard() {
@@ -336,7 +336,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	@Override
 	public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
 		if (over(x, y, 0, 0, SIDE, EditingStationMenu.INV_Y - 12)) {
-			topRow = Math.clamp(topRow - (int) Math.signum(scrollY), 0, Math.max(0, rows() - ROWS));
+			topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow - (int) Math.signum(scrollY), 0, Math.max(0, rows() - ROWS));
 			return true;
 		}
 		return super.mouseScrolled(x, y, scrollX, scrollY);
