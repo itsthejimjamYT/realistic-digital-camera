@@ -59,7 +59,7 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 	}
 
 	private static int shortEdge(int longPx, int shortPx, int size) {
-		return Mth.clamp(Math.round((float) size * shortPx / longPx), 1, size);
+		return Math.max(1, Math.min(size, Math.round((float) size * shortPx / longPx)));
 	}
 
 	/** Paper a print costs: a sheet a block. */

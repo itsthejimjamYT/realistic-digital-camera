@@ -32,7 +32,7 @@ public final class CameraSounds {
 	 *  how far along its travel the dial now sits — it nudges the pitch so a run toward
 	 *  one end rises and a run toward the other falls. */
 	public static void dialTick(float pos01) {
-		play(TICK, 0.085f, 1.12f + 0.32f * Mth.clamp(pos01, 0.0f, 1.0f));
+		play(TICK, 0.085f, 1.12f + 0.32f * Mc.clamp(pos01, 0.0f, 1.0f));
 	}
 
 	/** A single firm click for a discrete action — resetting a setting to default. */
@@ -49,7 +49,7 @@ public final class CameraSounds {
 			return;
 		}
 		lastZoomSoundMs = now;
-		play(SoundEvents.SPYGLASS_USE, 0.22f, 1.15f + 0.45f * Mth.clamp(pos01, 0.0f, 1.0f));
+		play(SoundEvents.SPYGLASS_USE, 0.22f, 1.15f + 0.45f * Mc.clamp(pos01, 0.0f, 1.0f));
 	}
 
 	/** AF-confirm blip when a focus point is committed. */
@@ -73,6 +73,9 @@ public final class CameraSounds {
 	 *  must not attenuate or pan when the free camera / drone flies away from the player. */
 	private static void play(SoundEvent sound, float volume, float pitch) {
 		Minecraft.getInstance().getSoundManager()
+				//? if <26.4 {
 				.play(SimpleSoundInstance.forUI(sound, pitch, volume));
+				//?} else
+				/*.play(SimpleSoundInstance.forUI(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound), pitch, volume));*/
 	}
 }

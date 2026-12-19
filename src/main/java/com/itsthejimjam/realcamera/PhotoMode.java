@@ -21,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.core.Registry;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -365,8 +366,9 @@ public class PhotoMode implements ModInitializer {
 	}
 
 	private static net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> registerPrintEntity() {
-		net.minecraft.world.entity.EntityType.Builder<com.itsthejimjam.realcamera.print.PrintEntity> builder =
-				net.minecraft.world.entity.EntityType.Builder.of(
+		// (EntityType imported: the name "world.entity.EntityType." is Stonecutter's key for EntityTypes' constants)
+		EntityType.Builder<com.itsthejimjam.realcamera.print.PrintEntity> builder =
+				EntityType.Builder.of(
 						com.itsthejimjam.realcamera.print.PrintEntity::new, net.minecraft.world.entity.MobCategory.MISC);
 		ResourceKey<net.minecraft.world.entity.EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id("print"));
 		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.noLootTable().sized(0.5f, 0.5f)

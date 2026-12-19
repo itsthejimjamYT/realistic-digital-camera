@@ -22,6 +22,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 
 import net.minecraft.client.renderer.PostChain;
+//? if <26.4
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 
@@ -109,6 +110,22 @@ public final class PhotoEdit {
 	}
 
 	/** The edited picture as something the interface can draw (upside down). Closing it does not close the picture. */
+	//? if >=26.4 {
+	/*public net.minecraft.client.renderer.texture.TextureHandle texture() {
+		var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+		return new net.minecraft.client.renderer.texture.TextureHandle() {   // not AutoCloseable: the picture stays open
+			@Override
+			public com.mojang.blaze3d.textures.GpuTextureView textureView() {
+				return edited.getColorTextureView();
+			}
+
+			@Override
+			public com.mojang.blaze3d.textures.GpuSampler sampler() {
+				return sampler;
+			}
+		};
+	}
+	*///?} else {
 	public AbstractTexture texture() {
 		return new AbstractTexture() {
 			{
@@ -124,6 +141,7 @@ public final class PhotoEdit {
 			}
 		};
 	}
+	//?}
 
 	// ------------------------------------------------------------------ files
 

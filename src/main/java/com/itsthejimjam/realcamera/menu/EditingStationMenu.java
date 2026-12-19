@@ -56,6 +56,9 @@ public class EditingStationMenu extends AbstractContainerMenu {
 	}
 
 	private Slot slot(int index, java.util.function.Predicate<ItemStack> accepts) {
+		//? if >=26.4 {
+		/*return new Slot(items, index, SLOT_X[index], SLOT_Y[index], Slot.Section.INPUT) {
+		*///?} else
 		return new Slot(items, index, SLOT_X[index], SLOT_Y[index]) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {

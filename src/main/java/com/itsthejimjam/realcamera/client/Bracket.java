@@ -67,7 +67,7 @@ public final class Bracket {
 	}
 
 	public static void setFramesIndex(int i) {
-		framesIdx = Mth.clamp(i, 0, FRAMES.length - 1);
+		framesIdx = Mc.clamp(i, 0, FRAMES.length - 1);
 	}
 
 	public static void stepFrames(int dir) {
@@ -83,7 +83,7 @@ public final class Bracket {
 	}
 
 	public static void setStepIndex(int i) {
-		stepIdx = Mth.clamp(i, 0, EV_STEPS.length - 1);
+		stepIdx = Mc.clamp(i, 0, EV_STEPS.length - 1);
 	}
 
 	public static void stepStep(int dir) {

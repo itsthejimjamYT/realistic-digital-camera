@@ -29,10 +29,23 @@ stonecutter parameters {
 			replace("com/mojang/blaze3d/systems/GpuSurface", "com/mojang/renderpearl/api/device/GpuSurface")
 			replace("com/mojang/blaze3d/systems/CommandEncoder", "com/mojang/renderpearl/api/commands/CommandEncoder")
 			replace("org.lwjgl.glfw.GLFW", "com.itsthejimjam.realcamera.client.GLFW")
+			// realcamera's own (HdrCapture, tripod and print renderers)
+			replace("com.mojang.blaze3d.PrimitiveTopology", "com.mojang.renderpearl.api.pipeline.PrimitiveTopology")
+			replace("com.mojang.blaze3d.pipeline.BindGroupLayout", "com.mojang.renderpearl.api.pipeline.BindGroupLayout")
+			replace("com.mojang.blaze3d.shaders.UniformType", "com.mojang.renderpearl.api.pipeline.UniformType")
+			replace("com.mojang.blaze3d.systems.RenderPass;", "com.mojang.renderpearl.api.commands.RenderPass;")
+			replace("pose.mulPose(Axis.", "pose.rotate(Axis.")
 		}
 		string(current.parsed >= "26.3" && current.parsed < "26.4") {
 			replace("com.mojang.blaze3d.pipeline.RenderPipeline", "com.mojang.renderpearl.api.pipeline.RenderPipeline")
 			replace("com/mojang/blaze3d/pipeline/RenderPipeline", "com/mojang/renderpearl/api/pipeline/RenderPipeline")
+		}
+		string(current.parsed >= "26.4") {   // realcamera's own (items, menus, HdrCapture)
+			replace("import net.minecraft.world.level.block.SoundType;", "import net.minecraft.world.level.block.sounds.BlockSoundSets;")
+			replace("SoundType.", "BlockSoundSets.")
+			replace("net.minecraft.client.renderer.RenderPipelines;", "net.minecraft.client.renderer.pipeline.RenderPipelines;")
+			replace("RenderPipelines.GUI_TEXTURED", "net.minecraft.client.gui.GuiPipeline.TEXTURED")
+			replace("RenderPipelines.POST_PROCESSING_SNIPPET", "RenderPipelines.GLOBALS_SNIPPET")
 		}
 		string(current.parsed < "1.21.11") { replace("Identifier", "ResourceLocation") }
 		string(current.parsed < "1.21.11") {   // Util moved in 1.21.11

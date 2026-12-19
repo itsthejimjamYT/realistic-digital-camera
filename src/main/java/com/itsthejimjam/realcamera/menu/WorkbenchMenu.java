@@ -51,6 +51,9 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 		this.access = access;
 		this.player = inv.player;
 
+		//? if >=26.4 {
+		/*addSlot(new Slot(result, 0, RESULT_X, RESULT_Y, Slot.Section.RESULT) {
+		*///?} else
 		addSlot(new Slot(result, 0, RESULT_X, RESULT_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
@@ -65,6 +68,9 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 
 		for (int r = 0; r < GRID_H; r++) {
 			for (int c = 0; c < GRID_W; c++) {
+				//? if >=26.4 {
+				/*addSlot(new Slot(craft, c + r * GRID_W, GRID_X + c * 18, GRID_Y + r * 18, Slot.Section.INPUT));
+				*///?} else
 				addSlot(new Slot(craft, c + r * GRID_W, GRID_X + c * 18, GRID_Y + r * 18));
 			}
 		}

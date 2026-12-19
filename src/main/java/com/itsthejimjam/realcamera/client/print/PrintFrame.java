@@ -36,6 +36,9 @@ final class PrintFrame {
 		Item item = BuiltInRegistries.ITEM.getValue(id);
 		DyeColor dye = new ItemStack(item).get(DataComponents.DYE);
 		if (dye != null) {
+			//? if >=26.4 {
+			/*return new Look(null, 0xFF000000 | com.itsthejimjam.realcamera.client.mixin.DyedItemColorAccessor.realcamera$dyeColors().pick(dye));
+			*///?} else
 			return new Look(null, 0xFF000000 | dye.getTextureDiffuseColor());
 		}
 		if (!(item instanceof BlockItem block)) {

@@ -78,7 +78,7 @@ public final class PrintPhotos {
 						return;
 					}
 					Identifier id = PhotoMode.id("print/" + payload.photo());
-					mc.getTextureManager().register(id, new PhotoImages.PhotoTexture(id.toString(), mips));
+					com.itsthejimjam.realcamera.client.print.Textures.register(id, new PhotoImages.PhotoTexture(id.toString(), mips));
 					e.texture = id;
 				});
 			} catch (Exception ex) {
@@ -105,7 +105,7 @@ public final class PrintPhotos {
 
 	private static void release(Entry e) {
 		if (e.texture != null) {
-			Minecraft.getInstance().getTextureManager().release(e.texture);
+			com.itsthejimjam.realcamera.client.print.Textures.release(e.texture);
 		}
 	}
 }

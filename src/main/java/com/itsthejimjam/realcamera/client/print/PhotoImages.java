@@ -24,6 +24,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 
+//? if <26.4
 import net.minecraft.client.renderer.texture.AbstractTexture;
 
 /** Reading saved photos at a smaller size, packing them for a print, and putting them on the graphics card. */
@@ -167,7 +168,31 @@ public final class PhotoImages {
 	}
 
 	/** A photo on the graphics card, smooth and with its smaller copies. Made on the render thread; closes the images. */
-	public static final class PhotoTexture extends AbstractTexture {
+	public static final class PhotoTexture
+			//? if >=26.4 {
+			/*implements net.minecraft.client.renderer.texture.TextureHandle, AutoCloseable {
+		private com.mojang.blaze3d.textures.GpuTexture texture;
+		private com.mojang.blaze3d.textures.GpuTextureView textureView;
+		private com.mojang.blaze3d.textures.GpuSampler sampler;
+
+		@Override
+		public com.mojang.blaze3d.textures.GpuTextureView textureView() {
+			return textureView;
+		}
+
+		@Override
+		public com.mojang.blaze3d.textures.GpuSampler sampler() {
+			return sampler;
+		}
+
+		@Override
+		public void close() {
+			textureView.close();
+			texture.close();
+		}
+		*///?} else {
+			extends AbstractTexture {
+		//?}
 		public final int width;
 		public final int height;
 
@@ -180,6 +205,9 @@ public final class PhotoImages {
 			this.sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR, true);
 			for (int i = 0; i < mips.length; i++) {
 				try (NativeImage level = mips[i]) {
+					//? if >=26.4 {
+					/*level.writeToGpuTexture(device.createCommandEncoder(), this.texture, i, 0, 0, 0);
+					*///?} else
 					device.createCommandEncoder().writeToTexture(this.texture, level, i, 0, 0, 0);
 				}
 			}

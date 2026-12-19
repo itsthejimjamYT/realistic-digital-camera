@@ -166,12 +166,24 @@ public class CardViewScreen extends Screen {
 	}
 
 	@Override
+	//? if >=26.4 {
+	/*public void extractBackground(GuiGraphicsExtractor g) {
+		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
+		float partialTick = 0.0f;
+	*///?} else {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	//?}
 		g.fill(0, 0, this.width, this.height, 0xA0000000);
 	}
 
 	@Override
+	//? if >=26.4 {
+	/*public void extractRenderState(GuiGraphicsExtractor g) {
+		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
+		float partialTick = 0.0f;
+	*///?} else {
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	//?}
 		int x = left();
 		int y = top();
 		g.fill(x - 1, y - 1, x + W + 1, y + H + 1, BORDER);

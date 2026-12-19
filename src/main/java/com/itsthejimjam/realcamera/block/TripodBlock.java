@@ -46,6 +46,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class TripodBlock extends BaseEntityBlock {
 
+	//? if <26.3
 	public static final MapCodec<TripodBlock> CODEC = simpleCodec(TripodBlock::new);
 	public static final BooleanProperty MOUNTED = BooleanProperty.create("mounted");
 	public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
@@ -84,10 +85,12 @@ public class TripodBlock extends BaseEntityBlock {
 				.setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
 	}
 
+	//? if <26.3 {
 	@Override
 	protected MapCodec<TripodBlock> codec() {
 		return CODEC;
 	}
+	//?}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

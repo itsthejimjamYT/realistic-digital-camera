@@ -52,7 +52,7 @@ final class PhotoThumbs {
 
 	private static void release(Thumb t) {
 		if (t.texture != null) {
-			Minecraft.getInstance().getTextureManager().release(t.texture);
+			com.itsthejimjam.realcamera.client.print.Textures.release(t.texture);
 			t.texture = null;
 		}
 	}
@@ -91,7 +91,7 @@ final class PhotoThumbs {
 						return;
 					}
 					Identifier id = PhotoMode.id("thumb/" + next++);
-					mc.getTextureManager().register(id, new PhotoImages.PhotoTexture(id.toString(), mips));
+					com.itsthejimjam.realcamera.client.print.Textures.register(id, new PhotoImages.PhotoTexture(id.toString(), mips));
 					t.texture = id;
 					t.w = loaded.fullW();
 					t.h = loaded.fullH();

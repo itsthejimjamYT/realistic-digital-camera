@@ -3,7 +3,6 @@ package com.itsthejimjam.realcamera.client.print;
 import java.util.function.Consumer;
 
 import com.itsthejimjam.realcamera.PhotoMode;
-import com.itsthejimjam.realcamera.client.mixin.SpecialModelRenderersAccessor;
 import com.itsthejimjam.realcamera.print.Print;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -45,7 +44,11 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	}
 
 	public static void init() {
-		SpecialModelRenderersAccessor.realcamera$ids().put(PhotoMode.id("print"), Unbaked.MAP_CODEC);
+		//? if >=26.4 {
+		/*net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,
+				PhotoMode.id("print"), Unbaked.MAP_CODEC);
+		*///?} else
+		com.itsthejimjam.realcamera.client.mixin.SpecialModelRenderersAccessor.realcamera$ids().put(PhotoMode.id("print"), Unbaked.MAP_CODEC);
 		ExtractItemDecorationsCallback.EVENT.register((g, font, stack, x, y) -> {
 			Print print = stack.get(PhotoMode.PRINT);
 			if (print == null) {
@@ -184,6 +187,14 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 			to.setUv2(a, b);
 			return this;
 		}
+
+		//? if >=26.3 {
+		/*@Override
+		public VertexConsumer setUv3(float u3, float v3) {
+			to.setUv3(u3, v3);
+			return this;
+		}
+		*///?}
 
 		@Override
 		public VertexConsumer setNormal(float x, float y, float z) {

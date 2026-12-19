@@ -128,7 +128,7 @@ public final class PhotoModeSession {
 	private static float shakeStopsBelow() {
 		double sec = FilterSession.getShutterSeconds();
 		float focal = Math.max(8.0f, FilterSession.focalLengthMm());
-		return (float) Mth.clamp(Math.log(sec * focal) / Math.log(2.0), 0.0, 6.0);
+		return (float) Mc.clamp(Math.log(sec * focal) / Math.log(2.0), 0.0, 6.0);
 	}
 
 	/** Target shake, before smoothing: grows as the shutter drops below the 1/focal

@@ -24,16 +24,29 @@ import com.itsthejimjam.realcamera.block.TripodBlock;
 public class PhotoModeClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// Screens of the camera body / drone, the workbench and the station; the tripod; the print on the wall.
+		//? if >=26.4 {
+		/*// 26.4 keeps these in the client's own registries, under the id of the menu / block entity / entity they belong to
+		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+				PhotoMode.id("camera_body"), (MenuScreens.ScreenConstructor<com.itsthejimjam.realcamera.menu.CameraBodyMenu, CameraBodyScreen>) CameraBodyScreen::new);
+		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+				PhotoMode.id("camera_workbench"), (MenuScreens.ScreenConstructor<com.itsthejimjam.realcamera.menu.WorkbenchMenu, CameraWorkbenchScreen>) CameraWorkbenchScreen::new);
+		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+				PhotoMode.id("editing_station"), (MenuScreens.ScreenConstructor<com.itsthejimjam.realcamera.menu.EditingStationMenu,
+						com.itsthejimjam.realcamera.client.menu.EditingStationScreen>) com.itsthejimjam.realcamera.client.menu.EditingStationScreen::new);
+		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+				PhotoMode.id("tripod"), (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<com.itsthejimjam.realcamera.block.TripodBlockEntity, TripodRenderState>) TripodBlockEntityRenderer::new);
+		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
+				PhotoMode.id("print"), (net.minecraft.client.renderer.entity.EntityRendererProvider<com.itsthejimjam.realcamera.print.PrintEntity>) com.itsthejimjam.realcamera.client.print.PrintRenderer::new);
+		*///?} else {
 		MenuScreens.register(PhotoMode.CAMERA_BODY_MENU, CameraBodyScreen::new);
 		MenuScreens.register(PhotoMode.WORKBENCH_MENU, CameraWorkbenchScreen::new);
-
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
 				PhotoMode.TRIPOD_BE, TripodBlockEntityRenderer::new);
-
-		// Prints: the station, the photo on the wall, the photo in the tooltip.
 		MenuScreens.register(PhotoMode.EDITING_STATION_MENU, com.itsthejimjam.realcamera.client.menu.EditingStationScreen::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(
 				PhotoMode.PRINT_ENTITY, com.itsthejimjam.realcamera.client.print.PrintRenderer::new);
+		//?}
 		com.itsthejimjam.realcamera.client.print.PrintPhotos.init();
 		com.itsthejimjam.realcamera.client.print.PrintItemRenderer.init();
 		net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(data ->

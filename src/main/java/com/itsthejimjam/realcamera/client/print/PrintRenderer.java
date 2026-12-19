@@ -224,6 +224,14 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 			return this;
 		}
 
+		//? if >=26.3 {
+		/*@Override
+		public VertexConsumer setUv3(float u3, float v3) {
+			to.setUv3(u3, v3);
+			return this;
+		}
+		*///?}
+
 		@Override
 		public VertexConsumer setNormal(float x, float y, float z) {
 			to.setNormal(x, y, z);

@@ -351,6 +351,19 @@ public final class Mc {
 		return ((com.itsthejimjam.realcamera.client.mixin.MouseHandlerAccessor) Minecraft.getInstance().mouseHandler).realcamera$ypos();
 	}
 
+	//? if >=26.4 {
+	/*/^* The pointer in interface units (screens are no longer told where it is). ^/
+	public static int guiMouseX() {
+		Minecraft mc = Minecraft.getInstance();
+		return (int) mc.mouseHandler.getScaledXPos(mc.getWindow());
+	}
+
+	public static int guiMouseY() {
+		Minecraft mc = Minecraft.getInstance();
+		return (int) mc.mouseHandler.getScaledYPos(mc.getWindow());
+	}
+	*///?}
+
 	/** A GPU buffer (its size is an int before 1.21.11). */
 	public static com.mojang.blaze3d.buffers.GpuBuffer buffer(java.util.function.Supplier<String> name, int usage, long size) {
 		//? if >=1.21.11 || <1.21.5 {

@@ -77,7 +77,7 @@ public class PhotoEditScreen extends Screen {
 					ready.close();
 				} else {
 					preview = new PhotoEdit(ready);
-					this.minecraft.getTextureManager().register(PICTURE, preview.texture());
+					com.itsthejimjam.realcamera.client.print.Textures.register(PICTURE, preview.texture());
 				}
 			});
 		});
@@ -91,7 +91,7 @@ public class PhotoEditScreen extends Screen {
 		WIN.closeLists();
 		Editor.endPhoto();
 		if (preview != null) {
-			this.minecraft.getTextureManager().release(PICTURE);
+			com.itsthejimjam.realcamera.client.print.Textures.release(PICTURE);
 			preview.close();
 			preview = null;
 		}
@@ -234,12 +234,24 @@ public class PhotoEditScreen extends Screen {
 	// ------------------------------------------------------------------ drawing
 
 	@Override
+	//? if >=26.4 {
+	/*public void extractBackground(GuiGraphicsExtractor g) {
+		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
+		float partialTick = 0.0f;
+	*///?} else {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+	//?}
 		g.fill(0, 0, this.width, this.height, 0xFF141416);   // a plain dark room, to judge the picture by
 	}
 
 	@Override
+	//? if >=26.4 {
+	/*public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), mouseY = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
+		float partialTick = 0.0f;
+	*///?} else {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	//?}
 		Ui.measure();
 		float areaW = Ui.w() - 310.0f - 42.0f;
 		float areaH = Ui.h() - BAR_H - 24.0f;

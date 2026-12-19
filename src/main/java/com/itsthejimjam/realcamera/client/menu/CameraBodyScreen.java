@@ -30,8 +30,15 @@ public class CameraBodyScreen extends AbstractContainerScreen<CameraBodyMenu> {
 	}
 
 	@Override
+	//? if >=26.4 {
+	/*public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), mouseY = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
+		float partialTick = 0.0f;
+		super.extractBackground(g);
+	*///?} else {
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		super.extractBackground(g, mouseX, mouseY, partialTick);
+	//?}
 		int x = this.leftPos;
 		int y = this.topPos;
 		MenuLook.panel(g, x, y, this.imageWidth, this.imageHeight);

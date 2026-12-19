@@ -118,6 +118,9 @@ public class FreeCameraEntity extends AbstractClientPlayer {
 	}
 
 	@Override
+	//? if >=26.4 {
+	/*protected void checkFallDamage(boolean onGround, BlockState landedState, BlockPos landedPos) {
+	*///?} else
 	protected void checkFallDamage(double heightDifference, boolean onGround, BlockState landedState, BlockPos landedPos) {
 		// no-op: the camera never falls
 	}

@@ -113,7 +113,7 @@ public final class HdrMerge {
 			// regions the actual scene treats as roughly uniform — a hard edge in frameLuma
 			// stops the blend from crossing it, while flat/low-contrast areas (like
 			// dappled leaf light, the original mottling problem) still get smoothed.
-			int radius = Mth.clamp(Math.round(height * 0.01f), 4, 32);
+			int radius = Mc.clamp(Math.round(height * 0.01f), 4, 32);
 			float[] smoothedWeight = guidedFilter(frameWeight, frameLuma, width, height, radius, 0.02f);
 
 			for (int p = 0; p < pixels; p++) {
@@ -203,12 +203,12 @@ public final class HdrMerge {
 			int row = y * w;
 			float sum = 0.0f;
 			for (int x = -radius; x <= radius; x++) {
-				sum += src[row + Mth.clamp(x, 0, w - 1)];
+				sum += src[row + Mc.clamp(x, 0, w - 1)];
 			}
 			tmp[row] = sum / win;
 			for (int x = 1; x < w; x++) {
-				sum += src[row + Mth.clamp(x + radius, 0, w - 1)];
-				sum -= src[row + Mth.clamp(x - radius - 1, 0, w - 1)];
+				sum += src[row + Mc.clamp(x + radius, 0, w - 1)];
+				sum -= src[row + Mc.clamp(x - radius - 1, 0, w - 1)];
 				tmp[row + x] = sum / win;
 			}
 		}
@@ -216,12 +216,12 @@ public final class HdrMerge {
 		for (int x = 0; x < w; x++) {
 			float sum = 0.0f;
 			for (int y = -radius; y <= radius; y++) {
-				sum += tmp[Mth.clamp(y, 0, h - 1) * w + x];
+				sum += tmp[Mc.clamp(y, 0, h - 1) * w + x];
 			}
 			out[x] = sum / win;
 			for (int y = 1; y < h; y++) {
-				sum += tmp[Mth.clamp(y + radius, 0, h - 1) * w + x];
-				sum -= tmp[Mth.clamp(y - radius - 1, 0, h - 1) * w + x];
+				sum += tmp[Mc.clamp(y + radius, 0, h - 1) * w + x];
+				sum -= tmp[Mc.clamp(y - radius - 1, 0, h - 1) * w + x];
 				out[y * w + x] = sum / win;
 			}
 		}

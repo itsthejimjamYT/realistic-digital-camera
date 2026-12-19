@@ -82,6 +82,9 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 
 	private Slot gearSlot(int idx) {
 		boolean used = !drone || idx == PhotoMode.SLOT_CARD;
+		//? if >=26.4 {
+		/*return new Slot(gear, idx, drone ? SLOT_X[1] : SLOT_X[idx], SLOT_Y, Slot.Section.CONTAINER) {
+		*///?} else
 		return new Slot(gear, idx, drone ? SLOT_X[1] : SLOT_X[idx], SLOT_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {

@@ -4,6 +4,9 @@
 	"compatibilityLevel": "JAVA_${java}",
 	"client": [
 		"BlockOutlineMixin",
+		"DyedItemColorAccessor",
+		"GlTextureAccessor",
+		"LevelRendererAccessor",
 		"CameraArmPoseMixin",
 		"CameraDetachedMixin",
 		"CameraShakeMixin",

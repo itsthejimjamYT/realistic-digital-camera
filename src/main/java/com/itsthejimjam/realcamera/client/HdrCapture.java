@@ -12,12 +12,10 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -136,6 +134,73 @@ public final class HdrCapture {
 	private HdrCapture() {
 	}
 
+
+	// ---- what differs between game versions ----
+
+	private static boolean precompile(RenderPipeline p, GpuFormat format) {
+		//? if >=26.4 {
+		/*return true;   // compiled per pass layout when first used (use())
+		*///?} else if >=26.3 {
+		/*return RenderSystem.getCompiledPipelineNullable(p) != null;
+		*///?} else {
+		return RenderSystem.getDevice().precompilePipeline(p).isValid();
+		//?}
+	}
+
+	private static ColorTargetState colorState(GpuFormat format) {
+		//? if >=26.4 {
+		/*return ColorTargetState.DEFAULT;   // the format comes with the pass layout (open())
+		*///?} else
+		return new ColorTargetState(Optional.empty(), format, ColorTargetState.WRITE_ALL);
+	}
+
+	private static BindGroupLayout samplers(BindGroupLayout.Builder b, String... names) {
+		for (String n : names) {
+			//? if >=26.3 {
+			/*b.withUniform(n, UniformType.COMBINED_IMAGE_SAMPLER);
+			*///?} else
+			b.withSampler(n);
+		}
+		return b.build();
+	}
+
+	private static TextureTarget colorTarget(String label, int w, int h, GpuFormat format) {
+		//? if >=26.3 {
+		/*return new TextureTarget(label, w, h, format, null);
+		*///?} else
+		return new TextureTarget(label, w, h, false, format);
+	}
+
+	//? if >=26.4 {
+	/*private static final com.mojang.renderpearl.api.pipeline.RenderPassLayout LAYOUT_16F =
+			com.mojang.renderpearl.api.pipeline.RenderPassLayout.simple("realcamera rgba16f", GpuFormat.RGBA16_FLOAT);
+	*///?}
+
+	private static RenderPass open(String label, GpuTextureView target, GpuFormat format) {
+		//? if >=26.4 {
+		/*com.mojang.renderpearl.api.pipeline.RenderPassLayout layout = format == GpuFormat.RGBA16_FLOAT
+				? LAYOUT_16F : net.minecraft.client.renderer.RenderPassLayouts.COLOR_ONLY;
+		return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, layout, target);
+		*///?} else
+		return RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> label, target, Optional.empty());
+	}
+
+	private static void use(RenderPass pass, RenderPipeline p) {
+		//? if >=26.4 {
+		/*pass.setPipeline(RenderSystem.getCompiledPipeline(p, pass.activeSubpass()));
+		*///?} else if >=26.3 {
+		/*pass.setPipeline(RenderSystem.getCompiledPipeline(p));
+		*///?} else
+		pass.setPipeline(p);
+	}
+
+	private static void bind(RenderPass pass, String name, GpuTextureView view, GpuSampler sampler) {
+		//? if >=26.3 {
+		/*pass.setUniform(name, view, sampler);
+		*///?} else
+		pass.bindTexture(name, view, sampler);
+	}
+
 	private static void ensurePipeline() {
 		if (pipeline != null) {
 			return;
@@ -149,12 +214,10 @@ public final class HdrCapture {
 				.withFragmentShader(FRAGMENT_ID)
 				.withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
 				.withBindGroupLayout(exposeLayout)
-				.withColorTargetState(new ColorTargetState(
-						Optional.empty(), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL))
+				.withColorTargetState(colorState(GpuFormat.RGBA16_FLOAT))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 				.build();
-		CompiledRenderPipeline compiled = RenderSystem.getDevice().precompilePipeline(pipeline);
-		pipelineValid = compiled.isValid();
+		pipelineValid = precompile(pipeline, GpuFormat.RGBA16_FLOAT);
 		PhotoMode.LOGGER.info("[Photo Mode] HdrCapture pipeline compiled: valid={}", pipelineValid);
 		uniformBuffer = RenderSystem.getDevice().createBuffer(
 				() -> "realcamera ExposeConfig",
@@ -167,15 +230,9 @@ public final class HdrCapture {
 			BindGroupLayout dofUniformLayout = BindGroupLayout.builder()
 					.withUniform(DOF_BLOCK, UniformType.UNIFORM_BUFFER)
 					.build();
-			BindGroupLayout gatherSamplers = BindGroupLayout.builder()
-					.withSampler("MainSampler")
-					.withSampler("PreSampler")
-					.withSampler("MainDepthSampler")
-					.build();
-			ColorTargetState rgba8 = new ColorTargetState(
-					Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL);
-			ColorTargetState rgba16f = new ColorTargetState(
-					Optional.empty(), GpuFormat.RGBA16_FLOAT, ColorTargetState.WRITE_ALL);
+			BindGroupLayout gatherSamplers = samplers(BindGroupLayout.builder(), "MainSampler", "PreSampler", "MainDepthSampler");
+			ColorTargetState rgba8 = colorState(GpuFormat.RGBA8_UNORM);
+			ColorTargetState rgba16f = colorState(GpuFormat.RGBA16_FLOAT);
 
 			prefilterHPipeline = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
 					.withLocation(PREFILTER_H_PIPELINE_ID)
@@ -205,9 +262,9 @@ public final class HdrCapture {
 					.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 					.build();
 
-			boolean hValid = RenderSystem.getDevice().precompilePipeline(prefilterHPipeline).isValid();
-			boolean vValid = RenderSystem.getDevice().precompilePipeline(prefilterVPipeline).isValid();
-			boolean gValid = RenderSystem.getDevice().precompilePipeline(gatherPipeline).isValid();
+			boolean hValid = precompile(prefilterHPipeline, GpuFormat.RGBA8_UNORM);
+			boolean vValid = precompile(prefilterVPipeline, GpuFormat.RGBA8_UNORM);
+			boolean gValid = precompile(gatherPipeline, GpuFormat.RGBA16_FLOAT);
 			dofPipelinesValid = hValid && vValid && gValid;
 			PhotoMode.LOGGER.info(
 					"[Photo Mode] HdrCapture DoF pipelines compiled: preH={} preV={} gather={}",
@@ -225,7 +282,7 @@ public final class HdrCapture {
 
 	private static void ensureTarget(int width, int height) {
 		if (hdrTarget == null) {
-			hdrTarget = new TextureTarget("realcamera hdr expose", width, height, false, GpuFormat.RGBA16_FLOAT);
+			hdrTarget = colorTarget("realcamera hdr expose", width, height, GpuFormat.RGBA16_FLOAT);
 		} else if (hdrTarget.width != width || hdrTarget.height != height) {
 			hdrTarget.resize(width, height);
 		}
@@ -233,17 +290,17 @@ public final class HdrCapture {
 			return;
 		}
 		if (preH == null) {
-			preH = new TextureTarget("realcamera dof preh", width, height, false, GpuFormat.RGBA8_UNORM);
+			preH = colorTarget("realcamera dof preh", width, height, GpuFormat.RGBA8_UNORM);
 		} else if (preH.width != width || preH.height != height) {
 			preH.resize(width, height);
 		}
 		if (pre == null) {
-			pre = new TextureTarget("realcamera dof pre", width, height, false, GpuFormat.RGBA8_UNORM);
+			pre = colorTarget("realcamera dof pre", width, height, GpuFormat.RGBA8_UNORM);
 		} else if (pre.width != width || pre.height != height) {
 			pre.resize(width, height);
 		}
 		if (gathered == null) {
-			gathered = new TextureTarget("realcamera dof gathered", width, height, false, GpuFormat.RGBA16_FLOAT);
+			gathered = colorTarget("realcamera dof gathered", width, height, GpuFormat.RGBA16_FLOAT);
 		} else if (gathered.width != width || gathered.height != height) {
 			gathered.resize(width, height);
 		}
@@ -289,13 +346,12 @@ public final class HdrCapture {
 			SCRATCH.rewind();
 			RenderSystem.getDevice().createCommandEncoder().writeToBuffer(uniformBuffer.slice(), SCRATCH);
 
-			CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 			GpuTextureView exposeOutput = hdrTarget.getColorTextureView();
-			try (RenderPass pass = encoder.createRenderPass(() -> "realcamera expose", exposeOutput, Optional.empty())) {
-				pass.setPipeline(pipeline);
+			try (RenderPass pass = open("realcamera expose", exposeOutput, GpuFormat.RGBA16_FLOAT)) {
+				use(pass, pipeline);
 				RenderSystem.bindDefaultUniforms(pass);
 				pass.setUniform(BLOCK, uniformBuffer);
-				pass.bindTexture("InSampler", colorSource,
+				bind(pass, "InSampler", colorSource,
 						RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				pass.draw(3, 1, 0, 0);
 			}
@@ -324,30 +380,27 @@ public final class HdrCapture {
 		GpuSampler linear = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
 		GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 
-		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-				() -> "realcamera dof preh", preH.getColorTextureView(), Optional.empty())) {
-			pass.setPipeline(prefilterHPipeline);
+		try (RenderPass pass = open("realcamera dof preh", preH.getColorTextureView(), GpuFormat.RGBA8_UNORM)) {
+			use(pass, prefilterHPipeline);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform(DOF_BLOCK, dofUniformBuffer);
-			pass.bindTexture("InSampler", colorView, linear);
+			bind(pass, "InSampler", colorView, linear);
 			pass.draw(3, 1, 0, 0);
 		}
-		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-				() -> "realcamera dof prev", pre.getColorTextureView(), Optional.empty())) {
-			pass.setPipeline(prefilterVPipeline);
+		try (RenderPass pass = open("realcamera dof prev", pre.getColorTextureView(), GpuFormat.RGBA8_UNORM)) {
+			use(pass, prefilterVPipeline);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform(DOF_BLOCK, dofUniformBuffer);
-			pass.bindTexture("InSampler", preH.getColorTextureView(), linear);
+			bind(pass, "InSampler", preH.getColorTextureView(), linear);
 			pass.draw(3, 1, 0, 0);
 		}
-		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-				() -> "realcamera dof gather", gathered.getColorTextureView(), Optional.empty())) {
-			pass.setPipeline(gatherPipeline);
+		try (RenderPass pass = open("realcamera dof gather", gathered.getColorTextureView(), GpuFormat.RGBA16_FLOAT)) {
+			use(pass, gatherPipeline);
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform(DOF_BLOCK, dofUniformBuffer);
-			pass.bindTexture("MainSampler", colorView, linear);
-			pass.bindTexture("PreSampler", pre.getColorTextureView(), linear);
-			pass.bindTexture("MainDepthSampler", depthView, nearest);
+			bind(pass, "MainSampler", colorView, linear);
+			bind(pass, "PreSampler", pre.getColorTextureView(), linear);
+			bind(pass, "MainDepthSampler", depthView, nearest);
 			pass.draw(3, 1, 0, 0);
 		}
 		return gathered.getColorTextureView();
@@ -420,8 +473,7 @@ public final class HdrCapture {
 				() -> "realcamera hdr readback",
 				GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST,
 				bufSize);
-		RenderSystem.getDevice().createCommandEncoder().copyTextureToBuffer(
-				hdrTarget.getColorTexture(), buffer, 0L,
+		Mc.copyToBuffer(hdrTarget.getColorTexture(), buffer,
 				() -> {
 					try {
 						byte[] raw = new byte[(int) bufSize];
@@ -434,8 +486,7 @@ public final class HdrCapture {
 					} finally {
 						buffer.close();
 					}
-				},
-				0);
+				});
 	}
 
 	/**

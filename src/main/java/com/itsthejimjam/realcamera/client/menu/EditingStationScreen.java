@@ -328,6 +328,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	// ------------------------------------------------------------------ drawing
 
 	@Override
+	//? if >=26.4 {
+	/*protected void extractLabels(GuiGraphicsExtractor g) {
+		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
+	*///?} else
 	protected void extractLabels(GuiGraphicsExtractor g, int mx, int my) {
 		g.text(this.font, this.title, 8, 6, TEXT, false);
 		g.text(this.font, this.playerInventoryTitle, EditingStationMenu.INV_X, this.inventoryLabelY, LABEL, false);
@@ -338,8 +342,15 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	}
 
 	@Override
+	//? if >=26.4 {
+	/*public void extractBackground(GuiGraphicsExtractor g) {
+		int mx = com.itsthejimjam.realcamera.client.Mc.guiMouseX(), my = com.itsthejimjam.realcamera.client.Mc.guiMouseY();
+		float partialTick = 0.0f;
+		super.extractBackground(g);
+	*///?} else {
 	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
 		super.extractBackground(g, mx, my, partialTick);
+	//?}
 		int x = leftPos;
 		int y = topPos;
 		MenuLook.panel(g, x, y, imageWidth, imageHeight);
