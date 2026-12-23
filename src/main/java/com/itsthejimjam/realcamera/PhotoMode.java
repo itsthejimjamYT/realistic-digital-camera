@@ -10,10 +10,12 @@ import com.itsthejimjam.realcamera.menu.CameraBodyMenu;
 import com.itsthejimjam.realcamera.menu.WorkbenchMenu;
 import com.itsthejimjam.realcamera.recipe.WorkbenchRecipe;
 
+//? if fabric {
 import net.fabricmc.api.ModInitializer;
 //? if >=1.19.3
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+//?}
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
@@ -48,7 +50,10 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+//? if fabric {
 public class PhotoMode implements ModInitializer {
+//?} else
+/*public class PhotoMode {*/
 	public static final String MOD_ID = "realcamera";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
@@ -57,7 +62,7 @@ public class PhotoMode implements ModInitializer {
 
 	// --- data component: the camera body's installed lens (slot 0), filter (slot 1) and memory card (slot 2) ---
 	//? if >=1.20.5 {
-	public static final DataComponentType<ItemContainerContents> LOADOUT = Registry.register(
+	public static final DataComponentType<ItemContainerContents> LOADOUT = Reg.add(
 			BuiltInRegistries.DATA_COMPONENT_TYPE, id("loadout"),
 			DataComponentType.<ItemContainerContents>builder()
 					.persistent(ItemContainerContents.CODEC)
@@ -69,7 +74,7 @@ public class PhotoMode implements ModInitializer {
 
 	/** On a memory card: the file names of its photos, oldest first. */
 	//? if >=1.20.5 {
-	public static final DataComponentType<java.util.List<String>> CARD_PHOTOS = Registry.register(
+	public static final DataComponentType<java.util.List<String>> CARD_PHOTOS = Reg.add(
 			BuiltInRegistries.DATA_COMPONENT_TYPE, id("card_photos"),
 			DataComponentType.<java.util.List<String>>builder()
 					.persistent(com.mojang.serialization.Codec.STRING.listOf())
@@ -81,7 +86,7 @@ public class PhotoMode implements ModInitializer {
 
 	/** On a print: which photo, its shape and its size on the wall. */
 	//? if >=1.20.5 {
-	public static final DataComponentType<com.itsthejimjam.realcamera.print.Print> PRINT = Registry.register(
+	public static final DataComponentType<com.itsthejimjam.realcamera.print.Print> PRINT = Reg.add(
 			BuiltInRegistries.DATA_COMPONENT_TYPE, id("print"),
 			DataComponentType.<com.itsthejimjam.realcamera.print.Print>builder()
 					.persistent(com.itsthejimjam.realcamera.print.Print.CODEC)
@@ -160,11 +165,11 @@ public class PhotoMode implements ModInitializer {
 	public static final net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> PRINT_ENTITY =
 			registerPrintEntity();
 
-	public static final BlockEntityType<TripodBlockEntity> TRIPOD_BE = Registry.register(
+	public static final BlockEntityType<TripodBlockEntity> TRIPOD_BE = Reg.add(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, id("tripod"),
-			net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(TripodBlockEntity::new, TRIPOD).build());
+			tripodType());
 
-	public static final RecipeType<WorkbenchRecipe> WORKBENCH_RECIPE_TYPE = Registry.register(
+	public static final RecipeType<WorkbenchRecipe> WORKBENCH_RECIPE_TYPE = Reg.add(
 			BuiltInRegistries.RECIPE_TYPE, id("camera_workbench"),
 			new RecipeType<>() {
 				@Override
@@ -173,22 +178,22 @@ public class PhotoMode implements ModInitializer {
 				}
 			});
 
-	public static final RecipeSerializer<WorkbenchRecipe> WORKBENCH_SERIALIZER = Registry.register(
+	public static final RecipeSerializer<WorkbenchRecipe> WORKBENCH_SERIALIZER = Reg.add(
 			BuiltInRegistries.RECIPE_SERIALIZER, id("camera_workbench"), WorkbenchRecipe.SERIALIZER);
 
-	public static final RecipeSerializer<net.minecraft.world.item.crafting.ShapedRecipe> CARD_SERIALIZER = Registry.register(
+	public static final RecipeSerializer<net.minecraft.world.item.crafting.ShapedRecipe> CARD_SERIALIZER = Reg.add(
 			BuiltInRegistries.RECIPE_SERIALIZER, id("memory_card"), com.itsthejimjam.realcamera.recipe.CardRecipe.SERIALIZER);
 
 	// --- menus ---
-	public static final MenuType<CameraBodyMenu> CAMERA_BODY_MENU = Registry.register(
+	public static final MenuType<CameraBodyMenu> CAMERA_BODY_MENU = Reg.add(
 			BuiltInRegistries.MENU, id("camera_body"),
 			menuType(CameraBodyMenu::new));
 
-	public static final MenuType<WorkbenchMenu> WORKBENCH_MENU = Registry.register(
+	public static final MenuType<WorkbenchMenu> WORKBENCH_MENU = Reg.add(
 			BuiltInRegistries.MENU, id("camera_workbench"),
 			menuType(WorkbenchMenu::new));
 
-	public static final MenuType<com.itsthejimjam.realcamera.menu.EditingStationMenu> EDITING_STATION_MENU = Registry.register(
+	public static final MenuType<com.itsthejimjam.realcamera.menu.EditingStationMenu> EDITING_STATION_MENU = Reg.add(
 			BuiltInRegistries.MENU, id("editing_station"),
 			menuType(com.itsthejimjam.realcamera.menu.EditingStationMenu::new));
 
@@ -287,6 +292,11 @@ public class PhotoMode implements ModInitializer {
 		return loadoutContents(cameraBody).get(1);
 	}
 
+	/** NeoForge and Forge call this at their first register event: loading the class makes everything above. */
+	public static void load() {
+	}
+
+	//? if fabric {
 	@Override
 	public void onInitialize() {
 		// The Camera Workbench recipe type is custom, so its serializer must be opted in
@@ -301,39 +311,54 @@ public class PhotoMode implements ModInitializer {
 		// (before 1.19.3 the items are put in the Tools tab by their properties: tabbed())
 		//? if >=1.19.3 {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(output -> {
-					output.accept(CREATIVE_CAMERA);
-					output.accept(CAMERA_BODY);
-					output.accept(DRONE);
-					output.accept(CAMERA_WORKBENCH.asItem());
-					output.accept(EDITING_STATION.asItem());
-					output.accept(TRIPOD.asItem());
-					for (Item c : new Item[] {CARD_BASIC, CARD_STANDARD, CARD_LARGE, CARD_PRO}) {
-						output.accept(c);
-					}
-					for (Item lens : LENS_SPECS.keySet()) {
-						output.accept(lens);
-					}
-					for (Item flt : FILTER_SPECS.keySet()) {
-						output.accept(flt);
-					}
-				});
+				.register(output -> tabItems(output::accept));
 		//?}
 
-		// Server side: Shift+right-click a camera body opens its loadout menu.
 		UseItemCallback.EVENT.register((player, level, hand) -> {
-			ItemStack held = player.getItemInHand(hand);
-			boolean open = !level.isClientSide() && hasLoadout(held) && player.isShiftKeyDown();
-			if (open) {
-				openLoadout(player);
-			}
+			boolean open = useCamera(player, level, hand);
 			//? if >=1.21.2 {
 			return open ? InteractionResult.SUCCESS : InteractionResult.PASS;
-			//?} else
-			/*return open ? net.minecraft.world.InteractionResultHolder.success(held) : net.minecraft.world.InteractionResultHolder.pass(held);*/
+			//?} else {
+			/*ItemStack held = player.getItemInHand(hand);
+			return open ? net.minecraft.world.InteractionResultHolder.success(held) : net.minecraft.world.InteractionResultHolder.pass(held);
+			*///?}
 		});
+		start();
+	}
+	//?}
 
-		// ...and the client asks for it from the "ATTACH A LENS" prompt / the E key.
+	/** What the Tools tab of the creative inventory gets. */
+	public static void tabItems(java.util.function.Consumer<net.minecraft.world.level.ItemLike> output) {
+		output.accept(CREATIVE_CAMERA);
+		output.accept(CAMERA_BODY);
+		output.accept(DRONE);
+		output.accept(CAMERA_WORKBENCH.asItem());
+		output.accept(EDITING_STATION.asItem());
+		output.accept(TRIPOD.asItem());
+		for (Item c : new Item[] {CARD_BASIC, CARD_STANDARD, CARD_LARGE, CARD_PRO}) {
+			output.accept(c);
+		}
+		for (Item lens : LENS_SPECS.keySet()) {
+			output.accept(lens);
+		}
+		for (Item flt : FILTER_SPECS.keySet()) {
+			output.accept(flt);
+		}
+	}
+
+	/** Server side: Shift+right-click a camera body (or drone) opens its loadout menu; true when it did. */
+	public static boolean useCamera(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
+			net.minecraft.world.InteractionHand hand) {
+		boolean open = !level.isClientSide() && hasLoadout(player.getItemInHand(hand)) && player.isShiftKeyDown();
+		if (open) {
+			openLoadout(player);
+		}
+		return open;
+	}
+
+	/** The messages between the player's game and the world, on every loader. */
+	public static void start() {
+		// the client asks for the loadout menu from the "ATTACH A LENS" prompt / the E key.
 		PayloadTypeRegistry.serverboundPlay().register(OpenLoadoutPayload.TYPE, OpenLoadoutPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(OpenLoadoutPayload.TYPE, (payload, context) -> {
 			net.minecraft.server.level.ServerPlayer p = context.player();
@@ -432,6 +457,15 @@ public class PhotoMode implements ModInitializer {
 		/*return properties.tab(net.minecraft.world.item.CreativeModeTab.TAB_TOOLS);*/
 	}
 
+	private static BlockEntityType<TripodBlockEntity> tripodType() {
+		//? if fabric {
+		return net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(TripodBlockEntity::new, TRIPOD).build();
+		//?} else if >=1.21.2 {
+		/*return new BlockEntityType<>(TripodBlockEntity::new, java.util.Set.of(TRIPOD));
+		*///?} else
+		/*return BlockEntityType.Builder.of(TripodBlockEntity::new, TRIPOD).build(null);*/
+	}
+
 	private static Item lens(String path, int min, int max, String aperture) {
 		Item item = register(path, new Item.Properties().stacksTo(1));
 		LENS_SPECS.put(item, new LensSpec(min, max, aperture));
@@ -457,9 +491,9 @@ public class PhotoMode implements ModInitializer {
 			java.util.function.Function<Item.Properties, Item> factory) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(path));
 		//? if >=1.21.2 {
-		return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
+		return Reg.add(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
 		//?} else
-		/*return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(tabbed(properties)));*/
+		/*return Reg.add(BuiltInRegistries.ITEM, key, factory.apply(tabbed(properties)));*/
 	}
 
 	private static net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> registerPrintEntity() {
@@ -469,10 +503,10 @@ public class PhotoMode implements ModInitializer {
 						com.itsthejimjam.realcamera.print.PrintEntity::new, net.minecraft.world.entity.MobCategory.MISC);
 		ResourceKey<net.minecraft.world.entity.EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id("print"));
 		//? if >=1.21.2 {
-		return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.noLootTable().sized(0.5f, 0.5f)
+		return Reg.add(BuiltInRegistries.ENTITY_TYPE, key, builder.noLootTable().sized(0.5f, 0.5f)
 				.clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build(key));
 		//?} else
-		/*return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.sized(0.5f, 0.5f)
+		/*return Reg.add(BuiltInRegistries.ENTITY_TYPE, key, builder.sized(0.5f, 0.5f)
 				.clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build(key.location().toString()));*/
 	}
 
@@ -485,12 +519,12 @@ public class PhotoMode implements ModInitializer {
 		ResourceKey<Block> bkey = ResourceKey.create(Registries.BLOCK, id(path));
 		ResourceKey<Item> ikey = ResourceKey.create(Registries.ITEM, id(path));
 		//? if >=1.21.2 {
-		Block block = Registry.register(BuiltInRegistries.BLOCK, bkey, factory.apply(props.setId(bkey)));
-		Registry.register(BuiltInRegistries.ITEM, ikey,
+		Block block = Reg.add(BuiltInRegistries.BLOCK, bkey, factory.apply(props.setId(bkey)));
+		Reg.add(BuiltInRegistries.ITEM, ikey,
 				new BlockItem(block, new Item.Properties().setId(ikey)));
 		//?} else {
-		/*Block block = Registry.register(BuiltInRegistries.BLOCK, bkey, factory.apply(props));
-		Registry.register(BuiltInRegistries.ITEM, ikey, new BlockItem(block, tabbed(new Item.Properties())));
+		/*Block block = Reg.add(BuiltInRegistries.BLOCK, bkey, factory.apply(props));
+		Reg.add(BuiltInRegistries.ITEM, ikey, new BlockItem(block, tabbed(new Item.Properties())));
 		*///?}
 		return block;
 	}

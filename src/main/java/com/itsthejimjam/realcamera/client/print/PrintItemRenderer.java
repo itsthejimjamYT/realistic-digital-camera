@@ -8,7 +8,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.serialization.MapCodec;
 
-//? if >=26.1
+//? if fabric && >=26.1
 import net.fabricmc.fabric.api.client.rendering.v1.ExtractItemDecorationsCallback;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 //? if >=1.21.11 {
@@ -60,7 +60,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 	//?}
 
 	public static void init() {
-		//? if <1.21.4 {
+		//? if fabric && <1.21.4 {
 		/*// before 1.21.4: the print with a photo turns into models/item/print_photo (builtin/entity; the build adds the override)
 		net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry.register(PhotoMode.PRINT_ITEM,
 				PhotoMode.id("printed"), (stack, level, entity, seed) -> com.itsthejimjam.realcamera.Comp.has(stack, PhotoMode.PRINT) ? 1.0f : 0.0f);
@@ -68,12 +68,9 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(PhotoMode.PRINT_ITEM,
 				(stack, context, pose, buffers, light, overlay) ->
 						renderer.render(renderer.extractArgument(stack), context, pose, buffers, light, overlay, false));
-		*///?} else if >=26.4 {
-		/*net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,
-				PhotoMode.id("print"), Unbaked.MAP_CODEC);
-		*///?} else
+		*///?} else if >=1.21.4 && <26.4
 		com.itsthejimjam.realcamera.client.mixin.SpecialModelRenderersAccessor.realcamera$ids().put(PhotoMode.id("print"), Unbaked.MAP_CODEC);
-		//? if >=26.1
+		//? if fabric && >=26.1
 		ExtractItemDecorationsCallback.EVENT.register(PrintItemRenderer::decorate);
 	}
 

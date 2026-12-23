@@ -5,11 +5,11 @@ import com.itsthejimjam.realcamera.block.TripodBlockEntity;
 import com.itsthejimjam.realcamera.client.menu.CameraBodyScreen;
 import com.itsthejimjam.realcamera.client.menu.CameraWorkbenchScreen;
 
+//? if fabric {
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+//?}
 
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.core.BlockPos;
@@ -21,24 +21,36 @@ import net.minecraft.world.phys.Vec3;
 
 import com.itsthejimjam.realcamera.block.TripodBlock;
 
+//? if fabric {
 public class PhotoModeClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		// Screens of the camera body / drone, the workbench and the station; the tripod; the print on the wall.
+		registerRenderers();
+		start();
+		events();
+	}
+//?} else
+/*public class PhotoModeClient {*/
+
+	/** Screens of the camera body / drone, the workbench and the station; the tripod; the print on the wall. (NeoForge and
+	 *  Forge have events for these before 26.4: {@link Loader}.) */
+	static void registerRenderers() {
 		//? if >=26.4 {
 		/*// 26.4 keeps these in the client's own registries, under the id of the menu / block entity / entity they belong to
-		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+		com.itsthejimjam.realcamera.Reg.add(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
 				PhotoMode.id("camera_body"), (MenuScreens.ScreenConstructor<com.itsthejimjam.realcamera.menu.CameraBodyMenu, CameraBodyScreen>) CameraBodyScreen::new);
-		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+		com.itsthejimjam.realcamera.Reg.add(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
 				PhotoMode.id("camera_workbench"), (MenuScreens.ScreenConstructor<com.itsthejimjam.realcamera.menu.WorkbenchMenu, CameraWorkbenchScreen>) CameraWorkbenchScreen::new);
-		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+		com.itsthejimjam.realcamera.Reg.add(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
 				PhotoMode.id("editing_station"), (MenuScreens.ScreenConstructor<com.itsthejimjam.realcamera.menu.EditingStationMenu,
 						com.itsthejimjam.realcamera.client.menu.EditingStationScreen>) com.itsthejimjam.realcamera.client.menu.EditingStationScreen::new);
-		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+		com.itsthejimjam.realcamera.Reg.add(net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
 				PhotoMode.id("tripod"), (net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<com.itsthejimjam.realcamera.block.TripodBlockEntity, TripodRenderState>) TripodBlockEntityRenderer::new);
-		net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
+		com.itsthejimjam.realcamera.Reg.add(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
 				PhotoMode.id("print"), (net.minecraft.client.renderer.entity.EntityRendererProvider<com.itsthejimjam.realcamera.print.PrintEntity>) com.itsthejimjam.realcamera.client.print.PrintRenderer::new);
-		*///?} else {
+		com.itsthejimjam.realcamera.Reg.add(net.minecraft.client.core.registries.BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE,
+				PhotoMode.id("print"), com.itsthejimjam.realcamera.client.print.PrintItemRenderer.Unbaked.MAP_CODEC);
+		*///?} else if fabric {
 		MenuScreens.register(PhotoMode.CAMERA_BODY_MENU, CameraBodyScreen::new);
 		MenuScreens.register(PhotoMode.WORKBENCH_MENU, CameraWorkbenchScreen::new);
 		//? if >=1.21.9 {
@@ -53,8 +65,31 @@ public class PhotoModeClient implements ClientModInitializer {
 		//?} else
 		/*net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(PhotoMode.PRINT_ENTITY, com.itsthejimjam.realcamera.client.print.PrintRenderer::new);*/
 		//?}
+	}
+
+	/** The start on every loader, once the game exists. */
+	static void start() {
 		com.itsthejimjam.realcamera.client.print.PrintPhotos.init();
 		com.itsthejimjam.realcamera.client.print.PrintItemRenderer.init();
+		Loader.tickStart(PhotoModeSession::onStartClientTick);
+		Loader.tickEnd(PhotoModeSession::onEndClientTick);
+		PhotoControls.init();   // settings, keys, HUD
+
+		Loader.disconnected(() -> {
+			if (PhotoModeSession.isActive()) {
+				PhotoModeSession.forceReset();
+			}
+		});
+
+		// Capture the server-synced recipe set so JEI can list our custom bench recipes.
+		SyncedRecipes.init();
+
+		PhotoMode.LOGGER.info("[Photo Mode] client ready");
+	}
+
+	//? if fabric {
+	/** Fabric's events (NeoForge's and Forge's are in {@link Loader}). */
+	private static void events() {
 		//? if <1.21.2 {
 		/*// the print in the hand before it is hung: before 1.21.2 the game has no entity pass to hook (PrintPreviewMixin), so
 		// Fabric's event after the entities, with the same camera-relative pose and buffers
@@ -80,60 +115,49 @@ public class PhotoModeClient implements ClientModInitializer {
 		});
 		*///?}
 
-		// A placed tripod. Right-clicking a MOUNTED stand (empty hand or the camera) takes
-		// you into photo mode from the stand's position, movement locked. Mounting a
-		// camera body onto a bare stand is left to the server (TripodBlock.useItemOn).
-		UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
-			if (!level.isClientSide() || PhotoModeSession.isActive() || hand != net.minecraft.world.InteractionHand.MAIN_HAND) {
-				return InteractionResult.PASS;
-			}
-			BlockState clicked = level.getBlockState(hitResult.getBlockPos());
-			if (!clicked.is(PhotoMode.TRIPOD)) {
-				return InteractionResult.PASS;
-			}
-			BlockPos pos = TripodBlock.basePos(clicked, hitResult.getBlockPos());   // the LOWER half
-			BlockState tState = level.getBlockState(pos);
-			if (!tState.getValue(TripodBlock.MOUNTED)) {
-				return InteractionResult.PASS;
-			}
-			ItemStack held = player.getItemInHand(hand);
-			if (!held.isEmpty() && !PhotoMode.isCameraBody(held)) {
-				return InteractionResult.PASS;
-			}
-			if (level.getBlockEntity(pos) instanceof TripodBlockEntity be && !be.getCamera().isEmpty()) {
-				ItemStack cam = be.getCamera();
-				ItemStack lens = PhotoMode.loadoutLens(cam);
-				ItemStack filter = PhotoMode.loadoutFilter(cam);
-				// Start the view pointing the way the lens points.
-				Direction face = tState.getValue(TripodBlock.FACING);
-				player.setYRot(face.toYRot());
-				player.setXRot(0.0f);
-				PhotoModeSession.setTripodAnchor(new Vec3(pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5));
-				PhotoModeSession.setTripodPos(pos);
-				PhotoModeSession.toggle(PhotoModeSession.Mode.CAMERA, PhotoMode.CAMERA_BODY,
-						lens.isEmpty() ? null : PhotoMode.lensSpec(lens.getItem()),
-						filter.isEmpty() ? com.itsthejimjam.realcamera.FilterSpec.NONE
-								: PhotoMode.filterSpec(filter.getItem()),
-						true);
-				return InteractionResult.SUCCESS;
-			}
+		UseBlockCallback.EVENT.register(PhotoModeClient::useBlock);
+	}
+	//?}
+
+	// A placed tripod. Right-clicking a MOUNTED stand (empty hand or the camera) takes
+	// you into photo mode from the stand's position, movement locked. Mounting a
+	// camera body onto a bare stand is left to the server (TripodBlock.useItemOn).
+	static InteractionResult useBlock(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
+			net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hitResult) {
+		if (!level.isClientSide() || PhotoModeSession.isActive() || hand != net.minecraft.world.InteractionHand.MAIN_HAND) {
 			return InteractionResult.PASS;
-		});
-
-		ClientTickEvents.START_CLIENT_TICK.register(PhotoModeSession::onStartClientTick);
-		ClientTickEvents.END_CLIENT_TICK.register(PhotoModeSession::onEndClientTick);
-		PhotoControls.init();   // settings, keys, HUD
-
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-			if (PhotoModeSession.isActive()) {
-				PhotoModeSession.forceReset();
-			}
-		});
-
-		// Capture the server-synced recipe set so JEI can list our custom bench recipes.
-		SyncedRecipes.init();
-
-		PhotoMode.LOGGER.info("[Photo Mode] client ready");
+		}
+		BlockState clicked = level.getBlockState(hitResult.getBlockPos());
+		if (!clicked.is(PhotoMode.TRIPOD)) {
+			return InteractionResult.PASS;
+		}
+		BlockPos pos = TripodBlock.basePos(clicked, hitResult.getBlockPos());   // the LOWER half
+		BlockState tState = level.getBlockState(pos);
+		if (!tState.getValue(TripodBlock.MOUNTED)) {
+			return InteractionResult.PASS;
+		}
+		ItemStack held = player.getItemInHand(hand);
+		if (!held.isEmpty() && !PhotoMode.isCameraBody(held)) {
+			return InteractionResult.PASS;
+		}
+		if (level.getBlockEntity(pos) instanceof TripodBlockEntity be && !be.getCamera().isEmpty()) {
+			ItemStack cam = be.getCamera();
+			ItemStack lens = PhotoMode.loadoutLens(cam);
+			ItemStack filter = PhotoMode.loadoutFilter(cam);
+			// Start the view pointing the way the lens points.
+			Direction face = tState.getValue(TripodBlock.FACING);
+			player.setYRot(face.toYRot());
+			player.setXRot(0.0f);
+			PhotoModeSession.setTripodAnchor(new Vec3(pos.getX() + 0.5, pos.getY() + 1.6, pos.getZ() + 0.5));
+			PhotoModeSession.setTripodPos(pos);
+			PhotoModeSession.toggle(PhotoModeSession.Mode.CAMERA, PhotoMode.CAMERA_BODY,
+					lens.isEmpty() ? null : PhotoMode.lensSpec(lens.getItem()),
+					filter.isEmpty() ? com.itsthejimjam.realcamera.FilterSpec.NONE
+							: PhotoMode.filterSpec(filter.getItem()),
+					true);
+			return InteractionResult.SUCCESS;
+		}
+		return InteractionResult.PASS;
 	}
 
 	private static void enterWithBody(ItemStack body) {
@@ -146,7 +170,7 @@ public class PhotoModeClient implements ClientModInitializer {
 				false);
 	}
 
-	private static InteractionResult useItem(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
+	static InteractionResult useItem(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
 			net.minecraft.world.InteractionHand hand) {
 		if (!level.isClientSide()) {
 			return InteractionResult.PASS;

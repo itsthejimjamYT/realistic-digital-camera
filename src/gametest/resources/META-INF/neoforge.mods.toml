@@ -1,0 +1,22 @@
+# The background tests as a mod of their own (NeoForge; Fabric: fabric.mod.json). Never part of the shipped jar.
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "realcamera_test"
+version = "1.0.0"
+displayName = "Realistic Digital Camera background tests"
+
+[[mixins]]
+config = "realcamera-harness.mixins.json"
+
+[[mixins]]
+config = "realcamera-test.mixins.json"
+
+[[dependencies.realcamera_test]]
+modId = "realcamera"
+type = "required"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "CLIENT"

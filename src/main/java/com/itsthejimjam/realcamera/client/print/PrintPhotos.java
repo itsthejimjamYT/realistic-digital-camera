@@ -9,8 +9,7 @@ import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.print.PrintPayloads;
 import com.mojang.blaze3d.platform.NativeImage;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import com.itsthejimjam.realcamera.client.Loader;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -36,11 +35,11 @@ public final class PrintPhotos {
 
 	public static void init() {
 		PrintLink.init(PrintPhotos::arrived);
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
+		Loader.disconnected(() -> {
 			PrintLink.clear();
-			mc.execute(PrintPhotos::clear);
+			Minecraft.getInstance().execute(PrintPhotos::clear);
 		});
-		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+		Loader.tickEnd(mc -> {
 			if (++ticks % 100 == 0) {
 				sweep();
 			}

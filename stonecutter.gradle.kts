@@ -6,9 +6,21 @@ stonecutter parameters {
 	constants { match(loader, "fabric", "neoforge", "forge") }
 	// The client test code is written against Fabric's client game test API; where that API is missing (NeoForge, old
 	// Fabric) or the harness is asked for (env PM_HARNESS), our own copy of it is used (src/gametest/.../harness).
+	val fabric = loader == "fabric"
 	val harness = loader != "fabric" || current.parsed < "1.21.4" || System.getenv("PM_HARNESS") != null
 	// Renamed things with nothing else different: 26.2's name <-> the older one.
 	replacements {
+		// Fabric API's messages: before 1.20.5 on its buffer channels (legacy/net), on NeoForge and Forge on their own (net/).
+		string(fabric && current.parsed < "1.20.5") {
+			replace("import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;", "import com.itsthejimjam.realcamera.legacy.net.PayloadTypeRegistry;")
+			replace("import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;", "import com.itsthejimjam.realcamera.legacy.net.ServerPlayNetworking;")
+			replace("import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;", "import com.itsthejimjam.realcamera.legacy.net.ClientPlayNetworking;")
+		}
+		string(!fabric) {
+			replace("import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;", "import com.itsthejimjam.realcamera.net.PayloadTypeRegistry;")
+			replace("import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;", "import com.itsthejimjam.realcamera.net.ServerPlayNetworking;")
+			replace("import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;", "import com.itsthejimjam.realcamera.net.ClientPlayNetworking;")
+		}
 		string(harness) { replace("net.fabricmc.fabric.api.client.gametest.v1", "com.itsthejimjam.realcamera.test.harness") }
 		string(current.parsed < "26.2") { replace("world.entity.EntityTypes.", "world.entity.EntityType.") }
 		string(current.parsed >= "26.3") {
@@ -129,9 +141,6 @@ stonecutter parameters {
 			replace("net.minecraft.network.codec.StreamCodec", "com.itsthejimjam.realcamera.legacy.StreamCodec")
 			replace("net.minecraft.core.component.DataComponentType", "com.itsthejimjam.realcamera.legacy.DataComponentType")   // realcamera's item data in NBT (Comp)
 			replace("net.minecraft.network.protocol.common.custom.CustomPacketPayload", "com.itsthejimjam.realcamera.legacy.CustomPacketPayload")
-			replace("import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;", "import com.itsthejimjam.realcamera.legacy.net.PayloadTypeRegistry;")
-			replace("import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;", "import com.itsthejimjam.realcamera.legacy.net.ServerPlayNetworking;")
-			replace("import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;", "import com.itsthejimjam.realcamera.legacy.net.ClientPlayNetworking;")
 			replace("UUIDUtil.STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.UUID")
 			replace("BlockPos.STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.BLOCK_POS")
 			replace("Ingredient.CONTENTS_STREAM_CODEC", "com.itsthejimjam.realcamera.legacy.ByteBufCodecs.INGREDIENT")

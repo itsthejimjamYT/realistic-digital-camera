@@ -20,6 +20,10 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+//? if neoforge && <1.21 {
+/*import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+*///?} else if forge && >=1.19 && <1.21.4
+/*import net.minecraftforge.client.extensions.common.IClientItemExtensions;*/
 
 /** A printed photo. Right-click a wall to hang it; the tooltip shows the picture. */
 public class PrintItem extends Item {
@@ -31,6 +35,18 @@ public class PrintItem extends Item {
 	public PrintItem(Properties properties) {
 		super(properties);
 	}
+
+	//? if (neoforge && <1.21) || (forge && >=1.19 && <1.21.4) {
+	/*@Override
+	public void initializeClient(Consumer<IClientItemExtensions> with) {
+		with.accept(com.itsthejimjam.realcamera.client.print.PrintStackRenderer.LOOK);
+	}
+	*///?} else if forge && <1.19 {
+	/*@Override
+	public void initializeClient(Consumer<net.minecraftforge.client.IItemRenderProperties> with) {
+		with.accept(com.itsthejimjam.realcamera.client.print.PrintStackRenderer.LOOK);
+	}
+	*///?}
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {

@@ -17,6 +17,8 @@
 		"CameraZoomMixin",
 		"ClockOffsetMixin",
 		"DroneCameraMixin",
+		"ForgeStopMixin",
+		"ForgeTickMixin",
 		"FrameEndCaptureMixin",
 		"GameToastMixin",
 		"HandRenderMixin",

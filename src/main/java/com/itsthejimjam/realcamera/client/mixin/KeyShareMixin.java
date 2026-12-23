@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(KeyMapping.class)
 public abstract class KeyShareMixin {
-	//? if <1.21.10 {
+	//? if fabric && <1.21.10 {
 	/*@org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final private static java.util.Map<String, KeyMapping> ALL;
 	@org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final private static java.util.Map<InputConstants.Key, KeyMapping> MAP;
 	@org.spongepowered.asm.mixin.Shadow private InputConstants.Key key;
@@ -52,6 +52,49 @@ public abstract class KeyShareMixin {
 			}
 		}
 		return ours ? out : java.util.List.of();
+	}
+	*///?} else if forge && <1.20 {
+	/*// Forge 40 / 43 (1.18.2, 1.19.2 read): click() gives the press to the first active mapping in its lookup, whose order
+	// is a hash set's (Forge 43; the test's P went to Social Interactions); set() already reaches every mapping. The press
+	// is given to the camera mappings on the key too (and the others when it was ours that got it), as on Fabric.
+	@org.spongepowered.asm.mixin.Shadow @org.spongepowered.asm.mixin.Final private static java.util.Map<String, KeyMapping> ALL;
+	@org.spongepowered.asm.mixin.Shadow private InputConstants.Key key;
+	@org.spongepowered.asm.mixin.Shadow private int clickCount;
+	private static final java.util.Map<KeyMapping, Integer> realcamera$before = new java.util.HashMap<>();
+
+	@Inject(method = "click", at = @At("HEAD"))
+	private static void realcamera$clickBefore(InputConstants.Key k, CallbackInfo ci) {
+		realcamera$before.clear();
+		boolean ours = false;
+		for (KeyMapping m : ALL.values()) {
+			if (k.equals(((KeyShareMixin) (Object) m).key) && m.isActiveAndMatches(k)) {
+				realcamera$before.put(m, ((KeyShareMixin) (Object) m).clickCount);
+				ours |= m.getName().startsWith("key.realcamera.");
+			}
+		}
+		if (!ours) {
+			realcamera$before.clear();
+		}
+	}
+
+	@Inject(method = "click", at = @At("TAIL"))
+	private static void realcamera$clickShared(InputConstants.Key k, CallbackInfo ci) {
+		if (realcamera$before.isEmpty()) {
+			return;
+		}
+		boolean given = false;
+		for (var e : realcamera$before.entrySet()) {
+			given |= ((KeyShareMixin) (Object) e.getKey()).clickCount != e.getValue();
+		}
+		if (given) {
+			for (var e : realcamera$before.entrySet()) {
+				KeyShareMixin m = (KeyShareMixin) (Object) e.getKey();
+				if (m.clickCount == e.getValue()) {
+					m.clickCount++;
+				}
+			}
+		}
+		realcamera$before.clear();
 	}
 	*///?}
 }

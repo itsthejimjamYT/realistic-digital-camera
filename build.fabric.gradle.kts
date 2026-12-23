@@ -46,19 +46,9 @@ java {
 	withSourcesJar()
 }
 
-// Photomode's OpenGL stand-ins for the GPU layer (Minecraft before 1.21.5) and the other stand-ins: see Photomode's
-// docs/porting-notes.md.
-if (sc.current.parsed >= "1.21.5") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/**") }
-if (sc.current.parsed >= "1.21.9") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/oldinput/**") }   // the game's input events, stood in before 1.21.9
-if (sc.current.parsed < "1.21.9") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/TripodBlockEntityRenderer.java", "com/itsthejimjam/realcamera/client/TripodRenderState.java") }   // OldTripodRenderer draws it there
-if (sc.current.parsed >= "1.21.2") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/menu/MenuSlots.java") }   // the game has addStandardInventorySlots
-if (sc.current.parsed < "1.21.2") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/mixin/PrintPreviewMixin.java") }   // Fabric's render event there (PhotoModeClient)
-if (sc.current.parsed < "1.21.4") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/client/mixin/ItemLayerAccessor.java", "com/itsthejimjam/realcamera/client/mixin/ItemLayersAccessor.java", "com/itsthejimjam/realcamera/client/mixin/SpecialModelRenderersAccessor.java") }   // no item render states or special models
-if (sc.current.parsed >= "1.20") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/GuiGraphics.java") }
-if (sc.current.parsed < "1.20.2") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/mixin/ShapedRecipeAccessor.java") }   // no recipe pattern; CardRecipe copies through the getters
-if (sc.current.parsed >= "1.20.5") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/foreign/**") }
-if (sc.current.parsed >= "1.19.4") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/PropItem.java") }
-if (sc.current.parsed >= "1.19.3") sourceSets.main { java.exclude("com/itsthejimjam/realcamera/legacy/BuiltInRegistries.java", "com/itsthejimjam/realcamera/legacy/Registries.java", "com/itsthejimjam/realcamera/legacy/Joml.java", "com/itsthejimjam/realcamera/legacy/DataValue.java") }
+// Sources this version has no use for: gradle/sources.gradle.kts, shared by every loader.
+extra["pm.mc"] = sc.current.version
+apply(from = rootProject.file("gradle/sources.gradle.kts"))
 
 tasks.withType<JavaCompile>().configureEach {
 	// "release" checks every call against that Java's own library (a Java 21 List.reversed() crashed 1.20.1, which runs on 17)
@@ -74,7 +64,7 @@ tasks.withType<JavaCompile>().configureEach {
 extra["pm.props"] = mapOf("version" to "${sc.properties["mod.version"]}", "minecraft" to "${sc.properties["mod.mc_compat"]}", "java" to "$javaVersion")
 extra["pm.meta"] = listOf("fabric.mod.json")
 extra["pm.drop"] = listOf("META-INF/neoforge.mods.toml", "META-INF/mods.toml")
-extra["pm.skip"] = (sc.properties.getOrNull("mixins.skip") ?: "").split(' ').filter { it.isNotEmpty() }
+extra["pm.skip"] = (sc.properties.getOrNull("mixins.skip") ?: "").split(' ').filter { it.isNotEmpty() } + "ForgeStopMixin" + "ForgeTickMixin"   // the other loaders'
 extra["pm.oldDepth"] = sc.current.parsed < "26.2"
 extra["pm.triangle"] = sc.current.parsed >= "26.4"
 extra["pm.legacyPost"] = sc.current.parsed < "1.21.5"

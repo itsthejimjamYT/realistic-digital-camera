@@ -20,10 +20,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 /*import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;*/
 import net.fabricmc.loader.api.FabricLoader;
 //?} else if neoforge {
-/*import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
+/*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 //? if >=1.20.5 {
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -56,7 +54,6 @@ import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 ^///?} else {
 /^import net.minecraftforge.client.ClientRegistry;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
@@ -65,12 +62,10 @@ import net.minecraftforge.client.gui.IIngameOverlay;
 import net.minecraftforge.client.gui.OverlayRegistry;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 ^///?}
 //? if >=1.19
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLPaths;
 *///?}
 
@@ -114,13 +109,18 @@ public final class Loader {
 	}
 
 	/** At the start of every client tick. */
-	static void tickStart(Consumer<Minecraft> run) {
+	public static void tickStart(Consumer<Minecraft> run) {
 		ClientTickEvents.START_CLIENT_TICK.register(run::accept);
 	}
 
 	/** At the end of every client tick. */
-	static void tickEnd(Consumer<Minecraft> run) {
+	public static void tickEnd(Consumer<Minecraft> run) {
 		ClientTickEvents.END_CLIENT_TICK.register(run::accept);
+	}
+
+	/** When the player leaves a world or server. */
+	public static void disconnected(Runnable run) {
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> run.run());
 	}
 
 	/** When the game begins to close. */
@@ -137,25 +137,75 @@ public final class Loader {
 	}
 }
 //?} else if neoforge {
-/*// NeoForge 20.4's @Mod has only the id (dist came in 20.5)
-//? if >=1.20.5 {
-@Mod(value = PhotoControls.MOD_ID, dist = Dist.CLIENT)
-//?} else
-/^@Mod(PhotoControls.MOD_ID)^/
-public final class Loader {
+/*public final class Loader {   // made by loader/FmlMod, on a player's game only
 	private static final List<KeyMapping> KEYS = new ArrayList<>();
 	private static final List<Identifier> HUD_IDS = new ArrayList<>();
 	private static final List<Consumer<GuiGraphicsExtractor>> HUDS = new ArrayList<>();
 
 	// The mod is made before the game (Minecraft.getInstance() is still null), so the start waits for the game's
 	// key mappings: that event comes from the game's constructor on its own thread, as Fabric's start does.
-	public Loader(IEventBus modBus) {
+	public static void start(IEventBus modBus) {
 		modBus.addListener(RegisterKeyMappingsEvent.class, e -> {
-			PhotoControls.init();
+			PhotoModeClient.start();
 			//? if >=1.21.9 {
 			e.registerCategory(PhotoControls.CATEGORY);   // before 1.21.9 the category is a name inside each key mapping
 			//?}
 			KEYS.forEach(e::register);
+		});
+		//? if <26.4 {
+		modBus.addListener(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.class, e -> {
+			e.register(com.itsthejimjam.realcamera.PhotoMode.CAMERA_BODY_MENU, com.itsthejimjam.realcamera.client.menu.CameraBodyScreen::new);
+			e.register(com.itsthejimjam.realcamera.PhotoMode.WORKBENCH_MENU, com.itsthejimjam.realcamera.client.menu.CameraWorkbenchScreen::new);
+			e.register(com.itsthejimjam.realcamera.PhotoMode.EDITING_STATION_MENU, com.itsthejimjam.realcamera.client.menu.EditingStationScreen::new);
+		});
+		modBus.addListener(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers.class, e -> {
+			//? if >=1.21.9 {
+			e.registerBlockEntityRenderer(com.itsthejimjam.realcamera.PhotoMode.TRIPOD_BE, TripodBlockEntityRenderer::new);
+			//?} else
+			/^e.registerBlockEntityRenderer(com.itsthejimjam.realcamera.PhotoMode.TRIPOD_BE, OldTripodRenderer::new);^/
+			e.registerEntityRenderer(com.itsthejimjam.realcamera.PhotoMode.PRINT_ENTITY, com.itsthejimjam.realcamera.client.print.PrintRenderer::new);
+		});
+		//?}
+		modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent.class, e ->
+				e.register(com.itsthejimjam.realcamera.print.PrintItem.Picture.class,
+						picture -> new com.itsthejimjam.realcamera.client.print.PrintTooltip(picture.print())));
+		//? if <1.21.4 {
+		/^modBus.addListener(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent.class, e ->
+				e.enqueueWork(com.itsthejimjam.realcamera.client.print.PrintStackRenderer::property));
+		^///?}
+		//? if >=1.21 && <1.21.4 {
+		/^modBus.addListener(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent.class, e ->
+				e.registerItem(com.itsthejimjam.realcamera.client.print.PrintStackRenderer.LOOK, com.itsthejimjam.realcamera.PhotoMode.PRINT_ITEM));
+		^///?}
+		//? if <1.21.2 {
+		/^// the print in the hand before it is hung, as Fabric's event after the entities (PhotoModeClient.events)
+		NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLevelStageEvent.class, e -> {
+			if (e.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+				com.itsthejimjam.realcamera.client.print.PrintPreview.draw(e.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
+						e.getCamera().getPosition());
+			}
+		});
+		^///?}
+		//? if >=26.1 {
+		modBus.addListener(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent.class, e ->
+				e.register(com.itsthejimjam.realcamera.PhotoMode.PRINT_ITEM, (gr, font, stack, x, y) -> {
+					com.itsthejimjam.realcamera.client.print.PrintItemRenderer.decorate(gr, font, stack, x, y);
+					//? if <26.4
+					return false;
+				}));
+		//?}
+		// the game sends the click to the world too, as with Fabric's events (MultiPlayerGameMode read)
+		NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem.class, e -> {
+			if (PhotoModeClient.useItem(e.getEntity(), e.getLevel(), e.getHand()) == net.minecraft.world.InteractionResult.SUCCESS) {
+				e.setCanceled(true);
+				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+			}
+		});
+		NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock.class, e -> {
+			if (PhotoModeClient.useBlock(e.getEntity(), e.getLevel(), e.getHand(), e.getHitVec()) == net.minecraft.world.InteractionResult.SUCCESS) {
+				e.setCanceled(true);
+				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+			}
 		});
 		//? if >=26.4 {
 		/^modBus.addListener(RegisterHudLayersEvent.class, e -> {   // 26.4: HudLayer.render(graphics), no delta
@@ -202,7 +252,7 @@ public final class Loader {
 		HUDS.add(draw);
 	}
 
-	static void tickStart(Consumer<Minecraft> run) {
+	public static void tickStart(Consumer<Minecraft> run) {
 		//? if >=1.20.5 {
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, e -> run.accept(Minecraft.getInstance()));
 		//?} else {
@@ -214,7 +264,7 @@ public final class Loader {
 		^///?}
 	}
 
-	static void tickEnd(Consumer<Minecraft> run) {
+	public static void tickEnd(Consumer<Minecraft> run) {
 		//? if >=1.20.5 {
 		NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> run.accept(Minecraft.getInstance()));
 		//?} else {
@@ -224,6 +274,20 @@ public final class Loader {
 			}
 		});
 		^///?}
+	}
+
+	private static boolean registered;
+
+	/^* At the first register event: 26.4 keeps screens and renderers in registries too. ^/
+	public static void registering() {
+		if (!registered) {
+			registered = true;
+			PhotoModeClient.registerRenderers();
+		}
+	}
+
+	public static void disconnected(Runnable run) {
+		NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> run.run());
 	}
 
 	private static final List<Runnable> STOPPING = new ArrayList<>();
@@ -249,8 +313,7 @@ public final class Loader {
 	}
 }
 *///?} else {
-/*@Mod(PhotoControls.MOD_ID)
-public final class Loader {
+/*public final class Loader {   // made by loader/ForgeMod, on a player's game only
 	private static final List<KeyMapping> KEYS = new ArrayList<>();
 	private static final List<Consumer<GuiGraphicsExtractor>> HUDS = new ArrayList<>();
 	private static final List<Runnable> STOPPING = new ArrayList<>();
@@ -260,14 +323,15 @@ public final class Loader {
 	// As on NeoForge the start waits for the game's key mappings (Forge makes the mods on worker threads); the game's
 	// constructor fires that event on its own thread, as Fabric's start runs. Forge 26.2 has no client-stopping
 	// event: ForgeStopMixin calls stoppingNow() where Fabric and NeoForge fire theirs (Minecraft.exitWorldAndClose).
-	public Loader() {
+	public static void start(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext context) {
+		parts(context);
 		//? if >=1.21.10 {
 		RegisterKeyMappingsEvent.BUS.addListener(e -> {
-			PhotoControls.init();
+			PhotoModeClient.start();
 			KeyMapping.Category.register(PhotoControls.CATEGORY.id());   // the game sorts the Controls screen by these
 			KEYS.forEach(e::register);
 		});
-		// The game posts this from the Hud's constructor, before the key mappings event where PhotoControls.init() adds its
+		// The game posts this from the Hud's constructor, before the key mappings event where PhotoModeClient.start() adds its
 		// HUDs: so one layer, last as on Fabric, draws whatever the list holds by then.
 		AddGuiOverlayLayersEvent.BUS.addListener(e -> {
 			e.getLayeredDraw().add(PhotoControls.id("hud"), (gr, delta) -> HUDS.forEach(h -> h.accept(gr)));
@@ -282,9 +346,9 @@ public final class Loader {
 		//?} else if >=1.21.8 {
 		/^// Forge 58: the events are on the mod's bus group (no static BUS yet); its hotbar layer still calls
 		// Gui.renderHotbarAndDecorations, which HudSuppressMixin cancels (58 read), so only our layer is added
-		var group = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModBusGroup();
+		var group = context.getModBusGroup();
 		net.minecraftforge.fml.event.IModBusEvent.getBus(group, RegisterKeyMappingsEvent.class).addListener(e -> {
-			PhotoControls.init();
+			PhotoModeClient.start();
 			KEYS.forEach(e::register);
 		});
 		AddGuiOverlayLayersEvent.getBus(group).addListener(e ->
@@ -292,9 +356,9 @@ public final class Loader {
 		^/
 		//?} else if >=1.20.2 {
 		/^// Forge 54: the mod's own event bus, as Forge 47; the hotbar layer calls Gui.renderHotbarAndDecorations (54 read)
-		var modBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();
+		var modBus = context.getModEventBus();
 		modBus.addListener((RegisterKeyMappingsEvent e) -> {
-			PhotoControls.init();
+			PhotoModeClient.start();
 			KEYS.forEach(e::register);
 		});
 		modBus.addListener((AddGuiOverlayLayersEvent e) ->
@@ -302,9 +366,9 @@ public final class Loader {
 		^/
 		//?} else if >=1.20 {
 		/^// Forge 47: the mod-loading events come on the mod's own event bus; the key category is a name in each mapping
-		var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+		var modBus = context.getModEventBus();
 		modBus.addListener((RegisterKeyMappingsEvent e) -> {
-			PhotoControls.init();
+			PhotoModeClient.start();
 			KEYS.forEach(e::register);
 		});
 		modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAboveAll("hud", (gui, gr, delta, w, h) -> HUDS.forEach(d -> d.accept(gr))));
@@ -328,9 +392,9 @@ public final class Loader {
 		^/
 		//?} else if >=1.19 {
 		/^// Forge 43 (1.19.2): Forge 47's events (43.5.2 read); an overlay draws with a PoseStack, wrapped as on Fabric before 1.20
-		var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+		var modBus = context.getModEventBus();
 		modBus.addListener((RegisterKeyMappingsEvent e) -> {
-			Photomode.init();
+			PhotoModeClient.start();
 			KEYS.forEach(e::register);
 		});
 		modBus.addListener((RegisterGuiOverlaysEvent e) -> e.registerAboveAll("hud", (gui, pose, delta, w, h) -> HUDS.forEach(d -> d.accept(new GuiGraphicsExtractor(pose)))));
@@ -356,9 +420,9 @@ public final class Loader {
 		/^// Forge 40 (1.18.2, 40.3.12 read): no key mappings event (ClientRegistry at client setup, on the game's thread) and
 		// no overlays event (OverlayRegistry); the HUD is ForgeIngameGui's: RenderGameOverlayEvent.Pre of ALL for the whole
 		// HUD, PreLayer for each part
-		var modBus = FMLJavaModLoadingContext.get().getModEventBus();
+		var modBus = context.getModEventBus();
 		modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() -> {
-			Photomode.init();
+			PhotoModeClient.start();
 			KEYS.forEach(ClientRegistry::registerKeyBinding);
 			OverlayRegistry.registerOverlayTop("Photo Mode", (gui, pose, delta, w, h) -> HUDS.forEach(d -> d.accept(new GuiGraphicsExtractor(pose))));
 		}));
@@ -381,6 +445,120 @@ public final class Loader {
 		^///?}
 	}
 
+	/^* The screens, renderers, tooltip picture and clicks: Fabric's are in PhotoModeClient. ^/
+	private static void parts(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext context) {
+		//? if >=1.21.8 {
+		net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent.getBus(context.getModBusGroup()).addListener(Loader::setup);
+		net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem.BUS.addListener(e -> {
+			boolean ours = PhotoModeClient.useItem(e.getEntity(), e.getLevel(), e.getHand()) == net.minecraft.world.InteractionResult.SUCCESS;
+			if (ours) {
+				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+			}
+			return ours;   // true = cancelled; the game still sends the click to the world, as with Fabric's event
+		});
+		net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock.BUS.addListener(e -> {
+			boolean ours = PhotoModeClient.useBlock(e.getEntity(), e.getLevel(), e.getHand(), e.getHitVec()) == net.minecraft.world.InteractionResult.SUCCESS;
+			if (ours) {
+				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+			}
+			return ours;
+		});
+		//?} else {
+		/^var modBus = context.getModEventBus();
+		modBus.addListener(Loader::setup);
+		modBus.addListener(Loader::renderers);
+		modBus.addListener(Loader::tooltip);
+		var game = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+		game.addListener((net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
+			if (PhotoModeClient.useItem(e.getEntity(), e.getLevel(), e.getHand()) == net.minecraft.world.InteractionResult.SUCCESS) {
+				e.setCanceled(true);
+				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+			}
+		});
+		game.addListener((net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
+			if (PhotoModeClient.useBlock(e.getEntity(), e.getLevel(), e.getHand(), e.getHitVec()) == net.minecraft.world.InteractionResult.SUCCESS) {
+				e.setCanceled(true);
+				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+			}
+		});
+		^///?}
+		//? if >=1.21.10 {
+		net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent.BUS.addListener(Loader::tooltip);
+		//?} else if >=1.21.8 {
+		/^net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent.getBus(context.getModBusGroup()).addListener(Loader::tooltip);
+		net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers.getBus(context.getModBusGroup()).addListener(Loader::renderers);
+		^///?}
+		//? if >=1.21.10 && <26.4
+		net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers.BUS.addListener(Loader::renderers);
+		//? if >=26.1 {
+		net.minecraftforge.client.event.RegisterItemDecorationsEvent.BUS.addListener(e ->
+				e.register(com.itsthejimjam.realcamera.PhotoMode.PRINT_ITEM, (gr, font, stack, x, y) -> {
+					com.itsthejimjam.realcamera.client.print.PrintItemRenderer.decorate(gr, font, stack, x, y);
+					return false;
+				}));
+		//?}
+		//? if <1.21.2 {
+		/^// the print in the hand before it is hung, as Fabric's event after the entities (PhotoModeClient.events); before 1.20
+		// Forge has no stage there: the last one before the entities, drawn with them from the same buffers
+		game.addListener((net.minecraftforge.client.event.RenderLevelStageEvent e) -> {
+			if (e.getStage() == PREVIEW) {
+				com.itsthejimjam.realcamera.client.print.PrintPreview.draw(e.getPoseStack(), Minecraft.getInstance().renderBuffers().bufferSource(),
+						e.getCamera().getPosition());
+			}
+		});
+		^///?}
+	}
+
+	//? if >=1.20 && <1.21.2 {
+	/^private static final net.minecraftforge.client.event.RenderLevelStageEvent.Stage PREVIEW = net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES;
+	^///?} else if <1.20 {
+	/^private static final net.minecraftforge.client.event.RenderLevelStageEvent.Stage PREVIEW = net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS;
+	^///?}
+
+	private static void setup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) {
+		e.enqueueWork(() -> {
+			//? if <26.4 {
+			net.minecraft.client.gui.screens.MenuScreens.register(com.itsthejimjam.realcamera.PhotoMode.CAMERA_BODY_MENU, com.itsthejimjam.realcamera.client.menu.CameraBodyScreen::new);
+			net.minecraft.client.gui.screens.MenuScreens.register(com.itsthejimjam.realcamera.PhotoMode.WORKBENCH_MENU, com.itsthejimjam.realcamera.client.menu.CameraWorkbenchScreen::new);
+			net.minecraft.client.gui.screens.MenuScreens.register(com.itsthejimjam.realcamera.PhotoMode.EDITING_STATION_MENU, com.itsthejimjam.realcamera.client.menu.EditingStationScreen::new);
+			//?}
+			//? if <1.21.4
+			/^com.itsthejimjam.realcamera.client.print.PrintStackRenderer.property();^/
+		});
+	}
+
+	//? if <26.4 {
+	private static void renderers(net.minecraftforge.client.event.EntityRenderersEvent.RegisterRenderers e) {
+		//? if >=1.21.9 {
+		e.registerBlockEntityRenderer(com.itsthejimjam.realcamera.PhotoMode.TRIPOD_BE, TripodBlockEntityRenderer::new);
+		//?} else
+		/^e.registerBlockEntityRenderer(com.itsthejimjam.realcamera.PhotoMode.TRIPOD_BE, OldTripodRenderer::new);^/
+		e.registerEntityRenderer(com.itsthejimjam.realcamera.PhotoMode.PRINT_ENTITY, com.itsthejimjam.realcamera.client.print.PrintRenderer::new);
+	}
+	//?}
+
+	private static void tooltip(net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent e) {
+		e.register(com.itsthejimjam.realcamera.print.PrintItem.Picture.class,
+				picture -> new com.itsthejimjam.realcamera.client.print.PrintTooltip(picture.print()));
+	}
+
+	private static boolean registered;
+
+	/^* At the first register event: 26.4 keeps screens and renderers in registries too. ^/
+	public static void registering() {
+		if (!registered) {
+			registered = true;
+			PhotoModeClient.registerRenderers();
+		}
+	}
+
+	public static void disconnected(Runnable run) {
+		//? if >=1.21.8 {
+		net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(e -> run.run());
+		//?} else
+		/^net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> run.run());^/
+	}
+
 	static KeyMapping key(KeyMapping mapping) {
 		KEYS.add(mapping);
 		return mapping;
@@ -390,11 +568,11 @@ public final class Loader {
 		HUDS.add(draw);
 	}
 
-	static void tickStart(Consumer<Minecraft> run) {
+	public static void tickStart(Consumer<Minecraft> run) {
 		TICK_START.add(run);
 	}
 
-	static void tickEnd(Consumer<Minecraft> run) {
+	public static void tickEnd(Consumer<Minecraft> run) {
 		TICK_END.add(run);
 	}
 

@@ -62,8 +62,8 @@ public final class PrintPayloads {
 		}
 	}
 
-	/** Messages as big as a photo go whole (Fabric API's large messages); before 1.21.5 in parts ({@link Chunks}). */
-	//? if >=1.21.5 {
+	/** Messages as big as a photo go whole (Fabric API's large messages); before 1.21.5, and on NeoForge and Forge, in parts ({@link Chunks}). */
+	//? if fabric && >=1.21.5 {
 	public static final boolean LARGE = true;
 	//?} else
 	/*public static final boolean LARGE = false;*/
@@ -92,8 +92,13 @@ public final class PrintPayloads {
 		}
 	}
 
+	/** A player left: the parts of a photo still on its way from them go. */
+	public static void forget(UUID player) {
+		FROM.remove(player);
+	}
+
 	public static void register() {
-		//? if >=1.21.5 {
+		//? if fabric && >=1.21.5 {
 		PayloadTypeRegistry.serverboundPlay().registerLarge(Make.TYPE, Make.CODEC, LIMIT);
 		PayloadTypeRegistry.clientboundPlay().registerLarge(Photo.TYPE, Photo.CODEC, LIMIT);
 		//?} else {
@@ -106,12 +111,14 @@ public final class PrintPayloads {
 				make(context.player(), Chunks.decode(Make.CODEC, whole, com.itsthejimjam.realcamera.Worlds.of(context.player()).registryAccess()));
 			}
 		});
+		//? if fabric {
 		net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-				FROM.remove(handler.getPlayer().getUUID()));
+				forget(handler.getPlayer().getUUID()));
+		//?}
 		*///?}
 		PayloadTypeRegistry.serverboundPlay().register(Ask.TYPE, Ask.CODEC);
 
-		//? if >=1.21.5
+		//? if fabric && >=1.21.5
 		ServerPlayNetworking.registerGlobalReceiver(Make.TYPE, (payload, context) -> make(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(Ask.TYPE, (payload, context) -> {
 			MinecraftServer server = com.itsthejimjam.realcamera.Worlds.of(context.player()).getServer();

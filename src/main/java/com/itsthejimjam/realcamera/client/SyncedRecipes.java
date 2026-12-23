@@ -6,7 +6,7 @@ import java.util.List;
 import com.itsthejimjam.realcamera.PhotoMode;
 import com.itsthejimjam.realcamera.recipe.WorkbenchRecipe;
 
-//? if >=1.21.9 {
+//? if fabric && >=1.21.9 {
 import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
 import net.fabricmc.fabric.api.recipe.v1.sync.SynchronizedRecipes;
 //?}
@@ -17,18 +17,19 @@ import net.minecraft.world.item.crafting.RecipeHolder;
  * Holds the recipe set the server synced to this client (via fabric-recipe-api-v1), so
  * the JEI plugin has a reliable source for {@code realcamera:camera_workbench} recipes
  * regardless of JEI's own internal recipe cache/timing. Before 1.21.2 the game sends every recipe to the client itself;
- * from 1.21.2 to 1.21.8 it sends none and Fabric API cannot either, so the list is empty there.
+ * from 1.21.2 to 1.21.8 it sends none and Fabric API cannot either, so the list is empty there (and on NeoForge and Forge
+ * from 1.21.2 on, where nothing asks for it yet: no JEI there).
  */
 public final class SyncedRecipes {
 
-	//? if >=1.21.9
+	//? if fabric && >=1.21.9
 	private static volatile SynchronizedRecipes synced;
 
 	private SyncedRecipes() {
 	}
 
 	public static void init() {
-		//? if >=1.21.9 {
+		//? if fabric && >=1.21.9 {
 		ClientRecipeSynchronizedEvent.EVENT.register((mc, recipes) -> {
 			synced = recipes;
 			PhotoMode.LOGGER.info("[Photo Mode] client synced {} lens-workbench recipes",
@@ -38,7 +39,7 @@ public final class SyncedRecipes {
 	}
 
 	public static List<RecipeHolder<WorkbenchRecipe>> workbenchRecipes() {
-		//? if >=1.21.9 {
+		//? if fabric && >=1.21.9 {
 		SynchronizedRecipes s = synced;
 		if (s == null) {
 			return List.of();

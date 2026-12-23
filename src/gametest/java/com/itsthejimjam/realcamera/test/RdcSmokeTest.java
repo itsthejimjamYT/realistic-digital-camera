@@ -62,6 +62,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			drone();
 			hold(new ItemStack(PhotoMode.EDITING_STATION));
 			shot("station_in_hand");
+			loaderParts(print);
 			hang(print);
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
@@ -342,6 +343,45 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		}
 		click(RIGHT);
 		check("drone lands", () -> !PhotoModeSession.isActive());
+	}
+
+	/** What each loader registers its own way: the other two menus, the tooltip's picture, the creative tab, the tripod's and the print's drawing. */
+	private void loaderParts(ItemStack print) {
+		ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
+		PhotoMode.setLoadout(body, List.of(new ItemStack(PhotoMode.LENS_35MM), ItemStack.EMPTY, card()));
+		hold(body);
+		ctx.getInput().holdKey(o -> o.keyShift);
+		ctx.waitTicks(5);
+		click(RIGHT);
+		ctx.getInput().releaseKey(o -> o.keyShift);
+		ctx.waitTicks(10);
+		check("Shift + right-click opens the camera's loadout", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.CameraBodyScreen
+				&& !PhotoModeSession.isActive());
+		server.runOnServer(s -> player(s).closeContainer());
+		ctx.waitTicks(5);
+		server.runOnServer(s -> player(s).openMenu(new net.minecraft.world.SimpleMenuProvider(
+				(id, inv, pl) -> new com.itsthejimjam.realcamera.menu.WorkbenchMenu(id, inv, net.minecraft.world.inventory.ContainerLevelAccess.NULL),
+				net.minecraft.network.chat.Component.translatable("container.realcamera.camera_workbench"))));
+		ctx.waitTicks(10);
+		check("the camera workbench opens", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.CameraWorkbenchScreen);
+		server.runOnServer(s -> player(s).closeContainer());
+		ctx.waitTicks(5);
+		check("a print's tooltip has its picture", () -> print.getTooltipImage().map(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent::create)
+				.orElse(null) instanceof com.itsthejimjam.realcamera.client.print.PrintTooltip);
+		//? if >=1.20 {
+		check("the camera is in a creative tab", () -> {
+			var level = net.minecraft.client.Minecraft.getInstance().level;
+			net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
+			return net.minecraft.world.item.CreativeModeTabs.allTabs().stream().filter(tab -> tab.getType() == net.minecraft.world.item.CreativeModeTab.Type.CATEGORY)
+					.anyMatch(tab -> tab.contains(new ItemStack(PhotoMode.CAMERA_BODY)));
+		});
+		//?}
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
+		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 realcamera:tripod");
+		hold(print);
+		ctx.waitTicks(20);
+		shot("print_in_hand_and_tripod");
+		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 minecraft:air");
 	}
 
 	private float yaw() {
