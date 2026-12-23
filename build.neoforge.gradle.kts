@@ -81,6 +81,13 @@ neoForge {
 		register("realcamera_test") { sourceSet(gametest) }
 	}
 	runs {
+		// A server without a client (the game's own test server: no EULA to accept): the mod must load and register there.
+		// It ends by itself, saying there are no tests to run.
+		register("serverCheck") {
+			type = "gameTestServer"
+			gameDirectory = file("build/run/serverCheck")
+			loadedMods = listOf(mods["realcamera"])
+		}
 		register("clientGameTest") {
 			client()
 			gameDirectory = file("build/run/clientGameTest")

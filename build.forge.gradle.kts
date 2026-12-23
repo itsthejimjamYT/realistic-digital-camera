@@ -177,7 +177,7 @@ tasks.matching { it.name == "runGametestClient" }.configureEach {
 }
 
 // PM_JAVA=<java folder>: the test client runs on that Java (what players of the version have).
-System.getenv("PM_JAVA")?.let { home ->
+System.getenv("PM_JAVA")?.takeIf { it.isNotEmpty() }?.let { home ->
 	// ForgeGradle 7 also sets a toolchain launcher, and Gradle refuses a run that has both: the launcher goes.
 	// (it is final once the task runs: cleared when the task graph is ready)
 	tasks.withType<JavaExec>().configureEach { setExecutable("$home/bin/java.exe") }
