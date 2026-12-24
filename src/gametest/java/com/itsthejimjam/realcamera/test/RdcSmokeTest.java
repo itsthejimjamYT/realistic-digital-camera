@@ -249,7 +249,24 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		}
 	}
 
+	/** A recipe that does not load is only a line in the log: 1.20.4 had none of the cards that way. */
+	private void recipes() {
+		int[] n = new int[2];
+		server.runOnServer(s -> {
+			for (var r : s.getRecipeManager().getRecipes()) {
+				//? if >=1.20.2 {
+				Object recipe = r.value();
+				//?} else
+				/*Object recipe = r;*/
+				n[0] += recipe instanceof com.itsthejimjam.realcamera.recipe.CardRecipe ? 1 : 0;
+				n[1] += recipe instanceof com.itsthejimjam.realcamera.recipe.WorkbenchRecipe ? 1 : 0;
+			}
+		});
+		check("recipes loaded: " + n[0] + " memory cards, " + n[1] + " at the workbench", () -> n[0] == 4 && n[1] == WORKBENCH_RECIPES);
+	}
+
 	private ItemStack station() {
+		recipes();
 		server.runCommand("execute as @p at @p run setblock ~2 ~ ~ realcamera:editing_station");
 		ctx.waitTicks(5);
 		server.runOnServer(s -> {
@@ -325,12 +342,66 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			}
 		});
 		check("a print came out", () -> out[0].is(PhotoMode.PRINT_ITEM));
+		cameraInStation(PhotoMode.CAMERA_BODY, "camera");
+		cameraInStation(PhotoMode.DRONE, "drone");
 		server.runOnServer(s -> player(s).closeContainer());
 		ctx.runOnClient(mc -> McWorld.setScreen(null));
 		ctx.waitTicks(5);
 		return out[0];
 	}
 
+	/** The station takes a camera or drone with a card in it: shift-clicked in, its photos listed, one deleted, all of them, back out. */
+	private void cameraInStation(net.minecraft.world.item.Item item, String what) {
+		String[] got = {"", "", "", ""};
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			if (p.containerMenu instanceof com.itsthejimjam.realcamera.menu.EditingStationMenu m) {
+				var bag = m.getSlot(4);   // the first of the player's own slots
+				bag.set(new ItemStack(item));
+				m.quickMoveStack(p, 4);
+				got[0] = "without a card refused " + (m.getSlot(3).getItem().isEmpty() && !m.getSlot(3).mayPlace(new ItemStack(item)));
+				ItemStack holder = new ItemStack(item);
+				PhotoMode.setLoadout(holder, List.of(item == PhotoMode.CAMERA_BODY ? new ItemStack(PhotoMode.LENS_35MM) : ItemStack.EMPTY,
+						ItemStack.EMPTY, card("a.png", "b.png", "print_me.png")));
+				bag.set(holder);
+				m.quickMoveStack(p, 4);
+				got[1] = "taken " + m.getSlot(3).getItem().is(item);
+				m.broadcastChanges();
+			}
+		});
+		waitStation();
+		check(what + " in the station: " + got[0] + ", " + got[1], () -> (got[0] + got[1]).equals("without a card refused truetaken true"));
+		check(what + " in the station: its 3 photos are listed", () -> stationScreen() != null && stationScreen().testReady() == 3);
+		shot("station_" + what);
+		ctx.runOnClient(mc -> {
+			stationScreen().testPick("b.png");
+			stationScreen().testRemove();
+		});
+		ctx.waitTicks(20);
+		check(what + " in the station: 2 left after Delete", () -> stationScreen() != null && stationScreen().testReady() == 2);
+		server.runOnServer(s -> got[2] = left(s));
+		ctx.runOnClient(mc -> stationScreen().testFormat());
+		ctx.waitTicks(20);
+		server.runOnServer(s -> {
+			got[3] = left(s);
+			if (player(s).containerMenu instanceof com.itsthejimjam.realcamera.menu.EditingStationMenu m) {
+				m.getSlot(3).set(ItemStack.EMPTY);
+			}
+		});
+		String lens = item == PhotoMode.CAMERA_BODY ? " lens true" : " lens false";
+		check(what + " in the station: card in it after Delete " + got[2] + ", after Format " + got[3],
+				() -> got[2].equals("[a.png, print_me.png]" + lens) && got[3].equals("[]" + lens));
+	}
+
+	private String left(net.minecraft.server.MinecraftServer s) {
+		if (!(player(s).containerMenu instanceof com.itsthejimjam.realcamera.menu.EditingStationMenu m)) {
+			return "no station";
+		}
+		ItemStack in = m.getSlot(3).getItem();
+		return com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(in)) + " lens " + !PhotoMode.loadoutLens(in).isEmpty();
+	}
+
+	private static final int WORKBENCH_RECIPES = 16;
 	private static final int PHOTO = 0xE03CC8;   // the test photo's colour: pink, far from black and from grass and sky
 
 	static com.itsthejimjam.realcamera.client.menu.EditingStationScreen stationScreen() {

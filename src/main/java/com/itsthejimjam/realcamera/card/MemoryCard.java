@@ -31,6 +31,28 @@ public class MemoryCard extends Item {
 		return stack.getItem() instanceof MemoryCard;
 	}
 
+	/** The card itself, or a copy of the one inside a camera body or a drone; empty when there is none. */
+	public static ItemStack in(ItemStack stack) {
+		return is(stack) ? stack : PhotoMode.hasLoadout(stack) ? PhotoMode.loadoutCard(stack) : ItemStack.EMPTY;
+	}
+
+	/** Change this card, or the one inside this camera body or drone; false when there is none. */
+	public static boolean change(ItemStack stack, java.util.function.Consumer<ItemStack> change) {
+		if (is(stack)) {
+			change.accept(stack);
+			return true;
+		}
+		ItemStack card = in(stack).copy();
+		if (card.isEmpty()) {
+			return false;
+		}
+		change.accept(card);
+		var gear = PhotoMode.loadoutContents(stack);
+		gear.set(PhotoMode.SLOT_CARD, card);
+		PhotoMode.setLoadout(stack, gear);
+		return true;
+	}
+
 	/** How many photos this card holds (0 for anything that is not a card). */
 	public static int capacity(ItemStack stack) {
 		return stack.getItem() instanceof MemoryCard c ? c.capacity : 0;

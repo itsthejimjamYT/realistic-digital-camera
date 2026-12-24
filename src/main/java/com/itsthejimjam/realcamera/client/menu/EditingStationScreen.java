@@ -450,7 +450,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			PhotoThumbs.picture(g, this.font, thumb(file), cx, cy, CELL_W, CELL_H, PHOTO_BG, 0xFFA0A0A0);
 		}
 		if (photos.isEmpty()) {
-			g.textWithWordWrap(this.font, Component.translatable(listed == NOTHING ? "gui.realcamera.no_card"
+			g.textWithWordWrap(this.font, Component.translatable(listed == NOTHING ? "gui.realcamera.station_empty"
 					: "gui.realcamera.card_empty"), x + GRID_X + 8, y + GRID_Y + 48, 150, 0xFFFFFFFF);
 		}
 
@@ -480,7 +480,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		slotBox(g, x + CARD_X, y + CARD_Y);
 		ItemStack card = menu.card();
 		if (!MemoryCard.is(card)) {
-			g.text(this.font, Component.translatable("gui.realcamera.slot_card"), x + CARD_X + 22, y + CARD_Y + 4, LABEL, false);
+			g.text(this.font, Component.translatable("gui.realcamera.slot_card_or_camera"), x + CARD_X + 22, y + CARD_Y + 4, LABEL, false);
 		} else {
 			g.text(this.font, Component.literal(MemoryCard.photos(card).size() + " / " + MemoryCard.capacity(card)), x + CARD_X + 22,
 					y + CARD_Y + 4, MemoryCard.room(card) == 0 ? SHORT : TEXT, false);

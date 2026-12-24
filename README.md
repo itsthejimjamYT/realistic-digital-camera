@@ -29,7 +29,7 @@ renders real optical depth of field. Every photo is written out as a PNG on your
   the world) until you save them to your PC at the Editing Station. Delete photos or format the card there, or from
   **View Photos** in the camera's menu. Both have an **Open Folder** button that opens this world's card photos on your PC and
   shows how much space they take. The drone takes a card too: press the inventory key while it flies, or sneak + right-click it.
-- **Editing Station** (glass panes, iron, redstone, planks) — put in a card, pick a photo and grade it with the full
+- **Editing Station** (glass panes, iron, redstone, planks) — put in a card (or the camera or drone it is in), pick a photo and grade it with the full
   editor (Ctrl+Z undoes, Ctrl+Y redoes), then save it to your PC (the game's `screenshots` folder, or one you pick there). The original on the card is always kept.
 - **Prints** — the station also turns photos into prints, 1 to 4 blocks long, for paper and a frame: a dye for a border in that colour, or any block for a frame that looks like it. Right-click a wall to hang one.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on

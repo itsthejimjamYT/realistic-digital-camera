@@ -353,6 +353,16 @@ public class RdcMpTest extends RdcSmokeTest {
 								if (v instanceof io.netty.channel.Channel ch) {
 									line += " | channel " + ch + " open " + ch.isOpen() + " autoRead " + ch.config().isAutoRead() + " writable " + ch.isWritable()
 											+ " pipeline " + ch.pipeline().names();
+									for (Class<?> n = ch.getClass(); n != null; n = n.getSuperclass()) {
+										for (var nf : n.getDeclaredFields()) {
+											if (nf.getName().equals("selectionKey") || nf.getName().equals("readPending")) {
+												nf.setAccessible(true);
+												Object nv = nf.get(ch);
+												line += " | " + nf.getName() + " " + (nv instanceof java.nio.channels.SelectionKey key
+														? "listens for " + key.interestOps() + " (1 = reading), bytes waiting " + ((java.nio.channels.SocketChannel) key.channel()).socket().getInputStream().available() : nv);
+											}
+										}
+									}
 								} else if (v instanceof net.minecraft.network.PacketListener || v instanceof java.util.Queue || v instanceof Number || v instanceof Boolean) {
 									line += " | " + fd.getName() + " " + (v instanceof net.minecraft.network.PacketListener ? v.getClass().getSimpleName() : v);
 								}
@@ -386,7 +396,24 @@ public class RdcMpTest extends RdcSmokeTest {
 
 	private void join(String address) {
 		ctx.runOnClient(mc -> Mcx.startConnecting(mc, address));
+		ctx.waitTicks(20);   // (the connection is made on a thread of its own)
 		watch(RdcMpTest::connecting);
+		// Minecraft 1.19.2 (Fabric) and 1.20.1 (Forge), seen: some joins hang before a single packet is read, below any mod's code.
+		// As a player would: cancel and join again (the log says so).
+		for (int go = 0; go < 4; go++) {
+			for (int i = 0; i < 300 && ctx.computeOnClient(mc -> connecting() != null); i++) {
+				ctx.waitTicks(1);
+			}
+			if (ctx.computeOnClient(mc -> connecting() == null)) {
+				break;
+			}
+			note("  the join hung, trying again");
+			ctx.runOnClient(mc -> ((net.minecraft.network.Connection) connecting()).disconnect(net.minecraft.network.chat.Component.nullToEmpty("again")));
+			ctx.setScreen(net.minecraft.client.gui.screens.TitleScreen::new);
+			ctx.waitTicks(20);
+			ctx.runOnClient(mc -> Mcx.startConnecting(mc, address));
+			ctx.waitTicks(20);
+		}
 		WorldBuilderImpl.waitForWorldLoad((com.itsthejimjam.realcamera.test.harness.context.ClientGameTestContext) (Object) ctx);
 		ctx.waitTicks(40);
 	}

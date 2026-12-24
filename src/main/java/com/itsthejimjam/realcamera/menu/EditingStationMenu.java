@@ -19,7 +19,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** The editing station: a memory card with photos, paper and a dye or a block for the frame go in, the photo picked on the screen comes out as a print. */
+/** The editing station: a memory card with photos (or the camera or drone it is in), paper and a dye or a block for the frame go in, the photo picked on the screen comes out as a print. */
 public class EditingStationMenu extends AbstractContainerMenu {
 
 	public static final int PAPER = 0;
@@ -51,7 +51,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		addSlot(slot(PAPER, stack -> stack.is(Items.PAPER)));
 		addSlot(slot(FRAME, Print::isFrame));
 		addSlot(slot(OUT, stack -> false));
-		addSlot(slot(CARD, MemoryCard::is));
+		addSlot(slot(CARD, stack -> !MemoryCard.in(stack).isEmpty()));
 		addStandardInventorySlots(inv, INV_X, INV_Y);
 	}
 
@@ -77,16 +77,19 @@ public class EditingStationMenu extends AbstractContainerMenu {
 		return this.slots.get(FRAME).getItem().getCount();
 	}
 
-	/** The memory card in the station, or empty. */
+	/** The memory card in the station, also when it is inside a camera or drone (then a copy: to read only), or empty. */
 	public ItemStack card() {
+		return MemoryCard.in(holder());
+	}
+
+	/** What lies in the card slot: a memory card, or a camera or drone with one in it. */
+	public ItemStack holder() {
 		return this.slots.get(CARD).getItem();
 	}
 
 	/** Server: free one place on the card, or all of them (empty name = format). The player's game deletes the files. */
 	public void removePhoto(String name) {
-		ItemStack card = card();
-		if (MemoryCard.is(card)) {
-			MemoryCard.erase(card, name);
+		if (MemoryCard.change(holder(), card -> MemoryCard.erase(card, name))) {
 			this.slots.get(CARD).setChanged();
 			broadcastChanges();
 		}
@@ -158,7 +161,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 			moved = moveItemStackTo(in, SLOTS, this.slots.size(), true);
 		} else if (in.is(Items.PAPER)) {
 			moved = moveItemStackTo(in, PAPER, PAPER + 1, false);
-		} else if (MemoryCard.is(in)) {
+		} else if (!MemoryCard.in(in).isEmpty()) {
 			moved = moveItemStackTo(in, CARD, CARD + 1, false);
 		} else {
 			moved = Print.isFrame(in) && moveItemStackTo(in, FRAME, FRAME + 1, false);

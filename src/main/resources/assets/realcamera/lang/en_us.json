@@ -52,6 +52,8 @@
   "gui.realcamera.no_card": "Insert memory card",
   "gui.realcamera.card_empty": "This memory card is empty.",
   "gui.realcamera.slot_card": "Memory card",
+  "gui.realcamera.slot_card_or_camera": "Card or camera",
+  "gui.realcamera.station_empty": "Insert a memory card, or a camera or drone with one in it.",
   "gui.realcamera.edit": "Edit",
   "gui.realcamera.save_pc": "Save to PC",
   "gui.realcamera.saved": "Saved!",

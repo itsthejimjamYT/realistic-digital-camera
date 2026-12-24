@@ -9,7 +9,6 @@ import com.itsthejimjam.realcamera.menu.EditingStationMenu;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -111,6 +110,9 @@ public final class CardPayloads {
 		if (inHolder(player.getMainHandItem(), drone, change)) {
 			return;
 		}
+		if (search && player.containerMenu instanceof EditingStationMenu menu && inHolder(menu.holder(), drone, change)) {
+			return;
+		}
 		for (int i = 0; search && i < Inventory.INVENTORY_SIZE; i++) {
 			if (inHolder(inv.getItem(i), drone, change)) {
 				return;
@@ -123,16 +125,7 @@ public final class CardPayloads {
 		if (drone ? !PhotoMode.isDrone(holder) : !PhotoMode.isCameraBody(holder)) {
 			return false;
 		}
-		NonNullList<ItemStack> gear = PhotoMode.loadoutContents(holder);
-		ItemStack card = gear.get(PhotoMode.SLOT_CARD);
-		if (card.isEmpty()) {
-			return false;
-		}
-		card = card.copy();
-		change.accept(card);
-		gear.set(PhotoMode.SLOT_CARD, card);
-		PhotoMode.setLoadout(holder, gear);
-		return true;
+		return MemoryCard.change(holder, change);
 	}
 
 	/** The first card in the player's pockets with room, else the first full one, else none. Nothing records on it (the drone did once). */

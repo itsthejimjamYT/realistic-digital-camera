@@ -108,8 +108,10 @@ public class CardRecipe extends ShapedRecipe {
 	private static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipe> STREAM_CODEC =
 			RecipeSerializer.SHAPED_RECIPE.streamCodec().map(CardRecipe::new, r -> r);
 	*///?} else if >=1.20.2 {
-	/*// The game's own shaped recipe codec and packet calls (a whole codec, not a map codec, before 1.20.5)
-	private static final com.mojang.serialization.Codec<ShapedRecipe> CODEC = RecipeSerializer.SHAPED_RECIPE.codec().xmap(CardRecipe::new, r -> r);
+	/*// The game's own shaped recipe codec and packet calls (a whole codec, not a map codec, before 1.20.5). It must stay a map
+	// codec's whole codec: the game reads any other kind from a "value" field, so a plain xmap here loaded no card recipe at all.
+	private static final com.mojang.serialization.Codec<ShapedRecipe> CODEC =
+			((MapCodec.MapCodecCodec<ShapedRecipe>) RecipeSerializer.SHAPED_RECIPE.codec()).codec().<ShapedRecipe>xmap(CardRecipe::new, r -> r).codec();
 	private static final StreamCodec<RegistryFriendlyByteBuf, ShapedRecipe> STREAM_CODEC = StreamCodec.of(
 			(buf, r) -> RecipeSerializer.SHAPED_RECIPE.toNetwork(buf, r), buf -> new CardRecipe(RecipeSerializer.SHAPED_RECIPE.fromNetwork(buf)));
 	*///?}
