@@ -21,6 +21,7 @@ val pmLegacyPost = (extra.properties["pm.legacyPost"] as Boolean?) ?: false
 val pmOldItemModels = (extra.properties["pm.oldItemModels"] as Boolean?) ?: false
 val pmOldIngredients = (extra.properties["pm.oldIngredients"] as Boolean?) ?: false
 val pmOldDataFolders = (extra.properties["pm.oldDataFolders"] as Boolean?) ?: false
+val pmNewLoot = (extra.properties["pm.newLoot"] as Boolean?) ?: false
 val pmOldResult = (extra.properties["pm.oldResult"] as Boolean?) ?: false
 
 // Before 1.21.4 there are no item model definitions (assets/*/items): the camera body picks its lens model by an override on
@@ -83,6 +84,14 @@ tasks.named<ProcessResources>("processResources") {
 	// Before 1.20.5 a crafted item is {"item": id, "count": n}, not {"id": id}.
 	inputs.property("oldResult", pmOldResult)
 	if (pmOldResult) filesMatching("data/realcamera/recipe/*.json") { filter { line -> line.replace("\"id\": ", "\"item\": ") } }
+	// From 26.3 a loot table has one "condition" with a "type" instead of the "conditions" list, and the block state check has
+	// another name (the game's own oak_door.json). The old form is ignored without a word: tripods dropped twice.
+	inputs.property("newLoot", pmNewLoot)
+	if (pmNewLoot) filesMatching("data/realcamera/loot_table/**") {
+		filter { line -> line
+			.replace(Regex("\"conditions\": \\[\\{\"condition\": (.*)\\}\\]"), "\"condition\": {\"type\": $1}")
+			.replace("minecraft:block_state_property\", \"block\":", "minecraft:match_block\", \"blocks\":").replace("\"properties\":", "\"state\":") }
+	}
 	// Before 1.21 the data folders have plural names.
 	inputs.property("oldDataFolders", pmOldDataFolders)
 	if (pmOldDataFolders) {

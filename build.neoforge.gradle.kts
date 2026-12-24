@@ -39,6 +39,7 @@ java {
 extra["pm.props"] = mapOf("version" to "${sc.properties["mod.version"]}", "minecraft" to "${sc.properties["mod.mc_compat"]}",
 	"java" to "$javaVersion", "loader" to sc.properties["deps.neoforge_min"])   // the lowest build checked to work
 extra["pm.meta"] = listOf("META-INF/neoforge.mods.toml")
+extra["pm.newLoot"] = sc.current.parsed >= "26.3"
 extra["pm.drop"] = listOf("fabric.mod.json", "META-INF/mods.toml")
 extra["pm.skip"] = (sc.properties.getOrNull("mixins.skip") ?: "").split(' ').filter { it.isNotEmpty() } + "KeyShareMixin" + "ForgeTickMixin" +   // KeyShareMixin: Fabric only, NeoForge looks its keys up itself
 	(if (sc.current.parsed >= "1.21.11") listOf("ForgeStopMixin") else listOf())   // NeoForge 21.1 has no client-stopping event

@@ -85,6 +85,8 @@ public class RdcMpTest extends RdcSmokeTest {
 			});
 			put("port", String.valueOf(port));
 			startGuest();
+			MinecraftServer host = ctx.computeOnClient(Minecraft::getSingleplayerServer);
+			watch(() -> host.getConnection().getConnections());
 			guest = await("g_in", 240);
 			check("the guest is in the world", () -> Minecraft.getInstance().level.players().size() == 2);
 			BlockPos p0 = server.computeOnServer(s -> host(s).blockPosition());
@@ -329,8 +331,62 @@ public class RdcMpTest extends RdcSmokeTest {
 				&& Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player);
 	}
 
+	/** RDC_NET=1: how a connection stands, when a guest does not get in. */
+	private static void watch(java.util.function.Supplier<Object> of) {
+		if (System.getenv("RDC_NET") == null) {
+			return;
+		}
+		Thread t = new Thread(() -> {
+			try {
+				for (int i = 0; i < 10; i++) {
+					Thread.sleep(4000);
+					Object o = of.get();
+					for (Object c : o instanceof java.util.Collection<?> list ? List.copyOf(list) : o == null ? List.of() : List.of(o)) {
+						String line = "  net " + c.getClass().getSimpleName();
+						for (Class<?> k = c.getClass(); k != null; k = k.getSuperclass()) {
+							for (var fd : k.getDeclaredFields()) {
+								if (java.lang.reflect.Modifier.isStatic(fd.getModifiers())) {
+									continue;
+								}
+								fd.setAccessible(true);
+								Object v = fd.get(c);
+								if (v instanceof io.netty.channel.Channel ch) {
+									line += " | channel " + ch + " open " + ch.isOpen() + " autoRead " + ch.config().isAutoRead() + " writable " + ch.isWritable()
+											+ " pipeline " + ch.pipeline().names();
+								} else if (v instanceof net.minecraft.network.PacketListener || v instanceof java.util.Queue || v instanceof Number || v instanceof Boolean) {
+									line += " | " + fd.getName() + " " + (v instanceof net.minecraft.network.PacketListener ? v.getClass().getSimpleName() : v);
+								}
+							}
+						}
+						System.out.println("[rdctest] " + line);
+					}
+				}
+			} catch (Throwable e) {
+				System.out.println("[rdctest]   net: " + e);
+			}
+		}, "rdc net watch");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private static Object connecting() {
+		var screen = Mcx.screen(Minecraft.getInstance());
+		try {
+			for (var fd : screen == null ? new java.lang.reflect.Field[0] : screen.getClass().getDeclaredFields()) {
+				if (fd.getType() == net.minecraft.network.Connection.class) {
+					fd.setAccessible(true);
+					return fd.get(screen);
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			return null;
+		}
+		return null;
+	}
+
 	private void join(String address) {
 		ctx.runOnClient(mc -> Mcx.startConnecting(mc, address));
+		watch(RdcMpTest::connecting);
 		WorldBuilderImpl.waitForWorldLoad((com.itsthejimjam.realcamera.test.harness.context.ClientGameTestContext) (Object) ctx);
 		ctx.waitTicks(40);
 	}

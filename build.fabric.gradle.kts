@@ -63,6 +63,7 @@ tasks.withType<JavaCompile>().configureEach {
 // The resource steps shared by every loader: gradle/resources.gradle.kts (Photomode's).
 extra["pm.props"] = mapOf("version" to "${sc.properties["mod.version"]}", "minecraft" to "${sc.properties["mod.mc_compat"]}", "java" to "$javaVersion")
 extra["pm.meta"] = listOf("fabric.mod.json")
+extra["pm.newLoot"] = sc.current.parsed >= "26.3"
 extra["pm.drop"] = listOf("META-INF/neoforge.mods.toml", "META-INF/mods.toml")
 extra["pm.skip"] = (sc.properties.getOrNull("mixins.skip") ?: "").split(' ').filter { it.isNotEmpty() } + "ForgeStopMixin" + "ForgeTickMixin"   // the other loaders'
 extra["pm.oldDepth"] = sc.current.parsed < "26.2"

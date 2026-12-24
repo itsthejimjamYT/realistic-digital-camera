@@ -71,6 +71,7 @@ java {
 extra["pm.props"] = mapOf("version" to "${sc.properties["mod.version"]}", "minecraft" to "${sc.properties["mod.mc_compat"]}",
 	"java" to "${minOf(javaVersion, 21)}", "loader" to sc.properties["deps.forge_min"])   // the lowest build checked to work
 extra["pm.meta"] = listOf("META-INF/mods.toml")
+extra["pm.newLoot"] = sc.current.parsed >= "26.3"
 extra["pm.drop"] = listOf("fabric.mod.json", "META-INF/neoforge.mods.toml")
 extra["pm.skip"] = (sc.properties.getOrNull("mixins.skip") ?: "").split(' ').filter { it.isNotEmpty() } + "KeyShareMixin"   // KeyShareMixin: Fabric only from 1.20 on
 extra["pm.oldDepth"] = sc.current.parsed < "26.2"

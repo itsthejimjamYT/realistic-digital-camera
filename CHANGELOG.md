@@ -7,6 +7,7 @@
   photos are kept, with how much space they take.
 - Choosing where photos are saved now opens your system's own folder window instead of a list inside the game.
 - Fixed: a tripod broken by anything but a player (a creeper, for example) lost its camera, lens and memory card. They drop now.
+- Fixed: a tripod gave two tripods when broken, and one even in creative (Minecraft 26.3 and 26.4).
 - Fixed: the view stayed stuck when the tripod you were shooting from was broken, or when you died with the drone out.
 - Fixed: leaving a world with the camera up or the drone out could now and then close the whole game (Fabric).
 - Fixed: the game didn't start with both this mod and Photomode installed (Minecraft 1.20.1 and older).

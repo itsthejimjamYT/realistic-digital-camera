@@ -9,11 +9,7 @@
           "name": "realcamera:camera_workbench"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "conditions": [{"condition": "minecraft:survives_explosion"}]
     }
   ]
 }

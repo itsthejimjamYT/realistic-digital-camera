@@ -67,7 +67,12 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			note("world ready");
 			if (System.getenv("RDC_TRIPROBE") != null) {
-				standProbe();
+				if (System.getenv("RDC_TRIPROBE").equals("drop")) {
+					stands();
+					dropProbe();
+				} else {
+					standProbe();
+				}
 				return;
 			}
 			beside(false);
@@ -80,6 +85,11 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			trouble();
 			hang(print);
 			beside(true);
+			server.runCommand("execute as @p at @p run tp @p ~40 ~ ~");
+			ctx.waitTicks(20);
+			stands();
+			server.runCommand("execute as @p at @p run tp @p ~-40 ~ ~");
+			ctx.waitTicks(20);
 			fly();   // and leave the world with the drone in the air
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
@@ -143,7 +153,22 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		int cameras = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
 				new net.minecraft.world.phys.AABB(stand).inflate(6), e -> PhotoMode.isCameraBody(e.getItem())
 						&& com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(e.getItem())).size() == 1).size()
-				+ (PhotoMode.isCameraBody(player(s).getMainHandItem()) ? 1 : 0));
+				+ pockets(player(s)));   // (a tripod picked up first takes the hand)
+		if (cameras != 1) {   // what is there instead
+			server.runOnServer(s -> {
+				for (var e : s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(stand).inflate(30))) {
+					note("  lies there: " + e.getItem() + " at " + e.position() + ", photos "
+							+ com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(e.getItem())).size());
+				}
+				for (int i = 0; i < 36; i++) {
+					ItemStack in = player(s).getInventory().getItem(i);
+					if (!in.isEmpty()) {
+						note("  in slot " + i + ": " + in + ", photos " + com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(in)).size());
+					}
+				}
+				note("  stand " + s.overworld().getBlockState(stand) + ", player " + player(s).position());
+			});
+		}
 		check("the broken stand drops its camera with lens and card (" + cameras + ")", () -> cameras == 1);
 		server.runCommand("kill @e[type=item]");
 		hold(body);
@@ -549,6 +574,136 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		}
 		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
 		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 minecraft:air");
+	}
+
+	/** What a stand leaves behind, each way it can go: one tripod, and its camera when it had one. Nothing in creative but the camera. */
+	private void stands() {
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 10");
+		BlockPos stand = server.computeOnServer(s -> player(s).blockPosition().offset(0, 0, 4));   // out of the player's reach for pickups
+		String[] ways = {"broken by the world", "its top broken by the world", "mined", "its top mined", "punched", "its top punched",
+				"creative, mined", "creative, its top mined", "blown up"};
+		for (int w = 0; w < ways.length; w++) {
+			for (int mounted = 0; mounted < 2; mounted++) {
+				if (mounted == 0 && (w == 4 || w == 5)) {
+					continue;   // a punch takes a stand only with a camera on it
+				}
+				int way = w;
+				boolean cam = mounted == 1;
+				ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
+				PhotoMode.setLoadout(body, List.of(new ItemStack(PhotoMode.LENS_35MM), ItemStack.EMPTY, card()));
+				server.runCommand("kill @e[type=item]");
+				server.runCommand("gamemode " + (w == 6 || w == 7 ? "creative" : "survival") + " @a");
+				server.runOnServer(s -> {
+					var level = s.overworld();
+					ServerPlayer p = player(s);
+					var st = PhotoMode.TRIPOD.defaultBlockState();
+					level.setBlock(stand, st, 3);
+					level.setBlock(stand.above(), st.setValue(com.itsthejimjam.realcamera.block.TripodBlock.HALF,
+							net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+					if (cam) {
+						level.setBlock(stand, level.getBlockState(stand).setValue(com.itsthejimjam.realcamera.block.TripodBlock.MOUNTED, true), 3);
+						((com.itsthejimjam.realcamera.block.TripodBlockEntity) level.getBlockEntity(stand)).setCamera(body.copy());
+					}
+				});
+				ctx.waitTicks(2);
+				int early = tripods(stand);
+				server.runOnServer(s -> {
+					var level = s.overworld();
+					ServerPlayer p = player(s);
+					BlockPos at = way == 1 || way == 3 || way == 5 || way == 7 ? stand.above() : stand;
+					if (way < 2) {
+						level.destroyBlock(at, true);
+					} else if (way == 4 || way == 5) {
+						((com.itsthejimjam.realcamera.block.TripodBlock) PhotoMode.TRIPOD).attack(level.getBlockState(at), level, at, p);
+					} else if (way == 8) {
+						//? if >=1.19.3 {
+						level.explode(null, stand.getX() + 0.5, stand.getY() + 0.5, stand.getZ() + 1.5, 2.0f, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+						//?} else
+						/*level.explode(null, stand.getX() + 0.5, stand.getY() + 0.5, stand.getZ() + 1.5, 2.0f, net.minecraft.world.level.Explosion.BlockInteraction.BREAK);*/
+					} else {
+						p.gameMode.destroyBlock(at);
+					}
+				});
+				ctx.waitTicks(3);
+				int trips = tripods(stand);
+				int cams = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+						new net.minecraft.world.phys.AABB(stand).inflate(12), e -> PhotoMode.isCameraBody(e.getItem())).size());
+				boolean gone = server.computeOnServer(s -> s.overworld().getBlockState(stand).isAir() && s.overworld().getBlockState(stand.above()).isAir());
+				int want = way == 6 || way == 7 ? 0 : 1;
+				check("a stand" + (cam ? " with a camera" : "") + ", " + ways[w] + ": " + trips + " tripod(s), " + cams + " camera(s), all gone " + gone
+						+ (early > 0 ? ", " + early + " tripods BEFORE it" : ""), () -> (trips == want || way == 8 && trips <= 1) && cams == (cam ? 1 : 0) && gone);
+				server.runCommand("execute as @p at @p run fill ~-4 ~-2 ~ ~4 ~-1 ~9 minecraft:stone");
+			}
+		}
+		server.runCommand("gamemode survival @a");
+		server.runCommand("kill @e[type=item]");
+	}
+
+	private static int pockets(ServerPlayer p) {
+		int n = 0;
+		for (int i = 0; i < 36; i++) {
+			n += PhotoMode.isCameraBody(p.getInventory().getItem(i)) ? 1 : 0;
+		}
+		return n;
+	}
+
+	private int tripods(BlockPos stand) {
+		return server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+				new net.minecraft.world.phys.AABB(stand).inflate(12), e -> e.getItem().is(PhotoMode.TRIPOD.asItem())).stream().mapToInt(e -> e.getItem().getCount()).sum());
+	}
+
+	/** RDC_TRIPROBE=drop: a stand with a camera broken 60 times, half of them while shooting from it: is a camera ever lost? */
+	private void dropProbe() {
+		int lost = 0;
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 10");
+		BlockPos stand = server.computeOnServer(s -> player(s).blockPosition().offset(0, 0, 2));
+		for (int n = 0; n < 60; n++) {
+			server.runCommand("kill @e[type=item]");
+			server.runCommand("clear @a");
+			ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
+			PhotoMode.setLoadout(body, List.of(new ItemStack(PhotoMode.LENS_35MM), ItemStack.EMPTY, card()));
+			server.runOnServer(s -> {
+				var st = PhotoMode.TRIPOD.defaultBlockState();
+				s.overworld().setBlock(stand, st, 2);
+				s.overworld().setBlock(stand.above(), st.setValue(com.itsthejimjam.realcamera.block.TripodBlock.HALF,
+						net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+				player(s).setItemInHand(InteractionHand.MAIN_HAND, body.copy());
+			});
+			ctx.waitTicks(3);
+			click(RIGHT);
+			ctx.waitTicks(3);
+			hold(ItemStack.EMPTY);
+			if (n % 2 == 0) {
+				click(RIGHT);
+				ctx.waitTicks(4);
+			}
+			boolean on = server.computeOnServer(s -> s.overworld().getBlockEntity(stand) instanceof com.itsthejimjam.realcamera.block.TripodBlockEntity be
+					&& PhotoMode.isCameraBody(be.getCamera()));
+			server.runOnServer(s -> s.overworld().destroyBlock(stand, true));
+			ctx.waitTicks(20);
+			int run = n;
+			int found = server.computeOnServer(s -> {
+				var all = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(stand).inflate(30));
+				int k = 0;
+				StringBuilder what = new StringBuilder();
+				for (var e : all) {
+					k += PhotoMode.isCameraBody(e.getItem()) ? 1 : 0;
+					what.append(' ').append(e.getItem()).append(" at ").append(e.position());
+				}
+				for (int i = 0; i < 36; i++) {
+					ItemStack in = player(s).getInventory().getItem(i);
+					k += PhotoMode.isCameraBody(in) ? 1 : 0;
+					what.append(in.isEmpty() ? "" : " slot " + i + " " + in);
+				}
+				if (k != 1 || !on) {
+					note("  try " + run + ": on the stand " + on + ", cameras " + k + ":" + what);
+				}
+				return k;
+			});
+			lost += found == 1 ? 0 : 1;
+		}
+		int bad = lost;
+		check("a broken stand never loses its camera (" + bad + " of 60)", () -> bad == 0);
 	}
 
 	/** RDC_TRIPROBE=1: only pictures of a bare stand, before and after other changes near it (is it drawn, and what brings it up?). */
