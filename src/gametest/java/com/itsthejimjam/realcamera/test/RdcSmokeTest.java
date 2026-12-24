@@ -139,7 +139,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		}
 		check("Edit opens the photo in the edit screen", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.PhotoEditScreen e
 				&& e.testReady());
-		shot("edit_screen");
+		checkCurvePicture(ctx.takeScreenshot("edit_screen"));
 		ctx.runOnClient(mc -> {
 			if (Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.PhotoEditScreen e) {
 				e.testSave();
@@ -395,6 +395,26 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		});
 		checkHandPicture(ctx.takeScreenshot("print_in_hand_and_tripod"));
 		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 minecraft:air");
+	}
+
+	/** The Tone Curve's graph (yellow line at the panel's bottom), partly in view at this window size: the clipped way of drawing it. */
+	private void checkCurvePicture(java.nio.file.Path file) {
+		try {
+			var img = javax.imageio.ImageIO.read(file.toFile());
+			int w = img.getWidth(), h = img.getHeight(), yellow = 0;
+			for (int y = (int) (h * 0.70); y < h * 0.90; y++) {
+				for (int x = (int) (w * 0.68); x < w * 0.94; x++) {
+					int c = img.getRGB(x, y);
+					if ((c >> 16 & 255) > 150 && (c >> 8 & 255) > 120 && (c & 255) < 110) {
+						yellow++;
+					}
+				}
+			}
+			int line = yellow;
+			check("the Tone Curve is drawn (" + line + " yellow pixels)", () -> line >= 100);
+		} catch (java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	/** The tripod's head (dark, in front of the grass, left of the middle) and the print's size (white, in the first slot's corner). */

@@ -81,11 +81,12 @@ public final class Ui {
 		return 1.0f / g;   // one window pixel, in units
 	}
 
-	/** Clip to a rectangle given in units. Before 1.21.6 the game's scissor takes GUI coordinates and ignores the transform
+	/** Clip to a rectangle given in units. Before 1.21.4 the game's scissor takes GUI coordinates and ignores the transform
 	 *  that {@link #begin} sets, so the rectangle is converted (James 2026-12-18: the Editor's tone curve, cut by the
-	 *  window's bottom edge, was not drawn until it was scrolled fully into view). */
+	 *  window's bottom edge, was not drawn until it was scrolled fully into view). 1.21.4's enableScissor applies the
+	 *  transform itself (transformAxisAligned): converting there too cut the curve away again. */
 	public static void scissor(GuiGraphicsExtractor gr, float x0, float y0, float x1, float y1) {
-		//? if >=1.21.6 {
+		//? if >=1.21.4 {
 		gr.enableScissor((int) Math.floor(x0), (int) Math.floor(y0), (int) Math.ceil(x1), (int) Math.ceil(y1));
 		//?} else
 		/*gr.enableScissor((int) Math.floor(x0 * k), (int) Math.floor(y0 * k), (int) Math.ceil(x1 * k), (int) Math.ceil(y1 * k));*/
