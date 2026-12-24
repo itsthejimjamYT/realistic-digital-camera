@@ -135,10 +135,21 @@ public class PrintEntity extends HangingEntity {
 	@Override
 	public float rotate(net.minecraft.world.level.block.Rotation rotation) {
 		Stand stand = stand();
+		float yaw = super.rotate(rotation);
 		if (stand != null) {   // (a structure block turns what it places)
-			this.entityData.set(DATA_STAND, stand.rotated(rotation).pack());
+			setStand(stand.rotated(rotation));
 		}
-		return super.rotate(rotation);
+		return yaw;
+	}
+
+	@Override
+	public float mirror(net.minecraft.world.level.block.Mirror mirror) {
+		Stand stand = stand();
+		if (stand == null) {
+			return super.mirror(mirror);
+		}
+		setStand(stand.mirrored(mirror));
+		return getYRot();
 	}
 
 	public ItemStack getItem() {
@@ -313,6 +324,12 @@ public class PrintEntity extends HangingEntity {
 
 	@Override
 	public void snapTo(double x, double y, double z, float yRot, float xRot) {
+		Stand stand = stand();
+		if (stand != null && !com.itsthejimjam.realcamera.Worlds.of(this).isClientSide()) {
+			// a structure block gives the middle of the box: the block this is in is the one its foot is in
+			setPos(x, y - stand.height(print()) / 2 + 0.001, z);
+			return;
+		}
 		setPos(x, y, z);
 	}
 
@@ -338,6 +355,19 @@ public class PrintEntity extends HangingEntity {
 		super.recreateFromPacket(packet);
 		setDirection(Direction.from3DDataValue(packet.getData()));
 	}
+
+	/** All of it, with its leg: the box alone is smaller when it stands. */
+	public AABB seenBox() {
+		AABB box = getBoundingBox();
+		return stand() == null ? box : box.inflate(Math.max(box.getYsize(), print() == null ? 0 : print().paperWidth()) / 2);
+	}
+
+	//? if <1.21.2 {
+	/*@Override
+	public AABB getBoundingBoxForCulling() {
+		return seenBox();
+	}
+	*///?}
 
 	@Override
 	public ItemStack getPickResult() {

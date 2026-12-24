@@ -48,6 +48,14 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 	}
 
 	@Override
+	//? if >=26.3 {
+	/*protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(PrintEntity entity, float partialTicks) {
+	*///?} else
+	protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(PrintEntity entity) {
+		return entity.seenBox();
+	}
+
+	@Override
 	public void extractRenderState(PrintEntity entity, PrintRenderState state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
 		extract(entity, state);

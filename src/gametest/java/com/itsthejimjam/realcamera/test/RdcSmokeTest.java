@@ -532,6 +532,23 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			return fits && Worlds.of(p).addFreshEntity(e);
 		});
 		check("one stands on a slab", () -> stood);
+		String near = server.computeOnServer(s -> {   // on a fence; before a wall with a painting over the block: small yes, large no
+			ServerPlayer p = player(s);
+			var level = Worlds.of(p);
+			BlockPos on = p.blockPosition().offset(-3, 0, 2);
+			level.setBlock(on, net.minecraft.world.level.block.Blocks.OAK_FENCE.defaultBlockState(), 3);
+			String out = "fence " + standAt(level, on, 0.0f, print).survives();
+			level.setBlock(on, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+			level.setBlock(on.offset(0, 1, 1), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+			var hung = new com.itsthejimjam.realcamera.print.PrintEntity(level, on.above(), net.minecraft.core.Direction.NORTH, sized(print, 1));
+			level.addFreshEntity(hung);
+			out += ", before a hung one: small " + standAt(level, on, 45.0f, print).survives() + " large " + standAt(level, on, 90.0f, sized(print, 4)).survives();
+			hung.discard();
+			level.setBlock(on.offset(0, 1, 1), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+			level.setBlock(on, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+			return out;
+		});
+		check("places to stand: " + near, () -> near.equals("fence true, before a hung one: small true large false"));
 		server.runCommand("execute as @p at @p run setblock ~3 ~ ~2 minecraft:air");
 		ctx.waitTicks(130);
 		int lying = server.computeOnServer(s -> Worlds.of(player(s)).getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
@@ -551,6 +568,11 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ItemStack out = Comp.one(print);
 		Comp.set(out, PhotoMode.PRINT, new com.itsthejimjam.realcamera.print.Print(p.photo(), p.pixelW(), p.pixelH(), size, p.by(), p.day(), p.frame()));
 		return out;
+	}
+
+	private static com.itsthejimjam.realcamera.print.PrintEntity standAt(net.minecraft.world.level.Level level, BlockPos on, float yaw, ItemStack print) {
+		return com.itsthejimjam.realcamera.print.PrintEntity.at(level, on, net.minecraft.core.Direction.UP,
+				new net.minecraft.world.phys.Vec3(on.getX() + 0.5, on.getY() + 1, on.getZ() + 0.5), yaw, print.copy());
 	}
 
 	private static int printsStanding() {
@@ -629,6 +651,28 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_ESCAPE));
 		ctx.waitTicks(5);
 		check("Escape closes the album", () -> Mc.screen() == null);
+		// creative, the pockets full: the print must not be gone; and two changes in one go, as with a slow server
+		server.runCommand("gamemode creative @p");
+		server.runOnServer(s -> {
+			for (int i = 1; i < 36; i++) {
+				player(s).getInventory().setItem(i, new ItemStack(net.minecraft.world.item.Items.DIRT, 64));
+			}
+		});
+		ctx.waitTicks(5);
+		click(RIGHT);
+		ctx.runOnClient(mc -> {
+			if (albumScreen() != null) {
+				albumScreen().testPress("later", 0);
+				albumScreen().testPress("take", 1);
+			}
+		});
+		ctx.waitTicks(10);
+		int out = server.computeOnServer(s -> Worlds.of(player(s)).getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+				new net.minecraft.world.phys.AABB(player(s).blockPosition()).inflate(8), e -> e.getItem().is(PhotoMode.PRINT_ITEM)).size());
+		check("creative with full pockets: the print taken out lies there (" + out + "), two changes at once both done", () -> out == 1 && albumPages().size() == 1);
+		ctx.runOnClient(mc -> McWorld.setScreen(null));
+		server.runCommand("gamemode survival @p");
+		server.runCommand("kill @e[type=item]");
 		ctx.runOnClient(mc -> McWorld.setScreen(null));
 		server.runCommand("clear @p");
 		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");

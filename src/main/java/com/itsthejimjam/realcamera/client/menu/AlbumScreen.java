@@ -64,12 +64,45 @@ public class AlbumScreen extends Screen {
 		return player == null ? ItemStack.EMPTY : player.getItemInHand(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
 	}
 
+	/** The pages as they are once the world has done what was sent to it: so each change is told against the right ones. */
 	private List<Album.Page> pages() {
-		return Album.pages(album());
+		if (pages == null) {
+			pages = inHand = Album.pages(album());
+		}
+		return pages;
+	}
+
+	private List<Album.Page> pages, inHand;
+	private int waited;
+
+	/** Follow the album in the hand: when it changes, and when the world did not do what was asked. */
+	private void follow() {
+		List<Album.Page> now = Album.pages(album());
+		boolean same = now.equals(pages());
+		if (!now.equals(inHand) || !same && ++waited > 40) {
+			pages = now;
+			same = true;
+		}
+		inHand = now;
+		if (same) {
+			waited = 0;
+		}
 	}
 
 	private void send(int what, int index, int to, String note) {
-		ClientPlayNetworking.send(new Album.Edit(offhand, pages().size(), what, index, to, note));
+		List<Album.Page> after;
+		if (what == Album.ADD) {
+			after = new ArrayList<>(pages());
+			after.add(Album.page(Minecraft.getInstance().player.getInventory().getItem(to)));
+		} else {
+			after = Album.changed(pages(), what, index, to, note);
+		}
+		if (after == null) {
+			return;
+		}
+		ClientPlayNetworking.send(new Album.Edit(offhand, Album.mark(pages()), what, index, to, note));
+		pages = after;
+		waited = 0;
 	}
 
 	@Override
@@ -80,6 +113,7 @@ public class AlbumScreen extends Screen {
 			McWorld.setScreen(null);
 			return;
 		}
+		follow();
 		int n = pages().size();
 		if (picking && n > seen && seen >= 0) {
 			left = n;   // turn to the print that was just put in

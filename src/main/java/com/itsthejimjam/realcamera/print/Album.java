@@ -29,8 +29,8 @@ import net.minecraft.world.item.component.TooltipDisplay;
 /** A photo album: prints glued in one after the other, each with a line of writing under it. Read by {@code AlbumScreen}. */
 public class Album extends Item {
 
-	/** Photos in a full album and letters under one of them (this mod's choice). */
-	public static final int MAX_PAGES = 64, MAX_NOTE = 80;
+	/** Photos in a full album and letters under one of them (this mod's choice; a shulker box full of full albums must still fit in a message). */
+	public static final int MAX_PAGES = 64, MAX_NOTE = 48;
 
 	public record Page(Print print, String note) {
 		public static final Codec<Page> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -69,14 +69,14 @@ public class Album extends Item {
 
 	/**
 	 * Player to world: a change to the album in the hand. ADD: glue in a print from inventory slot {@code to}. TAKE: page
-	 * {@code index} comes out. NOTE: write under it. MOVE: it goes to place {@code to}. {@code pages}: how many the player saw; with
-	 * another number by now the change is for a page that is somewhere else, and is dropped.
+	 * {@code index} comes out. NOTE: write under it. MOVE: it goes to place {@code to}. {@code seen}: {@link #mark} of the pages the
+	 * player saw; with others by now the change could be for another page, and is dropped.
 	 */
-	public record Edit(boolean offhand, int pages, int what, int index, int to, String note) implements CustomPacketPayload {
+	public record Edit(boolean offhand, int seen, int what, int index, int to, String note) implements CustomPacketPayload {
 		public static final Type<Edit> TYPE = new Type<>(PhotoMode.id("album_edit"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Edit> CODEC = StreamCodec.composite(
 				ByteBufCodecs.BOOL, Edit::offhand,
-				ByteBufCodecs.VAR_INT, Edit::pages,
+				ByteBufCodecs.VAR_INT, Edit::seen,
 				ByteBufCodecs.VAR_INT, Edit::what,
 				ByteBufCodecs.VAR_INT, Edit::index,
 				ByteBufCodecs.VAR_INT, Edit::to,
@@ -100,7 +100,7 @@ public class Album extends Item {
 			return;
 		}
 		List<Page> pages = new ArrayList<>(pages(album));
-		if (pages.size() != edit.pages()) {
+		if (mark(pages) != edit.seen()) {
 			return;
 		}
 		if (edit.what() == ADD) {
@@ -113,30 +113,60 @@ public class Album extends Item {
 			if (print == null) {
 				return;
 			}
-			pages.add(new Page(print, name(stack)));
+			pages.add(page(stack));
 			set(album, pages);
 			stack.shrink(1);
 			return;
 		}
-		if (edit.index() < 0 || edit.index() >= pages.size()) {
+		List<Page> changed = changed(pages, edit.what(), edit.index(), edit.to(), edit.note());
+		if (changed == null) {
 			return;
 		}
+		set(album, changed);
 		if (edit.what() == TAKE) {
-			ItemStack print = print(pages.remove(edit.index()));
-			set(album, pages);
-			if (!player.getInventory().add(print)) {
+			ItemStack print = print(pages.get(edit.index()));
+			Inventory inv = player.getInventory();
+			// (asked first: in creative a full inventory "takes" things and they are gone)
+			if (inv.getFreeSlot() < 0 && inv.getSlotWithRemainingSpace(print) < 0 || !inv.add(print)) {
 				//? if >=26.3 {
 				/*player.drop(print, false, net.minecraft.util.Prediction.SERVER_ONLY);
 				*///?} else
 				player.drop(print, false);
 			}
-		} else if (edit.what() == NOTE) {
-			pages.set(edit.index(), new Page(pages.get(edit.index()).print(), clean(edit.note())));
-			set(album, pages);
-		} else if (edit.what() == MOVE && edit.to() >= 0 && edit.to() < pages.size()) {
-			pages.add(edit.to(), pages.remove(edit.index()));
-			set(album, pages);
 		}
+	}
+
+	/** The pages after a TAKE, NOTE or MOVE; null when there is no such page. */
+	public static List<Page> changed(List<Page> before, int what, int index, int to, String note) {
+		List<Page> pages = new ArrayList<>(before);
+		if (index < 0 || index >= pages.size()) {
+			return null;
+		}
+		if (what == TAKE) {
+			pages.remove(index);
+		} else if (what == NOTE) {
+			pages.set(index, new Page(pages.get(index).print(), clean(note)));
+		} else if (what == MOVE && to >= 0 && to < pages.size()) {
+			pages.add(to, pages.remove(index));
+		} else {
+			return null;
+		}
+		return pages;
+	}
+
+	/** A number that is another one when a page is another, or elsewhere, or has something else written under it. */
+	public static int mark(List<Page> pages) {
+		int mark = pages.size();
+		for (Page p : pages) {
+			mark = mark * 31 + p.print().photo().hashCode();
+			mark = mark * 31 + p.note().hashCode();
+		}
+		return mark;
+	}
+
+	/** The page this print makes. */
+	public static Page page(ItemStack print) {
+		return new Page(Comp.get(print, PhotoMode.PRINT), name(print));
 	}
 
 	private static String clean(String note) {

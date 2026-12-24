@@ -24,7 +24,16 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 	public static final int MAX_SIZE = 4;
 
 	/** A UUID written as text (the game's UUIDUtil.STRING_CODEC, which 1.19.2 lacks). */
-	private static final Codec<java.util.UUID> UUID_TEXT = Codec.STRING.xmap(java.util.UUID::fromString, java.util.UUID::toString);
+	private static final Codec<java.util.UUID> UUID_TEXT = Codec.STRING.xmap(Print::uuid, java.util.UUID::toString);
+
+	/** An id that is none (a made-up item) is that of a photo nobody has. */
+	private static UUID uuid(String text) {
+		try {
+			return UUID.fromString(text);
+		} catch (IllegalArgumentException e) {
+			return new UUID(0L, 0L);
+		}
+	}
 
 	public static final Codec<Print> CODEC = RecordCodecBuilder.create(i -> i.group(
 			UUID_TEXT.fieldOf("photo").forGetter(Print::photo),
