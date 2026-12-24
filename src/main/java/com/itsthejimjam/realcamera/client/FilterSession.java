@@ -163,12 +163,13 @@ public final class FilterSession {
 	private static float cursorV = 0.5f;
 	private static final float CURSOR_SENS = 0.0016f;
 
+	/** The focus point, always inside the framed picture: under the black bars the viewfinder would focus on something else than the photo. */
 	public static float getFocusU() {
-		return focusU;
+		return Framing.inPicture(focusU, true);
 	}
 
 	public static float getFocusV() {
-		return focusV;
+		return Framing.inPicture(focusV, false);
 	}
 
 	public static boolean isFocusPicking() {
@@ -190,8 +191,8 @@ public final class FilterSession {
 			return;
 		}
 		focusPicking = true;
-		cursorU = focusU;
-		cursorV = focusV;
+		cursorU = getFocusU();
+		cursorV = getFocusV();
 	}
 
 	public static void cancelFocusPick() {
@@ -226,8 +227,8 @@ public final class FilterSession {
 
 	/** Called from the turn-redirect mixin while picking: mouse delta moves the reticle. */
 	public static void moveCursor(double dx, double dy) {
-		cursorU = Mc.clamp(cursorU + (float) dx * CURSOR_SENS, 0.0f, 1.0f);
-		cursorV = Mc.clamp(cursorV - (float) dy * CURSOR_SENS, 0.0f, 1.0f);
+		cursorU = Framing.inPicture(cursorU + (float) dx * CURSOR_SENS, true);
+		cursorV = Framing.inPicture(cursorV - (float) dy * CURSOR_SENS, false);
 	}
 
 	// ------------------------------------------------------------------ zoom (scroll wheel)

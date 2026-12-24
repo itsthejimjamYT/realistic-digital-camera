@@ -214,9 +214,9 @@ public final class SettingsPanelScreen extends Screen {
 								d -> FilterSession.setFocusFollowsIndex(FilterSession.focusFollowsIndex() + d),
 								() -> FilterSession.setFocusFollowsIndex(0)),
 						// tilt-shift lens (Lens): tilt moves the sharp plane, so it goes with the blur; shift doesn't
-						hiddenUnless(FilterSession::depthOfField, stepCell("Tilt", Lens.TILT_OPTIONS, Lens::tiltIndex,
+						lockedUnless(FilterSession::depthOfField, stepCell("Tilt", Lens.TILT_OPTIONS, Lens::tiltIndex,
 								Lens::setTiltIndex, 24)),
-						hiddenUnless(() -> FilterSession.depthOfField() && Lens.tilted(), stepCell("Tilt Direction",
+						lockedUnless(() -> FilterSession.depthOfField() && Lens.tilted(), stepCell("Tilt Direction",
 								Lens.DIR_OPTIONS, Lens::dirIndex, Lens::setDirIndex, 0)),
 						stepCell("Shift X", Lens.SHIFT_OPTIONS, Lens::shiftXIndex, Lens::setShiftXIndex, 24),
 						stepCell("Shift Y", Lens.SHIFT_OPTIONS, Lens::shiftYIndex, Lens::setShiftYIndex, 24),
@@ -276,11 +276,11 @@ public final class SettingsPanelScreen extends Screen {
 								JbsConfig::setRawFileIndex, JbsConfig::stepRawFile, JbsConfig::resetRawFile)),
 						action("Double Exposure", PhotoCapture::doubleLabel, PhotoCapture::toggleDouble,
 								PhotoCapture::doubleOff, () -> false),
-						hiddenUnless(PhotoCapture::doubleOn, listCell("Exposure Blend", PhotoCapture.BLEND_OPTIONS,
+						lockedUnless(PhotoCapture::doubleOn, listCell("Exposure Blend", PhotoCapture.BLEND_OPTIONS,
 								() -> PhotoCapture.doubleBlend, i -> PhotoCapture.doubleBlend = i,
 								d -> PhotoCapture.doubleBlend = Math.floorMod(PhotoCapture.doubleBlend + d, 4),
 								() -> PhotoCapture.doubleBlend = 0)),
-						hiddenUnless(PhotoCapture::doubleOn, listCell("Second Shot", steps(10, 100, 10, "%"),
+						lockedUnless(PhotoCapture::doubleOn, listCell("Second Shot", steps(10, 100, 10, "%"),
 								() -> PhotoCapture.doubleBalance, i -> PhotoCapture.doubleBalance = i,
 								d -> PhotoCapture.doubleBalance = Mc.clamp(PhotoCapture.doubleBalance + d, 0, 9),
 								() -> PhotoCapture.doubleBalance = 4)),
@@ -423,6 +423,11 @@ public final class SettingsPanelScreen extends Screen {
 			@Override public boolean hidden() { return hidden.getAsBoolean() || c.hidden(); }
 			@Override public boolean locked() { return locked.getAsBoolean() || c.locked(); }
 		};
+	}
+
+	/** Grey while another setting makes it useless. Not hidden: the row would move and the next click hit another cell. */
+	private static Cell lockedUnless(BooleanSupplier useful, Cell c) {
+		return wrap(c, () -> false, () -> !useful.getAsBoolean());
 	}
 
 	private static Cell hiddenUnless(BooleanSupplier shown, Cell c) {
@@ -961,6 +966,7 @@ public final class SettingsPanelScreen extends Screen {
 			drawPopup(gr, top, mx, my);
 		}
 		Keys.draw(gr, mx, my);
+		SettingsOverlay.drawNotice(gr, true);   // over the lists and windows
 	}
 
 	private static boolean isFilterCell(Cell c) {
@@ -1102,7 +1108,7 @@ public final class SettingsPanelScreen extends Screen {
 
 		if (mid) {
 			Cell hit = cellAt(mx, my);
-			if (hit != null) {
+			if (hit != null && !hit.locked()) {
 				hit.reset();
 				PanelSounds.resetClick();
 			}
@@ -1149,7 +1155,7 @@ public final class SettingsPanelScreen extends Screen {
 		if (left && my < top) {
 			if (isTab("Editor")) {
 				Editor.press(mx, my);   // every click on the picture is the Editor's (it never sets the focus)
-			} else {
+			} else if (Framing.onPicture(mx / Ui.w(), 1.0f - my / Ui.h())) {   // (a click on a black bar changes nothing)
 				FilterSession.setFocus(mx / Ui.w(), 1.0f - my / Ui.h());
 			}
 			return true;

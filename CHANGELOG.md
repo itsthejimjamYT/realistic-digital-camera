@@ -33,6 +33,11 @@
 - Fixed: a long exposure too big for the game's memory crashed it or came out as a single sharp frame. You now get a message.
 - Fixed: the camera's timing could get in the way of the F3 screen's and Iris's on Minecraft 26.1 and older.
 - Fixed: autofocus could stop for good if one of its readings got lost.
+- Fixed: the focus point could be put on the black bars beside the framed picture, and the photo then focused somewhere else than
+  the viewfinder showed.
+- Fixed: tilting the lens, or turning Double Exposure on, moved the settings along under the mouse, so the next click could hit
+  another one. Settings that have no use at the moment are now grey instead of hidden.
+- Fixed: a short message ("Saved ...") could be hidden behind an open list or side window of the camera's menu.
 - Fixed: with Sodium 0.8 on Minecraft 1.21.1 the window showed a corner of the photo, magnified, while it was taken.
 - Fixed: gear in the camera's loadout could be doubled or lost when the camera left your hand, you died or the game closed
   while the loadout was open. Every change is now kept at once, and only in that camera.

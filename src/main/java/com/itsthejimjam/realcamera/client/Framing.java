@@ -205,6 +205,20 @@ public final class Framing {
 		return aspect().label() + "  ·  " + sizeLabel();
 	}
 
+	/** A place across (or up) the window, 0..1, moved into the framed picture when it is on a black bar. */
+	public static float inPicture(float at, boolean across) {
+		int[] w = window();
+		int[] c = cropRect(w[0], w[1]);
+		float size = across ? w[0] : w[1];
+		float bar = across ? c[0] : c[1];   // (the same on both sides)
+		return Mc.clamp(at, (bar + 0.5f) / size, (size - bar - 0.5f) / size);
+	}
+
+	/** Whether a place in the window (0..1 each) is on the framed picture, not on a black bar. */
+	public static boolean onPicture(float u, float v) {
+		return inPicture(u, true) == u && inPicture(v, false) == v;
+	}
+
 	/**
 	 * The largest centred rectangle of the framing ratio that fits inside {@code w x h}.
 	 * Returns {@code [x, y, width, height]} in top-left pixel coordinates.

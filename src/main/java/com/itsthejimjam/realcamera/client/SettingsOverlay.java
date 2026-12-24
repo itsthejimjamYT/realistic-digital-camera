@@ -61,6 +61,16 @@ public final class SettingsOverlay {
 		Ui.textCentered(gr, sub, cx, cy + 4.0f, Ui.TEXT, HINT_COLOR, true);
 	}
 
+	/** The short notice of the moment ("Saved ...", errors). */
+	static void drawNotice(GuiGraphicsExtractor gr, boolean menu) {
+		String toast = Toast.current();
+		if (toast != null) {
+			int a = Math.round(255 * Toast.alpha());
+			Ui.textFit(gr, toast, Ui.w() / 2.0f, Ui.h() - (menu ? 62.0f + 30.0f : 44.0f), Ui.TEXT, Ui.w() - 12.0f,
+					(a << 24) | (Toast.isError() ? 0xF25C5C : 0xFFFFFF), true);
+		}
+	}
+
 	private static void draw(GuiGraphicsExtractor gr) {
 		float w = Ui.w();
 		float h = Ui.h();
@@ -132,16 +142,10 @@ public final class SettingsOverlay {
 			Ui.textCentered(gr, ml, mcx, fy0 + 24.0f, Ui.FONT * 1.05f, HINT_COLOR, true);
 		}
 
-		String toast = Toast.current();
-		if (toast != null) {
-			int a = Math.round(255 * Toast.alpha());
-			Ui.textFit(gr, toast, w / 2.0f, h - (menu ? 62.0f + 30.0f : 44.0f), Ui.TEXT, w - 12.0f,
-					(a << 24) | (Toast.isError() ? 0xF25C5C : 0xFFFFFF), true);
-		}
-
 		if (menu) {
-			return;
+			return;   // (the menu draws the notice itself, last)
 		}
+		drawNotice(gr, false);
 		String readout = readoutLine();
 		String hint = hintLine();
 		float longest = Math.max(Ui.textW(readout), Ui.textW(hint));

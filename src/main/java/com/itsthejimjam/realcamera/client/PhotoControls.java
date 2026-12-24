@@ -191,7 +191,7 @@ public final class PhotoControls {
 			double my = Mc.mouseY() / Math.max(1, mc.getWindow().getScreenHeight());
 			// only over the picture, not over the menu strip or a side window
 			if (SettingsPanelScreen.pointerOverPicture(Mc.mouseX() / Math.max(1, mc.getWindow().getScreenWidth()) * Ui.w(),
-					Mc.mouseY() / Math.max(1, mc.getWindow().getScreenHeight()) * Ui.h())) {
+					Mc.mouseY() / Math.max(1, mc.getWindow().getScreenHeight()) * Ui.h()) && Framing.onPicture((float) mx, 1.0f - (float) my)) {
 				FilterSession.setFocus((float) mx, 1.0f - (float) my);
 				Toast.show("Focus set at the pointer");
 			} else {

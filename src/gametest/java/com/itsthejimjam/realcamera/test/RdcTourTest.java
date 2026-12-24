@@ -60,6 +60,7 @@ public class RdcTourTest extends RdcSmokeTest {
 			part("menu of the creative camera", () -> menu(true));
 			part("exposure", this::exposure);
 			part("focus and blur", this::focus);
+			part("focus and black bars, a row that stays", this::bars);
 			part("filters and film looks", this::looks);
 			part("editor", this::editor);
 			part("time and weather", this::weather);
@@ -614,6 +615,65 @@ public class RdcTourTest extends RdcSmokeTest {
 		changes("Shift Y", base, picture("lens_shift_y", () -> Lens.set(0, 0, 0, 8)));
 		set(Lens::reset);
 		good(apart(base, picture("lens_back")) < noise * 2 + 0.6, "the lens straight again: the picture as before");
+	}
+
+	/** Found by playing Photomode (2026-12-24): the focus on a black bar, and cells that came and went under the pointer. */
+	private void bars() {
+		up(new ItemStack(PhotoMode.CREATIVE_CAMERA));
+		set(() -> {
+			FilterSession.resetAll();
+			Framing.setAspect("1:1");
+			FilterSession.setFocus(0.5f, 0.5f);
+		});
+		good(get(() -> Math.abs(Framing.ratio() - 1) < 0.001), "the frame is square");
+		key(GLFW.GLFW_KEY_F);
+		set(() -> FilterSession.moveCursor(-1e6, 0));
+		ctx.waitTicks(2);
+		shot("bars_picking");
+		click(LEFT);
+		float edge = get(FilterSession::getFocusU);
+		int[] box = get(() -> Framing.cropRect(1000, (int) (1000.0 * net.minecraft.client.Minecraft.getInstance().getWindow().getHeight()
+				/ net.minecraft.client.Minecraft.getInstance().getWindow().getWidth())));
+		good(Math.abs(edge - box[0] / 1000.0) < 0.01, "the focus pointer stops at the picture's edge (" + edge + ", edge " + box[0] / 1000.0 + ")");
+		set(() -> FilterSession.setFocus(0.5f, 0.5f));
+		key(GLFW.GLFW_KEY_TAB);
+		clickAt("Camera", LEFT);
+		double[] gui = get(() -> {
+			var w = net.minecraft.client.Minecraft.getInstance().getWindow();
+			return new double[] {w.getGuiScaledWidth(), w.getGuiScaledHeight()};
+		});
+		pointer(new double[] {gui[0] * 0.03, gui[1] * 0.4});
+		press(LEFT);
+		good(get(FilterSession::getFocusU) == 0.5f, "a click on a black bar does not move the focus (" + get(FilterSession::getFocusU) + ")");
+		pointer(new double[] {gui[0] * 0.45, gui[1] * 0.4});
+		press(LEFT);
+		good(Math.abs(get(FilterSession::getFocusU) - 0.45f) < 0.02f, "a click on the picture does (" + get(FilterSession::getFocusU) + ")");
+		for (int page = 0; page < get(SettingsPanelScreen::testPages) && value("Tilt") == null; page++) {
+			pointer(get(() -> new double[] {net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledWidth() - 3.0,
+					SettingsPanelScreen.testPoint("@shutter")[1]}));
+			press(LEFT);
+		}
+		String row = get(this::labels), was = value("Tilt");
+		wheel("Tilt", 1);
+		good(!was.equals(value("Tilt")) && row.equals(get(this::labels)), "tilting leaves the row as it is (" + was + " -> " + value("Tilt") + "; " + row + ")");
+		shot("row_tilted");
+		set(() -> FilterSession.setDofIndex(0));
+		ctx.waitTicks(2);
+		good(row.equals(get(this::labels)), "Depth of Field off leaves the row as it is");
+		set(() -> {
+			Lens.reset();
+			FilterSession.resetDof();
+			Framing.resetAspect();
+		});
+		key(GLFW.GLFW_KEY_TAB);
+	}
+
+	private String labels() {
+		StringBuilder s = new StringBuilder();
+		for (String[] c : SettingsPanelScreen.testCells()) {
+			s.append(c[0]).append(" | ");
+		}
+		return s.toString();
 	}
 
 	private void looks() {
