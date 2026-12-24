@@ -64,13 +64,13 @@ its **+** button lays one straight into the bench from your inventory.
 | :---: | :---: |
 | ![Camera Body recipe](Docs/CameraBodyCraftingRecipe.png) | ![Camera Workbench recipe](Docs/CameraWorkbenchCraftingRecipe.png) |
 
-### Editing Station &nbsp;·&nbsp; *crafting table*
+### Editing Station & Photo Album &nbsp;·&nbsp; *crafting table*
 
-Any planks work.
+Any planks work for the Editing Station.
 
-| Editing Station |
-| :---: |
-| ![Editing Station recipe](Docs/EditingStationCraftingRecipe.png) |
+| Editing Station | Photo Album |
+| :---: | :---: |
+| ![Editing Station recipe](Docs/EditingStationCraftingRecipe.png) | ![Photo Album recipe](Docs/PhotoAlbumCraftingRecipe.png) |
 
 ### Memory cards &nbsp;·&nbsp; *crafting table*
 

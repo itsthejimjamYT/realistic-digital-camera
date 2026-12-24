@@ -75,6 +75,14 @@ public class RdcSmokeTest implements FabricClientGameTest {
 				}
 				return;
 			}
+			if (System.getenv("RDC_LEAVE") != null) {
+				leaving = Integer.parseInt(System.getenv("RDC_LEAVE"));
+				fly();
+				ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.Freeze.setWorldFrozen(true));
+				ctx.waitTicks(5);
+				note("leaving 0: drone, time held");
+			}
+			if (leaving == 0) {
 			beside(false);
 			ItemStack print = station();
 			if (System.getenv("RDC_FRAMES") != null) {   // only the standing prints and the album
@@ -102,9 +110,28 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			fly();   // and leave the world with the drone in the air and time held
 			ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.Freeze.setWorldFrozen(true));
 			ctx.waitTicks(5);
+			}
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
 			throw t;
+		}
+		for (int i = 1; i <= leaving; i++) {   // RDC_LEAVE=n: only leaving and coming back, every other time without the camera
+			try (TestSingleplayerContext world = save.open()) {
+				server = world.getServer();
+				ctx.waitTicks(20);
+				if (i % 2 == 0) {
+					fly();
+					ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.Freeze.setWorldFrozen(true));
+				} else {
+					hold(ItemStack.EMPTY);
+				}
+				ctx.waitTicks(5);
+				note("leaving " + i + (i % 2 == 0 ? ": drone, time held" : ": no camera"));
+			}
+		}
+		if (leaving > 0) {
+			note("done: " + (wrong == 0 ? "ALL OK" : wrong + " WRONG"));
+			return;
 		}
 		try (TestSingleplayerContext world = save.open()) {   // leave the world and come back: the print keeps its photo
 			server = world.getServer();
@@ -126,6 +153,8 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		}
 		note("done: " + (wrong == 0 ? "ALL OK" : wrong + " WRONG"));
 	}
+
+	private int leaving;
 
 	private void fly() {
 		ItemStack drone = new ItemStack(PhotoMode.DRONE);
