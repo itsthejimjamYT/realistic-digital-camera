@@ -467,16 +467,16 @@ public final class Loader {
 		/^var modBus = context.getModEventBus();
 		modBus.addListener(Loader::setup);
 		modBus.addListener(Loader::renderers);
-		modBus.addListener(Loader::tooltip);
+		tooltips(modBus);
 		var game = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
 		game.addListener((net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
-			if (PhotoModeClient.useItem(e.getEntity(), e.getLevel(), e.getHand()) == net.minecraft.world.InteractionResult.SUCCESS) {
+			if (PhotoModeClient.useItem(com.itsthejimjam.realcamera.loader.ForgeMod.who(e), com.itsthejimjam.realcamera.loader.ForgeMod.where(e), e.getHand()) == net.minecraft.world.InteractionResult.SUCCESS) {
 				e.setCanceled(true);
 				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
 			}
 		});
 		game.addListener((net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
-			if (PhotoModeClient.useBlock(e.getEntity(), e.getLevel(), e.getHand(), e.getHitVec()) == net.minecraft.world.InteractionResult.SUCCESS) {
+			if (PhotoModeClient.useBlock(com.itsthejimjam.realcamera.loader.ForgeMod.who(e), com.itsthejimjam.realcamera.loader.ForgeMod.where(e), e.getHand(), e.getHitVec()) == net.minecraft.world.InteractionResult.SUCCESS) {
 				e.setCanceled(true);
 				e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
 			}
@@ -537,10 +537,24 @@ public final class Loader {
 	}
 	//?}
 
+	//? if >=1.19 {
 	private static void tooltip(net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent e) {
 		e.register(com.itsthejimjam.realcamera.print.PrintItem.Picture.class,
 				picture -> new com.itsthejimjam.realcamera.client.print.PrintTooltip(picture.print()));
 	}
+	//?} else {
+	/^private static void tooltips(net.minecraftforge.eventbus.api.IEventBus modBus) {   // Forge 40: a plain call at client setup
+		modBus.addListener((net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() ->
+				net.minecraftforge.client.MinecraftForgeClient.registerTooltipComponentFactory(com.itsthejimjam.realcamera.print.PrintItem.Picture.class,
+						picture -> new com.itsthejimjam.realcamera.client.print.PrintTooltip(picture.print()))));
+	}
+	^///?}
+
+	//? if >=1.19 && <1.21.8 {
+	/^private static void tooltips(net.minecraftforge.eventbus.api.IEventBus modBus) {
+		modBus.addListener(Loader::tooltip);
+	}
+	^///?}
 
 	private static boolean registered;
 
@@ -555,8 +569,10 @@ public final class Loader {
 	public static void disconnected(Runnable run) {
 		//? if >=1.21.8 {
 		net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut.BUS.addListener(e -> run.run());
-		//?} else
-		/^net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> run.run());^/
+		//?} else if >=1.19 {
+		/^net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> run.run());
+		^///?} else
+		/^net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggedOutEvent e) -> run.run());^/
 	}
 
 	static KeyMapping key(KeyMapping mapping) {

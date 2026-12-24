@@ -118,7 +118,7 @@ public class CardRecipe extends ShapedRecipe {
 	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = Recipes.serializer(CODEC, STREAM_CODEC);
 	//?} else {
 	/*// before 1.20.2: the game's shaped recipe reader, which reads JSON with the recipe's name
-	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = new RecipeSerializer<>() {
+	public static final RecipeSerializer<ShapedRecipe> SERIALIZER = new Recipes.Base<>() {
 		@Override
 		public ShapedRecipe fromJson(net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json) {
 			return new CardRecipe(RecipeSerializer.SHAPED_RECIPE.fromJson(id, json));

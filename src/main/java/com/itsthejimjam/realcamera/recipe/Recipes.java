@@ -17,7 +17,7 @@ final class Recipes {
 		//? if >=26.1 {
 		return new RecipeSerializer<>(codec, stream);
 		//?} else if <1.20.2 {
-		/*return new RecipeSerializer<>() {
+		/*return new Base<>() {
 			@Override
 			public T fromJson(net.minecraft.resources.ResourceLocation id, com.google.gson.JsonObject json) {
 				T recipe = codec.codec().parse(com.mojang.serialization.JsonOps.INSTANCE, json).result()
@@ -51,6 +51,15 @@ final class Recipes {
 		};
 		*///?}
 	}
+
+	//? if forge && <1.19 {
+	/*// Forge 40's registry entries carry their own names: its base class does that
+	abstract static class Base<T extends Recipe<?>> extends net.minecraftforge.registries.ForgeRegistryEntry<RecipeSerializer<?>> implements RecipeSerializer<T> {
+	}
+	*///?} else if <1.20.2 {
+	/*abstract static class Base<T extends Recipe<?>> implements RecipeSerializer<T> {
+	}
+	*///?}
 
 	//? if <1.20.2 {
 	/*/^* Before 1.20.2 a recipe carries its own name: set once it is read. ^/

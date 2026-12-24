@@ -27,11 +27,12 @@ stonecutter {
 		fun match(version: String, vararg loaders: String) {
 			for (loader in loaders) version("$version-$loader", version).buildscript("build.$loader.gradle.kts")
 		}
-		match("1.18.2", "fabric")
 		// Forge before 1.20.2: ModDevGradle's legacyforge plugin (ForgeGradle 7 starts at 1.20.6)
 		fun legacy(version: String, loader: String) {
 			version("$version-$loader", version).buildscript("build.$loader-legacy.gradle.kts")
 		}
+		match("1.18.2", "fabric")
+		legacy("1.18.2", "forge")
 		match("1.19.2", "fabric")
 		legacy("1.19.2", "forge")
 		match("1.20.1", "fabric")
