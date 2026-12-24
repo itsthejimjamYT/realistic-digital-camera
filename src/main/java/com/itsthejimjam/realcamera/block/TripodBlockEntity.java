@@ -25,6 +25,16 @@ public class TripodBlockEntity extends BlockEntity {
 		super(PhotoMode.TRIPOD_BE, pos, state);
 	}
 
+	//? if forge && <1.20 {
+	/*// Forge's own box for a block without collision is infinite, and before 1.20 its view test fails on that at some camera
+	// angles (GH-9321, handled in 1.20.1's Frustum.isVisible): the tripod vanished. The stand is two blocks tall; two more on
+	// every side hold a long lens.
+	@Override
+	public net.minecraft.world.phys.AABB getRenderBoundingBox() {
+		return new net.minecraft.world.phys.AABB(worldPosition).expandTowards(0, 1, 0).inflate(2);
+	}
+	*///?}
+
 	public ItemStack getCamera() {
 		return camera;
 	}
