@@ -12,6 +12,8 @@ public class PrintRenderState extends EntityRenderState {
 //?} else
 /*public class PrintRenderState {*/
 	Direction direction = Direction.NORTH;
+	/** How it stands on a block; null = on a wall. */
+	com.itsthejimjam.realcamera.print.Stand stand;
 	Print print;
 	Identifier photo;
 	PrintFrame.Look frame = PrintFrame.PAPER;

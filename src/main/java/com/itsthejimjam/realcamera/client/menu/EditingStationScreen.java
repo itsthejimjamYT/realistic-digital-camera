@@ -43,7 +43,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private static final int GRID_X = 8, GRID_Y = 18;
 	private static final int SIDE = EditingStationMenu.SIDE_X, SIDE_W = 106;
 	private static final int PREVIEW_H = 68;
-	private static final int SIZES_Y = 90, SIZE_W = 25, BUTTON_H = 14;
+	private static final int SIZES_Y = 90, SIZE_W = 19, BUTTON_H = 14;
 	private static final int ACTION_Y = 131, ACTION_W = 52, PRINT_X = SIDE + SIDE_W - ACTION_W;
 	private static final int CARD_X = SIDE + 4, CARD_Y = EditingStationMenu.INV_Y + 36, REMOVE_Y = CARD_Y + 22;
 	private static final int FORMAT_W = 44, FORMAT_X = SIDE + SIDE_W - FORMAT_W, FORMAT_Y = CARD_Y + 1;
@@ -52,7 +52,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	/** Open Folder (the card photos of this world), between the photos and the inventory. */
 	private static final int OPEN_W = 68, OPEN_X = SIDE - 9 - OPEN_W, OPEN_Y = EditingStationMenu.INV_Y - 13, OPEN_H = 11;
 	private static final int FOLDER_Y = REMOVE_Y + BUTTON_H + 2, FOLDER_H = 9;
-	private static final String[] SIZE_NAMES = {"S", "M", "L", "XL"};
+	private static final String[] SIZE_NAMES = {"XS", "S", "M", "L", "XL"};
 	/** Long edge in pixels of a print, for every block it is long. */
 	private static final int PIXELS_PER_BLOCK = 384;
 
@@ -239,7 +239,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	/** Pixels the picked photo would be printed with, or null while it is not read yet. */
 	private int[] printPixels() {
 		PhotoThumbs.Thumb t = picked == null ? null : thumb(picked);
-		return t == null || t.w == 0 ? null : PhotoImages.fit(t.w, t.h, PIXELS_PER_BLOCK * size);
+		return t == null || t.w == 0 ? null : PhotoImages.fit(t.w, t.h, PIXELS_PER_BLOCK * Math.max(1, size));
 	}
 
 	private boolean canPrint() {
@@ -263,7 +263,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		READER.execute(() -> {
 			byte[] jpeg = null;
 			try {
-				jpeg = PhotoImages.jpeg(PhotoImages.read(file, PIXELS_PER_BLOCK * wanted).image());
+				jpeg = PhotoImages.jpeg(PhotoImages.read(file, PIXELS_PER_BLOCK * Math.max(1, wanted)).image());
 			} catch (Exception e) {
 				PhotoMode.LOGGER.error("[Photo Mode] could not print {}", file.getName(), e);
 			}
@@ -318,8 +318,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 				sureToFormat = false;
 				return true;
 			}
-			for (int s = 1; s <= Print.MAX_SIZE; s++) {
-				if (over(event.x(), event.y(), SIDE + (s - 1) * (SIZE_W + 2), SIZES_Y, SIZE_W, BUTTON_H)) {
+			for (int s = 0; s <= Print.MAX_SIZE; s++) {
+				if (over(event.x(), event.y(), SIDE + s * (SIZE_W + 2), SIZES_Y, SIZE_W, BUTTON_H)) {
 					size = s;
 					return true;
 				}
@@ -464,15 +464,14 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		} else {
 			g.fill(sx, y + GRID_Y, sx + SIDE_W, y + GRID_Y + PREVIEW_H, WELL);
 		}
-		for (int s = 1; s <= Print.MAX_SIZE; s++) {
-			button(g, SIDE + (s - 1) * (SIZE_W + 2), SIZES_Y, SIZE_W, SIZE_NAMES[s - 1], s == size, true, mx, my);
+		for (int s = 0; s <= Print.MAX_SIZE; s++) {
+			button(g, SIDE + s * (SIZE_W + 2), SIZES_Y, SIZE_W, SIZE_NAMES[s], s == size, true, mx, my);
 		}
 		int[] px = printPixels();
 		if (px != null) {
 			int paper = Print.paperFor(px[0], px[1], size);
 			int dye = Print.frameFor(px[0], px[1], size);
-			g.text(this.font, Component.translatable("item.realcamera.print.size", Print.blocksWide(px[0], px[1], size),
-					Print.blocksHigh(px[0], px[1], size)), sx, y + 108, TEXT, false);
+			g.text(this.font, Print.sizeText(px[0], px[1], size), sx, y + 108, TEXT, false);
 			Component p = Component.translatable("gui.realcamera.cost_paper", paper);
 			g.text(this.font, p, sx, y + 119, free() || menu.paper() >= paper ? LABEL : SHORT, false);
 			g.text(this.font, Component.translatable("gui.realcamera.cost_frame", dye), sx + this.font.width(p) + 8, y + 119,

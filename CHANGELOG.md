@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Standing prints**: right-click the top of a block with a print and it stands there, leaning back on a little leg.
+  Right-click it to turn it (with Shift the other way).
+- A new print size at the Editing Station, **XS**: half a block, for tables and shelves.
+- **Photo Album** (a book, two paper, two leather): holds 64 prints. Write a line under each photo, look at one large, move
+  them around and take them out again.
 - **NeoForge** (Minecraft 1.20.4 to 26.4) and **Forge** (1.18.2 to 26.4) versions, and Fabric for 1.18.2.
 - **Open Folder** at the Editing Station and in **View Photos**: opens the folder on your PC where this world's memory card
   photos are kept, with how much space they take.

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** With a print in the hand: a see-through copy of it where a right-click would hang it, red where there is no room. */
+/** With a print in the hand: a see-through copy of it where a right-click would hang or stand it, red where there is no room. */
 public final class PrintPreview {
 
 	private static final int FITS = 0xB4FFFFFF, NO_ROOM = 0xB4FF5050;
@@ -51,7 +51,7 @@ public final class PrintPreview {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null || mc.player.isSpectator() || FilterSession.isActive()
 				|| !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
-				|| hit.getDirection().getAxis().isVertical()) {
+				|| hit.getDirection() == Direction.DOWN) {
 			return false;
 		}
 		ItemStack held = mc.player.getMainHandItem();
@@ -62,10 +62,13 @@ public final class PrintPreview {
 		if (print == null) {
 			return false;
 		}
-		BlockPos pos = hit.getBlockPos().relative(hit.getDirection());
+		PrintEntity next = PrintEntity.at(mc.level, hit.getBlockPos(), hit.getDirection(), hit.getLocation(), mc.player.getYRot(),
+				com.itsthejimjam.realcamera.Comp.one(held));
+		BlockPos pos = next.getPos();
 		long now = mc.level.getGameTime();
-		if (ghost == null || com.itsthejimjam.realcamera.Worlds.of(ghost) != mc.level || !print.equals(shown) || !pos.equals(at) || hit.getDirection() != facing) {
-			ghost = new PrintEntity(mc.level, pos, hit.getDirection(), com.itsthejimjam.realcamera.Comp.one(held));
+		if (ghost == null || com.itsthejimjam.realcamera.Worlds.of(ghost) != mc.level || !print.equals(shown) || !pos.equals(at) || hit.getDirection() != facing
+				|| !java.util.Objects.equals(next.stand(), ghost.stand())) {
+			ghost = next;
 			shown = print;
 			at = pos;
 			facing = hit.getDirection();

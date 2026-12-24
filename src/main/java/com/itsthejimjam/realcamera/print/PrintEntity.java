@@ -4,6 +4,7 @@ import com.itsthejimjam.realcamera.PhotoMode;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -13,6 +14,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.HangingEntity;
@@ -30,13 +33,20 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** A print on a wall. It hangs, pops off and blocks other hangings the way a painting does, and carries its own item. */
+/**
+ * A print on a wall. It hangs, pops off and blocks other hangings the way a painting does, and carries its own item. Or it
+ * stands on top of a block, leaning back on a leg ({@link Stand}), and falls when that block goes.
+ */
 public class PrintEntity extends HangingEntity {
 
 	private static final EntityDataAccessor<ItemStack> DATA_ITEM =
 			SynchedEntityData.defineId(PrintEntity.class, EntityDataSerializers.ITEM_STACK);
 	/** Thickness, as a painting's. */
 	public static final float DEPTH = 0.0625F;
+
+	/** A {@link Stand} as a number; 0 = it hangs on a wall. */
+	private static final EntityDataAccessor<Integer> DATA_STAND =
+			SynchedEntityData.defineId(PrintEntity.class, EntityDataSerializers.INT);
 
 	public PrintEntity(EntityType<? extends PrintEntity> type, Level level) {
 		super(type, level);
@@ -46,6 +56,89 @@ public class PrintEntity extends HangingEntity {
 		super(PhotoMode.PRINT_ENTITY, level, pos);
 		this.entityData.set(DATA_ITEM, item);
 		setDirection(direction);
+	}
+
+	private PrintEntity(Level level, BlockPos pos, Stand stand, ItemStack item) {
+		super(PhotoMode.PRINT_ENTITY, level, pos);
+		this.entityData.set(DATA_ITEM, item);
+		this.entityData.set(DATA_STAND, stand.pack());
+		setDirection(stand.facing());
+	}
+
+	/**
+	 * The print as a click on this side of a block would put it, not in the world yet: on the wall, or standing where the click
+	 * was, its front to a player who looks along {@code yaw}. Null under a block.
+	 */
+	public static PrintEntity at(Level level, BlockPos clicked, Direction face, Vec3 click, float yaw, ItemStack item) {
+		if (face == Direction.DOWN) {
+			return null;
+		}
+		if (face != Direction.UP) {
+			return new PrintEntity(level, clicked.relative(face), face, item);
+		}
+		int y = Math.round((float) (click.y - clicked.getY()) * 16.0F);   // a slab's top is within its block, a fence's above
+		BlockPos in = clicked.above(Math.floorDiv(y, 16));
+		return new PrintEntity(level, in, new Stand(Stand.snap(click.x - in.getX()), Math.floorMod(y, 16),
+				Stand.snap(click.z - in.getZ()), Math.floorMod(Math.round((yaw + 180.0F) / Stand.STEP), 16)), item);
+	}
+
+	/** How it stands, or null when it hangs. */
+	public Stand stand() {
+		return Stand.unpack(this.entityData.get(DATA_STAND));
+	}
+
+	private void setStand(Stand stand) {
+		this.entityData.set(DATA_STAND, stand.pack());
+		setDirection(stand.facing());
+	}
+
+	/** Right-click turns a standing print by one step, with Shift the other way. */
+	@Override
+	//? if >=26.1 {
+	public InteractionResult interact(Player player, InteractionHand hand, Vec3 where) {
+	//?} else
+	/*public InteractionResult interact(Player player, InteractionHand hand) {*/
+		Stand stand = stand();
+		ItemStack held = player.getItemInHand(hand);
+		if (stand == null || PhotoMode.isCamera(held) || PhotoMode.isDrone(held)) {
+			return InteractionResult.PASS;
+		}
+		Level level = com.itsthejimjam.realcamera.Worlds.of(this);
+		if (!player.mayUseItemAt(this.pos, Direction.UP, held)) {
+			return InteractionResult.PASS;
+		}
+		if (level.isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		Stand next = stand;
+		do {   // past the directions where it would stick in a wall
+			next = next.turned(player.isSecondaryUseActive() ? -1 : 1);
+			setStand(next);
+		} while (!survives() && next.turn() != stand.turn());
+		playSound(SoundEvents.PAINTING_PLACE, 0.6F, 1.2F);
+		return InteractionResult.CONSUME;
+	}
+
+	static void tell(Player player, Component text) {
+		//? if >=26.1 {
+		player.sendOverlayMessage(text);
+		//?} else
+		/*player.displayClientMessage(text, true);*/
+	}
+
+	@Override
+	public boolean survives() {
+		Stand stand = stand();
+		return stand == null ? super.survives() : stand.fits(this, print());
+	}
+
+	@Override
+	public float rotate(net.minecraft.world.level.block.Rotation rotation) {
+		Stand stand = stand();
+		if (stand != null) {   // (a structure block turns what it places)
+			this.entityData.set(DATA_STAND, stand.rotated(rotation).pack());
+		}
+		return super.rotate(rotation);
 	}
 
 	public ItemStack getItem() {
@@ -63,11 +156,13 @@ public class PrintEntity extends HangingEntity {
 		//? if >=1.21.5
 		super.defineSynchedData(builder);
 		builder.define(DATA_ITEM, ItemStack.EMPTY);
+		builder.define(DATA_STAND, 0);
 	}
 	//?} else {
 	/*@Override
 	protected void defineSynchedData() {
 		this.entityData.define(DATA_ITEM, ItemStack.EMPTY);
+		this.entityData.define(DATA_STAND, 0);
 	}
 	*///?}
 
@@ -76,6 +171,11 @@ public class PrintEntity extends HangingEntity {
 		super.onSyncedDataUpdated(accessor);
 		if (DATA_ITEM.equals(accessor)) {
 			recalculateBoundingBox();
+		} else if (DATA_STAND.equals(accessor)) {
+			Stand stand = stand();
+			if (stand != null) {
+				setDirection(stand.facing());
+			}
 		}
 	}
 
@@ -87,6 +187,9 @@ public class PrintEntity extends HangingEntity {
 		if (!getItem().isEmpty()) {
 			output.store("Item", ItemStack.CODEC, getItem());
 		}
+		if (stand() != null) {
+			output.putInt("Stand", this.entityData.get(DATA_STAND));
+		}
 	}
 
 	@Override
@@ -94,6 +197,7 @@ public class PrintEntity extends HangingEntity {
 		Direction direction = input.read("facing", Direction.LEGACY_ID_CODEC_2D).orElse(Direction.SOUTH);
 		super.readAdditionalSaveData(input);
 		this.entityData.set(DATA_ITEM, input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+		this.entityData.set(DATA_STAND, input.getIntOr("Stand", 0));
 		setDirection(direction);
 	}
 	//?} else {
@@ -108,6 +212,9 @@ public class PrintEntity extends HangingEntity {
 			//?} else
 			/^tag.put("Item", getItem().save(new net.minecraft.nbt.CompoundTag()));^/
 		}
+		if (stand() != null) {
+			tag.putInt("Stand", this.entityData.get(DATA_STAND));
+		}
 	}
 
 	@Override
@@ -119,6 +226,7 @@ public class PrintEntity extends HangingEntity {
 				? ItemStack.parseOptional(registryAccess(), tag.getCompound("Item")) : ItemStack.EMPTY);
 		//?} else
 		/^this.entityData.set(DATA_ITEM, tag.contains("Item") ? ItemStack.of(tag.getCompound("Item")) : ItemStack.EMPTY);^/
+		this.entityData.set(DATA_STAND, tag.contains("Stand") ? tag.getInt("Stand") : 0);
 		setDirection(direction);
 	}
 	*///?}
@@ -159,12 +267,19 @@ public class PrintEntity extends HangingEntity {
 	@Override
 	protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
 		Print print = print();
+		Stand stand = stand();
+		if (stand != null) {
+			return stand.box(pos, print);
+		}
 		int w = print == null ? 1 : print.blocksWide();
 		int h = print == null ? 1 : print.blocksHigh();
 		// an even number of blocks cannot be centred on one: half a block over, as paintings do
 		Vec3 centre = towards(towards(towards(Vec3.atCenterOf(pos), direction, -(0.5 - DEPTH / 2.0)),
 				direction.getCounterClockWise(), w % 2 == 0 ? 0.5 : 0.0), Direction.UP, h % 2 == 0 ? 0.5 : 0.0);
 		boolean alongX = direction.getAxis() == Direction.Axis.X;
+		if (print != null && print.size() == 0) {   // it leaves most of its block free
+			return AABB.ofSize(centre, alongX ? DEPTH : print.paperWidth(), print.paperHeight(), alongX ? print.paperWidth() : DEPTH);
+		}
 		return AABB.ofSize(centre, alongX ? DEPTH : w, h, alongX ? w : DEPTH);
 	}
 

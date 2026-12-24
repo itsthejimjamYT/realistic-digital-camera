@@ -25,7 +25,7 @@ import net.minecraft.world.level.gameevent.GameEvent;
 *///?} else if forge && >=1.19 && <1.21.4
 /*import net.minecraftforge.client.extensions.common.IClientItemExtensions;*/
 
-/** A printed photo. Right-click a wall to hang it; the tooltip shows the picture. */
+/** A printed photo. Right-click a wall to hang it, the top of a block to stand it there; the tooltip shows the picture. */
 public class PrintItem extends Item {
 
 	/** The picture in the tooltip. */
@@ -53,7 +53,7 @@ public class PrintItem extends Item {
 		ItemStack stack = context.getItemInHand();
 		Print print = com.itsthejimjam.realcamera.Comp.get(stack, PhotoMode.PRINT);
 		Direction face = context.getClickedFace();
-		if (print == null || face.getAxis().isVertical()) {
+		if (print == null || face == Direction.DOWN) {
 			return InteractionResult.PASS;
 		}
 		BlockPos pos = context.getClickedPos().relative(face);
@@ -62,14 +62,12 @@ public class PrintItem extends Item {
 			return InteractionResult.FAIL;
 		}
 		Level level = context.getLevel();
-		PrintEntity entity = new PrintEntity(level, pos, face, com.itsthejimjam.realcamera.Comp.one(stack));
+		PrintEntity entity = PrintEntity.at(level, context.getClickedPos(), face, context.getClickLocation(), context.getRotation(),
+				com.itsthejimjam.realcamera.Comp.one(stack));
 		if (!entity.survives()) {
 			if (player != null && level.isClientSide()) {
-				Component text = Component.translatable("item.realcamera.print.no_room", print.blocksWide(), print.blocksHigh());
-				//? if >=26.1 {
-				player.sendOverlayMessage(text);
-				//?} else
-				/*player.displayClientMessage(text, true);*/
+				PrintEntity.tell(player, face == Direction.UP ? Component.translatable("item.realcamera.print.no_room_stand")
+						: Component.translatable("item.realcamera.print.no_room", print.blocksWide(), print.blocksHigh()));
 			}
 			return InteractionResult.CONSUME;
 		}
@@ -111,7 +109,7 @@ public class PrintItem extends Item {
 		if (print == null) {
 			return;
 		}
-		builder.accept(Component.translatable("item.realcamera.print.size", print.blocksWide(), print.blocksHigh())
+		builder.accept(Print.sizeText(print.pixelW(), print.pixelH(), print.size()).copy()
 				.withStyle(ChatFormatting.GRAY));
 		if (!print.frame().isEmpty()) {
 			net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(print.frame());

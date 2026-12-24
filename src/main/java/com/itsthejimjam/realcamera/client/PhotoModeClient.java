@@ -182,6 +182,10 @@ public class PhotoModeClient implements ClientModInitializer {
 		}
 		ItemStack held = player.getItemInHand(hand);
 
+		if (com.itsthejimjam.realcamera.print.Album.is(held)) {
+			McWorld.setScreen(new com.itsthejimjam.realcamera.client.menu.AlbumScreen(hand == net.minecraft.world.InteractionHand.OFF_HAND));
+			return InteractionResult.SUCCESS;
+		}
 		if (hand == net.minecraft.world.InteractionHand.OFF_HAND && PhotoMode.hasLoadout(held)) {
 			// its card, its lens and its menu are all looked for in the main hand: from here it flew but could not take a photo
 			Toast.show("Hold the " + (PhotoMode.isDrone(held) ? "drone" : "camera") + " in your main hand");

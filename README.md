@@ -31,7 +31,8 @@ renders real optical depth of field. Every photo is written out as a PNG on your
   shows how much space they take. The drone takes a card too: press the inventory key while it flies, or sneak + right-click it.
 - **Editing Station** (glass panes, iron, redstone, planks) — put in a card (or the camera or drone it is in), pick a photo and grade it with the full
   editor (Ctrl+Z undoes, Ctrl+Y redoes), then save it to your PC (the game's `screenshots` folder, or one you pick there). The original on the card is always kept.
-- **Prints** — the station also turns photos into prints, 1 to 4 blocks long, for paper and a frame: a dye for a border in that colour, or any block for a frame that looks like it. Right-click a wall to hang one.
+- **Prints** — the station also turns photos into prints, half a block to 4 blocks long, for paper and a frame: a dye for a border in that colour, or any block for a frame that looks like it. Right-click a wall to hang one, or the top of a block to stand it there.
+- **Photo Album** — a book for your prints, with a line of writing under each photo.
 - **Depth of field** — physically based, driven by focal length and aperture, focused on
   a point you pick from the scene. Works with vanilla rendering and with shader packs.
 - **Focus** — pick a point, or let the focus follow you or a creature. Tilt and shift work
@@ -88,8 +89,12 @@ Each bigger card is made from the one before it and keeps its photos.
 Pick a photo on the card and a size. A print costs 1 paper per block of print, plus a frame item: 1 dye or block per
 4 blocks of print (at least 1). A dye gives a coloured paper border, a block gives a frame made from that block.
 
+Right-click a wall to hang a print. Right-click the top of a block (a table, a shelf, a slab) and it stands there, leaning
+back on a little leg; right-click it to turn it, with Shift the other way.
+
 | Size | Long edge |
 | :---: | :---: |
+| XS | half a block |
 | S | 1 block |
 | M | 2 blocks |
 | L | 3 blocks |

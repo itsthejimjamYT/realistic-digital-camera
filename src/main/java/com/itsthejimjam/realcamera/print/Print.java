@@ -8,6 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 //? if >=1.20.5
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
@@ -19,7 +20,7 @@ import net.minecraft.util.Mth;
  */
 public record Print(UUID photo, int pixelW, int pixelH, int size, String by, long day, String frame) {
 
-	/** Long edge in blocks of the largest print. */
+	/** Long edge in blocks of the largest print. The smallest is 0: half a block, for tables and shelves. */
 	public static final int MAX_SIZE = 4;
 
 	/** A UUID written as text (the game's UUIDUtil.STRING_CODEC, which 1.19.2 lacks). */
@@ -29,7 +30,7 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 			UUID_TEXT.fieldOf("photo").forGetter(Print::photo),
 			Codec.intRange(1, PhotoStore.MAX_EDGE).fieldOf("width").forGetter(Print::pixelW),
 			Codec.intRange(1, PhotoStore.MAX_EDGE).fieldOf("height").forGetter(Print::pixelH),
-			Codec.intRange(1, MAX_SIZE).fieldOf("size").forGetter(Print::size),
+			Codec.intRange(0, MAX_SIZE).fieldOf("size").forGetter(Print::size),
 			Codec.STRING.optionalFieldOf("by", "").forGetter(Print::by),
 			Codec.LONG.optionalFieldOf("day", 0L).forGetter(Print::day),
 			Codec.STRING.optionalFieldOf("frame", "").forGetter(Print::frame)
@@ -58,15 +59,21 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 	}
 
 	public static int blocksWide(int w, int h, int size) {
-		return w >= h ? size : shortEdge(h, w, size);
+		return w >= h ? Math.max(1, size) : shortEdge(h, w, size);
 	}
 
 	public static int blocksHigh(int w, int h, int size) {
-		return w >= h ? shortEdge(w, h, size) : size;
+		return w >= h ? shortEdge(w, h, size) : Math.max(1, size);
 	}
 
 	private static int shortEdge(int longPx, int shortPx, int size) {
 		return Math.max(1, Math.min(size, Math.round((float) size * shortPx / longPx)));
+	}
+
+	/** "2 x 1 blocks", "half a block". */
+	public static Component sizeText(int w, int h, int size) {
+		return size == 0 ? Component.translatable("item.realcamera.print.size_half")
+				: Component.translatable("item.realcamera.print.size", blocksWide(w, h, size), blocksHigh(w, h, size));
 	}
 
 	/** Paper a print costs: a sheet a block. */
@@ -103,6 +110,6 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 	}
 
 	private float fit() {
-		return Math.min((float) blocksWide() / pixelW, (float) blocksHigh() / pixelH);
+		return Math.min((float) blocksWide() / pixelW, (float) blocksHigh() / pixelH) * (size == 0 ? 0.5f : 1.0f);
 	}
 }

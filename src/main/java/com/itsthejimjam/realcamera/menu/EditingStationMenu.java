@@ -102,7 +102,7 @@ public class EditingStationMenu extends AbstractContainerMenu {
 	/** Server: take the paper and the dye or blocks, keep the picture with the world, put the print in the output. */
 	public void print(ServerPlayer player, int size, byte[] jpeg) {
 		int[] px = PhotoStore.checkedSize(jpeg);
-		if (px == null || size < 1 || size > Print.MAX_SIZE || !outputFree()) {
+		if (px == null || size < 0 || size > Print.MAX_SIZE || !outputFree()) {
 			return;
 		}
 		int paper = Print.paperFor(px[0], px[1], size);

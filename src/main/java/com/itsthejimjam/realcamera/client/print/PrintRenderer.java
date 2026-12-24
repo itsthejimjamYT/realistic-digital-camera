@@ -66,6 +66,7 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		Print print = entity.print();
 		state.direction = entity.getDirection();
 		state.print = print;
+		state.stand = entity.stand();
 		if (print == null) {
 			return;
 		}
@@ -79,11 +80,11 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		for (int j = 0; j < h; j++) {
 			for (int i = 0; i < w; i++) {
 				// the model's x runs to the viewer's left
-				Direction left = state.direction.getClockWise();
+				float yaw = (state.stand == null ? state.direction.get2DDataValue() * 90.0f : state.stand.yaw()) * Mth.DEG_TO_RAD;
 				float along = i - w / 2.0f + 0.5f;
-				BlockPos at = new BlockPos(Mth.floor(entity.getX() + left.getStepX() * along),
+				BlockPos at = new BlockPos(Mth.floor(entity.getX() - Mth.cos(yaw) * along),
 						Mth.floor(entity.getY() + j - h / 2.0f + 0.5f),
-						Mth.floor(entity.getZ() + left.getStepZ() * along));
+						Mth.floor(entity.getZ() - Mth.sin(yaw) * along));
 				//? if >=26.2 {
 				state.light[i + j * w] = LightCoordsUtil.getLightCoords(com.itsthejimjam.realcamera.Worlds.of(entity), at);
 				//?} else if >=26.1 {
@@ -127,7 +128,18 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		boolean shown = state.photo != null;
 		int color = PrintFrame.mul(state.tint, state.frame.color());
 		pose.pushPose();
-		pose.mulPose(Axis.YP.rotationDegrees(180 - state.direction.get2DDataValue() * 90));
+		if (state.stand == null) {
+			pose.mulPose(Axis.YP.rotationDegrees(180 - state.direction.get2DDataValue() * 90));
+		} else {
+			// from the middle of its box to its foot, turned, leaning back; the model's middle half a sheet up the lean
+			pose.translate(0.0, -state.stand.height(print) / 2, 0.0);
+			pose.mulPose(Axis.YP.rotationDegrees(180 - state.stand.yaw()));
+			leg(state, sprite, color, pose, out);
+			pose.translate(0.0, Z * Mth.sin(LEAN), 0.0);
+			pose.mulPose(Axis.XP.rotationDegrees(com.itsthejimjam.realcamera.print.Stand.LEAN));
+			pose.translate(0.0, y, 0.0);
+			back(state, sprite, color, x, y, pose, out);
+		}
 		out.submitCustomGeometry(pose, type(state, sprite == null ? PAPER : sprite.atlasLocation()), (p, b) -> {
 			if (shown) {
 				front(p, b, state, sprite, color, -x, -y, x, -py);
@@ -142,6 +154,37 @@ public class PrintRenderer extends EntityRenderer<PrintEntity, PrintRenderState>
 		if (shown) {
 			out.submitCustomGeometry(pose, type(state, state.photo),
 					(p, b) -> front(p, b, state, null, state.tint, -px, -py, px, py));
+		}
+		pose.popPose();
+	}
+
+	private static final float LEAN = com.itsthejimjam.realcamera.print.Stand.LEAN * Mth.DEG_TO_RAD;
+	/** The leg of a standing print: how far up the back it begins, half its width, and its angle to the ground's normal. */
+	private static final float LEG_FROM = 0.7f, LEG_HALF = 0.05f, LEG_ANGLE = 20.0f;
+
+	/** The side of a standing print that a wall hides: its frame's block, or bare paper in its border's colour. */
+	private static void back(PrintRenderState state, TextureAtlasSprite sprite, int color, float x, float y, PoseStack pose, SubmitNodeCollector out) {
+		pose.pushPose();
+		pose.mulPose(Axis.YP.rotationDegrees(180));
+		out.submitCustomGeometry(pose, type(state, sprite == null ? PAPER : sprite.atlasLocation()),
+				(p, b) -> front(p, b, state, sprite, color, -x, -y, x, y));
+		pose.popPose();
+	}
+
+	/** A thin bar from the back down to the ground behind it. */
+	private static void leg(PrintRenderState state, TextureAtlasSprite sprite, int color, PoseStack pose, SubmitNodeCollector out) {
+		float up = state.print.paperHeight() * LEG_FROM;
+		float top = up * Mth.cos(LEAN), behind = up * Mth.sin(LEAN) + Z;
+		float half = top / Mth.cos(LEG_ANGLE * Mth.DEG_TO_RAD) / 2;
+		pose.pushPose();
+		pose.translate(0.0, top / 2, behind + top * Mth.sin(LEG_ANGLE * Mth.DEG_TO_RAD) / Mth.cos(LEG_ANGLE * Mth.DEG_TO_RAD) / 2);
+		pose.mulPose(Axis.XP.rotationDegrees(-LEG_ANGLE));
+		for (int side = 0; side < 2; side++) {
+			out.submitCustomGeometry(pose, type(state, sprite == null ? PAPER : sprite.atlasLocation()), (p, b) -> {
+				front(p, b, state, sprite, color, -LEG_HALF, -half, LEG_HALF, half);
+				rim(p, b, state, sprite, color, LEG_HALF, half);
+			});
+			pose.mulPose(Axis.YP.rotationDegrees(180));
 		}
 		pose.popPose();
 	}

@@ -77,6 +77,12 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			}
 			beside(false);
 			ItemStack print = station();
+			if (System.getenv("RDC_FRAMES") != null) {   // only the standing prints and the album
+				standing(print);
+				album(print);
+				note("done: " + (wrong == 0 ? "ALL OK" : wrong + " WRONG"));
+				return;
+			}
 			viewPhotos();
 			drone();
 			hold(new ItemStack(PhotoMode.EDITING_STATION));
@@ -91,6 +97,8 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			server.runCommand("execute as @p at @p run tp @p ~-40 ~ ~");
 			ctx.waitTicks(20);
 			bugs();
+			standing(print);
+			album(print);
 			fly();   // and leave the world with the drone in the air and time held
 			ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.Freeze.setWorldFrozen(true));
 			ctx.waitTicks(5);
@@ -109,7 +117,8 @@ public class RdcSmokeTest implements FabricClientGameTest {
 					&& PhotoMode.isDrone(net.minecraft.client.Minecraft.getInstance().player.getMainHandItem())
 					&& net.minecraft.client.Minecraft.getInstance().getCameraEntity() == net.minecraft.client.Minecraft.getInstance().player);
 			check("after leaving with time held: the next world runs", () -> !serverFrozen());
-			check("after rejoining: the print is on the wall with its picture", () -> printsShown() == 1);
+			check("after rejoining: the print is on the wall with its picture, the other one stands as it did", () -> printsShown() == 2
+					&& standingPrint() != null && standingPrint().stand().turn() == 9);
 			checkPrintColour("print_rejoined");
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
@@ -435,6 +444,193 @@ public class RdcSmokeTest implements FabricClientGameTest {
 					&& Math.abs(f[4] - f[6]) < 1e-5f && Math.abs(f[5] - f[7]) < 1e-5f;
 		});
 		checkPrintColour("print_hung");
+	}
+
+	static com.itsthejimjam.realcamera.print.PrintEntity standingPrint() {
+		for (var e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) {
+			if (e instanceof com.itsthejimjam.realcamera.print.PrintEntity p && p.print() != null && p.stand() != null) {
+				return p;
+			}
+		}
+		return null;
+	}
+
+	private int turn() {
+		return ctx.computeOnClient(mc -> standingPrint() == null || standingPrint().stand() == null ? -1 : standingPrint().stand().turn());
+	}
+
+	/** A print on top of a block: stood there, turned, made bigger, a camera raised in front of it, the block gone. */
+	private void standing(ItemStack wall) {
+		ItemStack print = sized(wall, 0);
+		server.runCommand("clear @p");
+		server.runCommand("execute as @p at @p run tp @p ~6 ~ ~ 0 17");
+		server.runCommand("execute as @p at @p run setblock ~ ~ ~2 minecraft:stone");
+		hold(print);
+		ctx.waitTicks(10);
+		check("a print in the hand shows where it would stand", () -> Boolean.TRUE.equals(com.itsthejimjam.realcamera.client.print.PrintPreview.testShown()));
+		shot("stand_preview");
+		click(RIGHT);
+		ctx.waitTicks(40);
+		check("it stands on the block and left the hand", () -> standingPrint() != null
+				&& net.minecraft.client.Minecraft.getInstance().player.getMainHandItem().isEmpty());
+		check("its front is to the player", () -> standingPrint().stand().turn() == 8);
+		note("  box " + ctx.computeOnClient(mc -> standingPrint().getBoundingBox()));
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 10.5");
+		ctx.waitTicks(10);
+		checkPrintColour("stand_front");
+		click(RIGHT);
+		check("a right-click turns it", () -> standingPrint().stand().turn() == 9);
+		shot("stand_turned");
+		for (int i = 0; i < 6; i++) {
+			click(RIGHT);
+		}
+		check("... and again: " + turn(), () -> standingPrint().stand().turn() == 15);
+		shot("stand_back");
+		for (int i = 0; i < 9; i++) {
+			click(RIGHT);
+		}
+		check("... all the way round: " + turn(), () -> standingPrint().stand().turn() == 8);
+		ctx.getInput().holdKey(o -> o.keyShift);
+		ctx.waitTicks(5);
+		click(RIGHT);
+		ctx.getInput().releaseKey(o -> o.keyShift);
+		ctx.waitTicks(10);
+		check("Shift + right-click turns it back, its size stays: " + turn(), () -> standingPrint().stand().turn() == 7
+				&& standingPrint().print().size() == 0);
+		click(RIGHT);
+		// the same photo printed two blocks long, on the ground beside it
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			BlockPos on = p.blockPosition().offset(-2, -1, 3);
+			Worlds.of(p).addFreshEntity(com.itsthejimjam.realcamera.print.PrintEntity.at(Worlds.of(p), on, net.minecraft.core.Direction.UP,
+					new net.minecraft.world.phys.Vec3(on.getX() + 0.5, on.getY() + 1, on.getZ() + 0.5), 20.0f, sized(print, 2)));
+		});
+		ctx.waitTicks(20);
+		shot("stand_sizes");
+		check("a print of two blocks stands on the ground", () -> printsStanding() == 2);
+		server.runOnServer(s -> {
+			for (var e : Worlds.of(player(s)).getEntitiesOfClass(com.itsthejimjam.realcamera.print.PrintEntity.class,
+					new net.minecraft.world.phys.AABB(player(s).blockPosition()).inflate(8), e -> e.print().size() == 2 && e.stand() != null)) {
+				e.discard();
+			}
+		});
+		hold(body(PhotoMode.LENS_35MM));
+		click(RIGHT);
+		check("a camera is raised in front of it, it does not turn", () -> PhotoModeSession.isActive() && standingPrint().stand().turn() == 8);
+		click(RIGHT);
+		hold(ItemStack.EMPTY);
+		// a second one: its block goes, it falls
+		server.runCommand("execute as @p at @p run setblock ~3 ~ ~2 minecraft:oak_slab");
+		boolean stood = server.computeOnServer(s -> {
+			ServerPlayer p = player(s);
+			BlockPos on = p.blockPosition().offset(3, 0, 2);
+			var e = com.itsthejimjam.realcamera.print.PrintEntity.at(Worlds.of(p), on, net.minecraft.core.Direction.UP,
+					new net.minecraft.world.phys.Vec3(on.getX() + 0.5, on.getY() + 0.5, on.getZ() + 0.5), 0.0f, print.copy());
+			boolean fits = e.survives() && Math.abs(e.getBoundingBox().minY - on.getY() - 0.5) < 1e-6;
+			return fits && Worlds.of(p).addFreshEntity(e);
+		});
+		check("one stands on a slab", () -> stood);
+		server.runCommand("execute as @p at @p run setblock ~3 ~ ~2 minecraft:air");
+		ctx.waitTicks(130);
+		int lying = server.computeOnServer(s -> Worlds.of(player(s)).getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+				new net.minecraft.world.phys.AABB(player(s).blockPosition()).inflate(8), e -> e.getItem().is(PhotoMode.PRINT_ITEM)).size()
+				+ player(s).getInventory().countItem(PhotoMode.PRINT_ITEM));
+		check("the slab goes, the print falls as an item (" + lying + "), the other one stays", () -> lying == 1 && printsStanding() == 1);
+		click(RIGHT);
+		check("the one that stays is left turned: " + turn(), () -> standingPrint().stand().turn() == 9);
+		server.runCommand("kill @e[type=item]");
+		server.runCommand("clear @p");
+		server.runCommand("execute as @p at @p run tp @p ~-6 ~ ~ 0 0");
+		ctx.waitTicks(10);
+	}
+
+	private static ItemStack sized(ItemStack print, int size) {
+		var p = Comp.get(print, PhotoMode.PRINT);
+		ItemStack out = Comp.one(print);
+		Comp.set(out, PhotoMode.PRINT, new com.itsthejimjam.realcamera.print.Print(p.photo(), p.pixelW(), p.pixelH(), size, p.by(), p.day(), p.frame()));
+		return out;
+	}
+
+	private static int printsStanding() {
+		int n = 0;
+		for (var e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) {
+			n += e instanceof com.itsthejimjam.realcamera.print.PrintEntity p && p.stand() != null ? 1 : 0;
+		}
+		return n;
+	}
+
+	private static com.itsthejimjam.realcamera.client.menu.AlbumScreen albumScreen() {
+		return Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.AlbumScreen a ? a : null;
+	}
+
+	private static List<com.itsthejimjam.realcamera.print.Album.Page> albumPages() {
+		return com.itsthejimjam.realcamera.print.Album.pages(net.minecraft.client.Minecraft.getInstance().player.getMainHandItem());
+	}
+
+	private void press(String what, int at) {
+		boolean there = ctx.computeOnClient(mc -> albumScreen() != null && albumScreen().testPress(what, at));
+		if (!there) {
+			check("album: there is \"" + what + "\" to press", () -> false);
+		}
+		ctx.waitTicks(8);
+	}
+
+	/** Prints put in an album, written under, moved, taken out. */
+	private void album(ItemStack print) {
+		server.runCommand("clear @p");
+		server.runOnServer(s -> {
+			ItemStack three = print.copy();
+			three.setCount(3);
+			player(s).getInventory().setItem(5, three);
+		});
+		hold(new ItemStack(PhotoMode.PHOTO_ALBUM));
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 -30");
+		ctx.waitTicks(5);
+		click(RIGHT);
+		check("the album opens", () -> albumScreen() != null);
+		shot("album_empty");
+		press("add", -1);
+		shot("album_pick");
+		for (int i = 0; i < 3; i++) {
+			press("pick", 5);
+		}
+		check("three prints put in, none left in the pockets", () -> albumPages().size() == 3
+				&& net.minecraft.client.Minecraft.getInstance().player.getInventory().countItem(PhotoMode.PRINT_ITEM) == 0);
+		ctx.waitTicks(5);
+		if (ctx.computeOnClient(mc -> albumPages().size() > 2)) {
+			press("previous", -1);
+			press("note", 1);
+			ctx.getInput().typeChars("Home, day 1");
+			ctx.waitTicks(5);
+			shot("album_writing");
+			press("photo", 0);
+			ctx.waitTicks(20);
+			shot("album_large");
+			check("what was typed is written under it", () -> albumPages().get(1).note().equals("Home, day 1"));
+			ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_ESCAPE));
+			ctx.waitTicks(5);
+			shot("album_pages");
+			press("earlier", 1);
+			check("moved to the front", () -> albumPages().get(0).note().equals("Home, day 1"));
+			press("take", 0);
+			boolean named = server.computeOnServer(s -> {
+				var inv = player(s).getInventory();
+				for (int i = 0; i < 36; i++) {
+					if (inv.getItem(i).is(PhotoMode.PRINT_ITEM)) {
+						return inv.getItem(i).getHoverName().getString().equals("Home, day 1") && Comp.has(inv.getItem(i), PhotoMode.PRINT);
+					}
+				}
+				return false;
+			});
+			check("taken out: two left, the print is in the pockets under its name", () -> named && albumPages().size() == 2);
+		}
+		ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_ESCAPE));
+		ctx.waitTicks(5);
+		check("Escape closes the album", () -> Mc.screen() == null);
+		ctx.runOnClient(mc -> McWorld.setScreen(null));
+		server.runCommand("clear @p");
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
+		ctx.waitTicks(5);
 	}
 
 	static int printsShown() {

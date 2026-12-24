@@ -95,6 +95,18 @@ public class PhotoMode implements ModInitializer {
 	//?} else
 	/*public static final DataComponentType<com.itsthejimjam.realcamera.print.Print> PRINT = new DataComponentType<>("realcamera:print", com.itsthejimjam.realcamera.print.Print.CODEC);*/
 
+	/** In a photo album: its prints and what is written under them. */
+	//? if >=1.20.5 {
+	public static final DataComponentType<java.util.List<com.itsthejimjam.realcamera.print.Album.Page>> ALBUM_PAGES = Reg.add(
+			BuiltInRegistries.DATA_COMPONENT_TYPE, id("album_pages"),
+			DataComponentType.<java.util.List<com.itsthejimjam.realcamera.print.Album.Page>>builder()
+					.persistent(com.itsthejimjam.realcamera.print.Album.Page.CODEC.listOf())
+					.networkSynchronized(com.itsthejimjam.realcamera.print.Album.Page.STREAM_CODEC
+							.apply(net.minecraft.network.codec.ByteBufCodecs.list()))
+					.build());
+	//?} else
+	/*public static final DataComponentType<java.util.List<com.itsthejimjam.realcamera.print.Album.Page>> ALBUM_PAGES = new DataComponentType<>("realcamera:album_pages", com.itsthejimjam.realcamera.print.Album.Page.CODEC.listOf());*/
+
 	// --- cameras ---
 	/** Everything built in: walk + flight, continuous zoom, filters as panel toggles. */
 	public static final Item CREATIVE_CAMERA = register("creative_camera", new Item.Properties().stacksTo(1));
@@ -161,7 +173,11 @@ public class PhotoMode implements ModInitializer {
 	public static final Item PRINT_ITEM = register("print", new Item.Properties().stacksTo(16),
 			com.itsthejimjam.realcamera.print.PrintItem::new);
 
-	/** A print on a wall (tracked like a painting). */
+	/** Holds prints. */
+	public static final Item PHOTO_ALBUM = register("photo_album", new Item.Properties().stacksTo(1),
+			com.itsthejimjam.realcamera.print.Album::new);
+
+	/** A print on a wall (tracked like a painting) or standing on a block. */
 	public static final net.minecraft.world.entity.EntityType<com.itsthejimjam.realcamera.print.PrintEntity> PRINT_ENTITY =
 			registerPrintEntity();
 
@@ -335,6 +351,7 @@ public class PhotoMode implements ModInitializer {
 		output.accept(CAMERA_WORKBENCH.asItem());
 		output.accept(EDITING_STATION.asItem());
 		output.accept(TRIPOD.asItem());
+		output.accept(PHOTO_ALBUM);
 		for (Item c : new Item[] {CARD_BASIC, CARD_STANDARD, CARD_LARGE, CARD_PRO}) {
 			output.accept(c);
 		}
@@ -380,6 +397,7 @@ public class PhotoMode implements ModInitializer {
 
 		com.itsthejimjam.realcamera.print.PrintPayloads.register();
 		com.itsthejimjam.realcamera.card.CardPayloads.register();
+		com.itsthejimjam.realcamera.print.Album.register();
 
 		LOGGER.info("[Photo Mode] registered {} lenses, {} filters, cameras + drone",
 				LENS_SPECS.size(), FILTER_SPECS.size());

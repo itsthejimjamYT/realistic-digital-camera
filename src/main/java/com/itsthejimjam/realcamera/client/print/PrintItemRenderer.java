@@ -80,7 +80,7 @@ public class PrintItemRenderer implements SpecialModelRenderer<PrintItemRenderer
 		if (print == null) {
 			return;
 		}
-		String size = print.blocksWide() + "×" + print.blocksHigh();
+		String size = print.size() == 0 ? "\u00bd" : print.blocksWide() + "×" + print.blocksHigh();
 		com.itsthejimjam.realcamera.client.Ui.push(g);
 		com.itsthejimjam.realcamera.client.Ui.translate(g, x, y);
 		com.itsthejimjam.realcamera.client.Ui.scale(g, 0.75f, 0.75f);
