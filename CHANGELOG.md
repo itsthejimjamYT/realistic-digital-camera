@@ -3,6 +3,12 @@
 ## Unreleased
 
 - **NeoForge** (Minecraft 1.20.4 to 26.4) and **Forge** (1.18.2 to 26.4) versions, and Fabric for 1.18.2.
+- **Open Folder** at the Editing Station and in **View Photos**: opens the folder on your PC where this world's memory card
+  photos are kept, with how much space they take.
+- Choosing where photos are saved now opens your system's own folder window instead of a list inside the game.
+- Fixed: a tripod broken by anything but a player (a creeper, for example) lost its camera, lens and memory card. They drop now.
+- Fixed: the view stayed stuck when the tripod you were shooting from was broken, or when you died with the drone out.
+- Fixed: the game didn't start with both this mod and Photomode installed (Minecraft 1.20.1 and older).
 - Fixed: pointing at an item in the camera's loadout, the Camera Workbench or the Editing Station showed no name (before
   Minecraft 26.1), and the world behind those screens wasn't darkened (1.20.1 and older).
 - Fixed: a print's size was hidden behind its icon in the inventory (Minecraft 1.20.1 to 1.21.4).

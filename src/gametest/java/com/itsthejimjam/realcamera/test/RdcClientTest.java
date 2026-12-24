@@ -130,6 +130,7 @@ public class RdcClientTest implements FabricClientGameTest {
 		note((get(() -> PhotoCapture.defaultDir().getName()).equals("screenshots") ? "ok    " : "WRONG ") + "photos go to the screenshots folder unless told otherwise");
 		run(() -> SettingsPanelScreen.testOpenTab("Shot"));
 		ctx.waitTicks(3);
+		com.itsthejimjam.realcamera.client.menu.SystemFolder.use = false;   // no window on the screen
 		run(() -> SettingsPanelScreen.testPickSaveDir());
 		ctx.waitTicks(5);
 		check("Save To opens the folder list", () -> folders() != null && folders().testHere().equals(outDir.toFile().getAbsolutePath()));

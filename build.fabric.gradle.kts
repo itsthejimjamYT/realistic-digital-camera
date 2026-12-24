@@ -125,7 +125,7 @@ if (harness) {
 		tasks.matching { it.name == "compileGametestJava" }.configureEach { dependsOn(copy) }
 	}
 } else {
-	sourceSets.matching { it.name == "gametest" }.configureEach { java.exclude("**/test/harness/**") }
+	sourceSets.matching { it.name == "gametest" }.configureEach { java.exclude("**/test/harness/**", "**/test/RdcMpTest.java") }
 }
 tasks.matching { it.name == "processGametestResources" }.configureEach {
 	inputs.property("pmHarness", harness)

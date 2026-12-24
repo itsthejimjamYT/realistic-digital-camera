@@ -47,6 +47,17 @@ public class TripodBlockEntity extends BlockEntity {
 		}
 	}
 
+	//? if >=1.21.5 {
+	/** However the stand goes (a creeper, a command ...): its camera drops, as a chest's things do. Before 1.21.5: TripodBlock.onRemove. */
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		if (level != null) {
+			TripodBlock.popCamera(level, pos);
+		}
+		super.preRemoveSideEffects(pos, state);
+	}
+	//?}
+
 	//? if >=1.21.6 {
 	@Override
 	protected void loadAdditional(ValueInput input) {

@@ -386,10 +386,7 @@ public final class SettingsPanelScreen extends Screen {
 	}
 
 	private static void pickSaveDir() {
-		// the game's own picker: the system's one crashed the game (see FolderPickScreen)
-		Minecraft mc = Minecraft.getInstance();
-		com.itsthejimjam.realcamera.client.McWorld.setScreen(new com.itsthejimjam.realcamera.client.menu.FolderPickScreen(com.itsthejimjam.realcamera.client.Mc.screen(), PhotoCapture.saveDir(),
-				PhotoCapture::setSaveDir));
+		com.itsthejimjam.realcamera.client.menu.SystemFolder.pick(PhotoCapture.saveDir(), PhotoCapture::setSaveDir);
 	}
 
 	private static Cell action(String label, Supplier<String> value, Runnable run, BooleanSupplier locked) {

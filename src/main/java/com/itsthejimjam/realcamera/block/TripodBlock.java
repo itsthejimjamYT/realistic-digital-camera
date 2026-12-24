@@ -304,7 +304,18 @@ public class TripodBlock extends BaseEntityBlock {
 		/*super.playerWillDestroy(level, pos, state, player);*/
 	}
 
-	private static void popCamera(Level level, BlockPos basePos) {
+	//? if <1.21.5 {
+	/*// However the stand goes (a creeper, a command ...): its camera drops, as a chest's things do.
+	@Override
+	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState now, boolean moved) {
+		if (!now.is(this)) {
+			popCamera(level, pos);
+		}
+		super.onRemove(state, level, pos, now, moved);
+	}
+	*///?}
+
+	static void popCamera(Level level, BlockPos basePos) {
 		if (!level.isClientSide() && level.getBlockEntity(basePos) instanceof TripodBlockEntity be
 				&& !be.getCamera().isEmpty()) {
 			Block.popResource(level, basePos, be.getCamera());

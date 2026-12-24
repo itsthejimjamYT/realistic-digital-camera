@@ -30,7 +30,7 @@ public class CardViewScreen extends Screen {
 	private static final int VIEW_X = GRID_X + COLS * (CELL_W + GAP) + 5, VIEW_Y = GRID_Y, VIEW_W = W - VIEW_X - 8, VIEW_H = 147;
 	private static final int BUTTON_H = 16, BUTTON_Y = H - BUTTON_H - 8;
 	private static final int PANEL = 0xF01C1C1C, BORDER = 0xFF000000, TEXT = 0xFFE0E0E0, LABEL = 0xFF9A9A9A, PICKED = 0xFFFFC94D;
-	private static final String[] BUTTONS = {"gui.realcamera.remove", "gui.realcamera.format_card", "gui.realcamera.view_close"};
+	private static final String[] BUTTONS = {"gui.realcamera.remove", "gui.realcamera.format_card", "gui.realcamera.open_folder", "gui.realcamera.view_close"};
 
 	private final Screen parent;
 	private final PhotoThumbs thumbs = new PhotoThumbs();
@@ -40,6 +40,7 @@ public class CardViewScreen extends Screen {
 	private int topRow;
 	/** Which button waits for its second press: 0 Delete, 1 Format Card, -1 none. */
 	private int sure = -1;
+	private final FolderSize size = new FolderSize();
 
 	public CardViewScreen(Screen parent) {
 		super(Component.translatable("gui.realcamera.view_title"));
@@ -94,6 +95,7 @@ public class CardViewScreen extends Screen {
 			return;
 		}
 		listed = now;
+		size.look();
 		photos.clear();
 		sure = -1;
 		for (String name : com.google.common.collect.Lists.reverse(now)) {   // (List.reversed is Java 21; old versions run 17)
@@ -115,8 +117,10 @@ public class CardViewScreen extends Screen {
 	}
 
 	private void press(int button) {
-		if (button == 2) {
+		if (button == 3) {
 			leave();
+		} else if (button == 2) {
+			CardFiles.openFolder();
 		} else if (!photos.isEmpty()) {
 			if (sure == button) {
 				erase(button == 1);
@@ -257,8 +261,9 @@ public class CardViewScreen extends Screen {
 			String none = Component.translatable(MemoryCard.is(card) ? "gui.realcamera.card_empty" : "gui.realcamera.no_card").getString();
 			g.text(this.font, none, x + VIEW_X + (VIEW_W - this.font.width(none)) / 2, y + VIEW_Y + VIEW_H / 2 - 4, LABEL, false);
 		}
+		g.text(this.font, size.text(), x + GRID_X, y + BUTTON_Y - 13, LABEL, false);
 		for (int i = 0; i < BUTTONS.length; i++) {
-			boolean on = i == 2 || !photos.isEmpty();
+			boolean on = i >= 2 || !photos.isEmpty();
 			boolean hot = on && buttonAt(mx, my) == i;
 			g.fill(buttonX(i), y + BUTTON_Y, buttonX(i) + buttonW(), y + BUTTON_Y + BUTTON_H, sure == i ? PICKED : hot ? 0xFF4A4A4A : 0xFF343434);
 			String label = Component.translatable(sure == i ? "gui.realcamera.remove_sure" : BUTTONS[i]).getString();

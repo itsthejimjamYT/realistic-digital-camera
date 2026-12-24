@@ -33,13 +33,21 @@ import net.minecraft.world.item.ItemStack;
  */
 public class RdcSmokeTest implements FabricClientGameTest {
 	private static final Logger LOG = LoggerFactory.getLogger("realcamera-test");
-	private static final int RIGHT = GLFW.GLFW_MOUSE_BUTTON_RIGHT;
-	private ClientGameTestContext ctx;
-	private TestServerContext server;
-	private int wrong;
+	static final int RIGHT = GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+	ClientGameTestContext ctx;
+	TestServerContext server;
+	int wrong;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		if (System.getenv("RDC_MP") != null) {
+			try {   // by name: it is only there with our own test harness
+				((FabricClientGameTest) Class.forName("com.itsthejimjam.realcamera.test.RdcMpTest").getDeclaredConstructor().newInstance()).runTest(context);
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+			return;
+		}
 		ctx = context;
 		note("java " + System.getProperty("java.version") + " (" + System.getProperty("java.home") + ")");
 		try {
@@ -58,13 +66,17 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			/*world.getClientLevel().waitForChunksRender();*/
 			context.waitTicks(20);
 			note("world ready");
+			beside(false);
 			ItemStack print = station();
 			viewPhotos();
 			drone();
 			hold(new ItemStack(PhotoMode.EDITING_STATION));
 			shot("station_in_hand");
 			loaderParts(print);
+			trouble();
 			hang(print);
+			beside(true);
+			fly();   // and leave the world with the drone in the air
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
 			throw t;
@@ -76,6 +88,9 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			//?} else
 			/*world.getClientLevel().waitForChunksRender();*/
 			context.waitTicks(80);
+			check("after leaving in flight: the drone is in the hand, the view is the player's", () -> !PhotoModeSession.isActive()
+					&& PhotoMode.isDrone(net.minecraft.client.Minecraft.getInstance().player.getMainHandItem())
+					&& net.minecraft.client.Minecraft.getInstance().getCameraEntity() == net.minecraft.client.Minecraft.getInstance().player);
 			check("after rejoining: the print is on the wall with its picture", () -> printsShown() == 1);
 			checkPrintColour("print_rejoined");
 		} catch (Throwable t) {
@@ -83,6 +98,126 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			throw t;
 		}
 		note("done: " + (wrong == 0 ? "ALL OK" : wrong + " WRONG"));
+	}
+
+	private void fly() {
+		ItemStack drone = new ItemStack(PhotoMode.DRONE);
+		PhotoMode.setLoadout(drone, List.of(ItemStack.EMPTY, ItemStack.EMPTY, card()));
+		hold(drone);
+		click(RIGHT);
+		check("drone in the air", () -> PhotoModeSession.isDrone());
+	}
+
+	/** What a creeper can do: the stand broken while shooting from it, the player dead with the camera up or the drone out. */
+	private void trouble() {
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 10");
+		server.runCommand("execute as @p at @p run setworldspawn ~ ~ ~");
+		BlockPos stand = server.computeOnServer(s -> player(s).blockPosition().offset(0, 0, 2));
+		server.runOnServer(s -> {
+			var st = PhotoMode.TRIPOD.defaultBlockState();
+			s.overworld().setBlock(stand, st, 2);
+			s.overworld().setBlock(stand.above(), st.setValue(com.itsthejimjam.realcamera.block.TripodBlock.HALF,
+					net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+		});
+		ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
+		PhotoMode.setLoadout(body, List.of(new ItemStack(PhotoMode.LENS_35MM), ItemStack.EMPTY, card()));
+		hold(body);
+		click(RIGHT);
+		ctx.waitTicks(5);
+		hold(ItemStack.EMPTY);
+		click(RIGHT);
+		ctx.waitTicks(20);
+		check("shooting from the tripod", () -> PhotoModeSession.shootingFromTripod() && PhotoModeSession.cardLabel().equals("CARD 0/36"));
+		takePhoto();
+		check("its photo is on the card in the stand", () -> PhotoModeSession.cardLabel().equals("CARD 1/36"));
+		server.runOnServer(s -> s.overworld().destroyBlock(stand, true));
+		ctx.waitTicks(20);
+		check("the stand is broken: the camera is let go", RdcSmokeTest::ownView);
+		if (ctx.computeOnClient(mc -> PhotoModeSession.isActive())) {
+			click(RIGHT);
+		}
+		int cameras = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+				new net.minecraft.world.phys.AABB(stand).inflate(6), e -> PhotoMode.isCameraBody(e.getItem())
+						&& com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(e.getItem())).size() == 1).size()
+				+ (PhotoMode.isCameraBody(player(s).getMainHandItem()) ? 1 : 0));
+		check("the broken stand drops its camera with lens and card (" + cameras + ")", () -> cameras == 1);
+		server.runCommand("kill @e[type=item]");
+		hold(body);
+		click(RIGHT);
+		check("camera up before dying", () -> PhotoModeSession.isActive());
+		die("camera up");
+		fly();
+		die("drone out");
+		server.runCommand("kill @e[type=item]");
+	}
+
+	private void die(String how) {
+		var at = server.computeOnServer(s -> player(s).position());
+		server.runCommand("kill @p");
+		ctx.waitTicks(30);
+		shot("dead_" + how.replace(' ', '_'));
+		ctx.runOnClient(mc -> {
+			mc.player.respawn();
+			McWorld.setScreen(null);
+		});
+		ctx.waitTicks(10);
+		server.runCommand("tp @p " + at.x + " " + at.y + " " + at.z + " 0 10");   // a respawn can be high up: that fall killed the player
+		ctx.waitTicks(50);
+		check("died with the " + how + ": alive again, camera away, own view", () -> net.minecraft.client.Minecraft.getInstance().player.getHealth() > 0f && ownView());
+		if (ctx.computeOnClient(mc -> PhotoModeSession.isActive())) {
+			click(RIGHT);
+			check("... at least a right-click ends it", RdcSmokeTest::ownView);
+		}
+		server.runCommand("clear @p");
+		ctx.waitTicks(5);
+	}
+
+	private static boolean ownView() {
+		var mc = net.minecraft.client.Minecraft.getInstance();
+		return !PhotoModeSession.isActive() && mc.getCameraEntity() == mc.player && mc.player.input instanceof net.minecraft.client.player.KeyboardInput;
+	}
+
+	/** The shader pack of a "bgtest.sh iris" run is on, and Photomode beside us (when it is in the mods folder) opens and closes. */
+	private void beside(boolean raised) {
+		if (System.getenv("RDC_IRIS") != null) {
+			for (int i = 0; i < 100 && !ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.ShaderPackCompat.shaderPackActive()); i++) {
+				ctx.waitTicks(2);
+			}
+			check("the shader pack is on", () -> com.itsthejimjam.realcamera.client.ShaderPackCompat.shaderPackActive());
+		}
+		if (System.getenv("RDC_PHOTOMODE") == null) {
+			return;
+		}
+		String when = raised ? " with our camera raised" : "";
+		if (raised) {
+			ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
+			PhotoMode.setLoadout(body, List.of(new ItemStack(PhotoMode.LENS_35MM), ItemStack.EMPTY, card()));
+			hold(body);
+			click(RIGHT);
+			check("camera raised before Photomode opens", () -> PhotoModeSession.isActive());
+		}
+		ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_P));
+		ctx.waitTicks(20);
+		check("Photomode opens beside us" + when, RdcSmokeTest::photomodeOn);
+		shot("photomode_open" + (raised ? "_raised" : ""));
+		ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_P));
+		ctx.waitTicks(20);
+		check("Photomode closes again" + when, () -> !photomodeOn());
+		if (raised) {
+			if (ctx.computeOnClient(mc -> PhotoModeSession.isActive())) {
+				click(RIGHT);
+			}
+			check("our camera can be put down after Photomode", () -> !PhotoModeSession.isActive()
+					&& net.minecraft.client.Minecraft.getInstance().getCameraEntity() == net.minecraft.client.Minecraft.getInstance().player);
+		}
+	}
+
+	private static boolean photomodeOn() {
+		try {
+			return (Boolean) Class.forName("com.itsthejimjam.photomode.FilterSession").getMethod("isActive").invoke(null);
+		} catch (ReflectiveOperationException e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	private ItemStack station() {
@@ -169,11 +304,11 @@ public class RdcSmokeTest implements FabricClientGameTest {
 
 	private static final int PHOTO = 0xE03CC8;   // the test photo's colour: pink, far from black and from grass and sky
 
-	private static com.itsthejimjam.realcamera.client.menu.EditingStationScreen stationScreen() {
+	static com.itsthejimjam.realcamera.client.menu.EditingStationScreen stationScreen() {
 		return Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.EditingStationScreen s ? s : null;
 	}
 
-	private void waitStation() {
+	void waitStation() {
 		for (int i = 0; i < 150 && ctx.computeOnClient(mc -> stationScreen() == null || stationScreen().testReady() < 0); i++) {
 			ctx.waitTicks(2);
 		}
@@ -198,7 +333,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		checkPrintColour("print_hung");
 	}
 
-	private static int printsShown() {
+	static int printsShown() {
 		int n = 0;
 		for (var e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) {
 			if (e instanceof com.itsthejimjam.realcamera.print.PrintEntity p && p.print() != null
@@ -210,7 +345,11 @@ public class RdcSmokeTest implements FabricClientGameTest {
 	}
 
 	/** The middle of the screen (the print) must show the photo's pink, not black. */
-	private void checkPrintColour(String name) {
+	void checkPrintColour(String name) {
+		checkPrintColour(name, false);
+	}
+
+	void checkPrintColour(String name, boolean green) {
 		java.nio.file.Path file = ctx.takeScreenshot(name);
 		try {
 			var img = javax.imageio.ImageIO.read(file.toFile());
@@ -228,7 +367,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			r /= n;
 			g /= n;
 			b /= n;
-			boolean pink = r > 60 && b > 50 && r > g * 1.6 && b > g * 1.3;
+			boolean pink = green ? g > 60 && g > r * 1.5 && g > b * 1.5 : r > 60 && b > 50 && r > g * 1.6 && b > g * 1.3;
 			if (!pink) {
 				wrong++;
 			}
@@ -268,7 +407,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 	}
 
 	/** A real photo with the camera body (26.4 crashed here, 2026-12-19): it must land on the card as a readable picture. */
-	private void takePhoto() {
+	void takePhoto() {
 		String before = ctx.computeOnClient(mc -> PhotoModeSession.cardLabel());
 		ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.request());
 		for (int i = 0; i < 150 && ctx.computeOnClient(mc -> PhotoModeSession.cardLabel()).equals(before); i++) {
@@ -458,11 +597,12 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		try {
 			var img = javax.imageio.ImageIO.read(file.toFile());
 			int w = img.getWidth(), h = img.getHeight(), dark = 0, all = 0, white = 0;
+			int limit = System.getenv("RDC_IRIS") != null ? 105 : 45;
 			for (int y = (int) (h * 0.62); y < h * 0.72; y++) {
 				for (int x = (int) (w * 0.33); x < w * 0.40; x++) {
 					int c = img.getRGB(x, y);
 					all++;
-					if ((c >> 16 & 255) < 45 && (c >> 8 & 255) < 45 && (c & 255) < 55) {
+					if ((c >> 16 & 255) < limit && (c >> 8 & 255) < limit && (c & 255) < limit + 10) {
 						dark++;
 					}
 				}
@@ -476,7 +616,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 				}
 			}
 			int darkPercent = 100 * dark / all, letters = white;
-			check("the tripod is drawn (" + darkPercent + " % dark where it stands)", () -> darkPercent >= 15);
+			check("the tripod is drawn (" + darkPercent + " % dark where it stands)", () -> darkPercent >= 15);   // (a shader pack lights it: a wider limit there)
 			check("the print's size stands on its icon (" + letters + " white pixels)", () -> letters >= 28);
 		} catch (java.io.IOException e) {
 			throw new RuntimeException(e);
@@ -494,7 +634,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		return s.getPlayerList().getPlayers().get(0);
 	}
 
-	private static ItemStack card(String... names) {
+	static ItemStack card(String... names) {
 		ItemStack card = new ItemStack(PhotoMode.CARD_STANDARD);
 		Comp.set(card, PhotoMode.CARD_PHOTOS, List.of(names));
 		return card;
@@ -505,7 +645,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 	}
 
-	private void click(int button) {
+	void click(int button) {
 		// From 26.3 a click into the world while the mouse is not held only takes the mouse (the hidden test window never holds
 		// it; a player's game does): the game's flag is set, not the real cursor.
 		ctx.runOnClient(mc -> {
@@ -521,7 +661,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 	}
 
-	private void check(String what, Supplier<Boolean> ok) {
+	void check(String what, Supplier<Boolean> ok) {
 		boolean good = ctx.computeOnClient(mc -> ok.get());
 		if (!good) {
 			wrong++;
@@ -529,11 +669,11 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		note((good ? "ok    " : "WRONG ") + what);
 	}
 
-	private void note(String line) {
+	void note(String line) {
 		LOG.info("[rdctest] {}", line);
 	}
 
-	private void shot(String name) {
+	void shot(String name) {
 		ctx.takeScreenshot(name);
 	}
 }

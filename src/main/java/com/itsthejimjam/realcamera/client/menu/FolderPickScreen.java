@@ -17,8 +17,7 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Picking a folder inside the game. It takes the place of the system's folder picker, which runs other programs' shell
- * add-ons inside the game and took the whole game down on James's PC (2026-12-17, fault in SHELL32.dll).
+ * Picking a folder inside the game: the stand-in where the system's own folder window cannot be opened ({@link SystemFolder}).
  */
 public class FolderPickScreen extends Screen {
 

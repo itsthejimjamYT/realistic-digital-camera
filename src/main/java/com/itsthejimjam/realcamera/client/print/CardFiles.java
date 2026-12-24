@@ -28,6 +28,29 @@ public final class CardFiles {
 		return server != null ? server.getWorldPath(LevelResource.ROOT).resolve(DIR).normalize().toFile() : new File(mc.gameDirectory, "realcamera_cards");
 	}
 
+	/** The folder in the system's file browser, made first when there is none yet. */
+	public static void openFolder() {
+		File dir = dir();
+		dir.mkdirs();
+		com.itsthejimjam.realcamera.client.Mc.openFolder(dir);
+	}
+
+	/** Bytes in the folder: every photo of this world, with edits and small copies. Reads the disk: not on the game's thread. */
+	public static long bytes(File dir) {
+		long sum = 0;
+		File[] inside = dir.listFiles();
+		for (File f : inside == null ? new File[0] : inside) {
+			sum += f.isDirectory() ? bytes(f) : f.length();
+		}
+		return sum;
+	}
+
+	/** "84 MB". */
+	public static String sizeText(long bytes) {
+		return bytes >= 1L << 30 ? String.format(java.util.Locale.ROOT, "%.1f GB", bytes / (double) (1L << 30))
+				: bytes == 0 ? "0 MB" : Math.max(1, Math.round(bytes / (double) (1L << 20))) + " MB";
+	}
+
 	/** The file of a photo on a card. Cards from before 2026-12-17 have theirs in the photo folder. */
 	public static File find(String name) {
 		File own = new File(dir(), name);

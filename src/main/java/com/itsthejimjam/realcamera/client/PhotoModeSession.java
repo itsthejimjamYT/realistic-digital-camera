@@ -526,6 +526,7 @@ public final class PhotoModeSession {
 		// The world keeps ticking while you shoot — mobs move, water flows, time passes.
 		// (A photo holds it while it is taken; a long exposure steps it tick by tick.)
 		active = true;
+		sessionPlayer = mc.player;
 		FilterSession.enter();
 		wasUseKeyDown = mc.options.keyUse.isDown();
 		overlay(mc.player, Component.literal(mode == Mode.DRONE
@@ -650,6 +651,27 @@ public final class PhotoModeSession {
 	}
 
 	private static boolean wasUseKeyDown = false;
+	/** The player who raised the camera: a respawn or another dimension makes a new one. */
+	private static net.minecraft.client.player.LocalPlayer sessionPlayer;
+
+	/** The camera cannot stay up: its player died, or is somewhere else while the drone or the stand is not; or the stand is gone. */
+	private static boolean lost(Minecraft mc) {
+		boolean elsewhere = mc.player != sessionPlayer;
+		if (elsewhere && mode == Mode.DRONE) {
+			stashMain = ItemStack.EMPTY;   // the world gives the new player what is theirs
+			stashOff = ItemStack.EMPTY;
+		}
+		if (mc.player.isDeadOrDying() || elsewhere && (mode == Mode.DRONE || tripodPos != null)) {
+			return true;
+		}
+		sessionPlayer = mc.player;
+		if (tripodPos == null) {
+			return false;
+		}
+		var stand = mc.level.getBlockState(tripodPos);
+		return !stand.is(PhotoMode.TRIPOD) || !stand.getValue(com.itsthejimjam.realcamera.block.TripodBlock.MOUNTED);
+	}
+
 	/** The right button was pressed since the last tick, even if it is up again already (a click shorter than a tick). */
 	private static boolean useClicked;
 
@@ -658,7 +680,11 @@ public final class PhotoModeSession {
 	 *  reads nothing). In CAMERA mode the character walks — except while a photo is
 	 *  being taken, or the settings panel / focus reticle is up, when it must hold still. */
 	public static void onStartClientTick(Minecraft mc) {
-		if (!active || mc.player == null) {
+		if (!active || mc.player == null || mc.level == null) {
+			return;
+		}
+		if (lost(mc)) {
+			exit();
 			return;
 		}
 		if (reloadPending > 0) {

@@ -49,6 +49,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	private static final int FORMAT_W = 44, FORMAT_X = SIDE + SIDE_W - FORMAT_W, FORMAT_Y = CARD_Y + 1;
 	private static final int SAVE_W = 64, DELETE_W = 40, DELETE_X = SIDE + SIDE_W - DELETE_W;
 	private static final int SAID_MS = 2500;
+	/** Open Folder (the card photos of this world), between the photos and the inventory. */
+	private static final int OPEN_W = 68, OPEN_X = SIDE - 9 - OPEN_W, OPEN_Y = EditingStationMenu.INV_Y - 13, OPEN_H = 11;
 	private static final int FOLDER_Y = REMOVE_Y + BUTTON_H + 2, FOLDER_H = 9;
 	private static final String[] SIZE_NAMES = {"S", "M", "L", "XL"};
 	/** Long edge in pixels of a print, for every block it is long. */
@@ -72,6 +74,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	/** What the list was made from: the card's photo names; {@code NOTHING} = no card to read. */
 	private List<String> listed = NOTHING;
 	private static final List<String> NOTHING = new ArrayList<>();
+	private final FolderSize folderSize = new FolderSize();
 	private boolean sureToRemove;
 	private boolean sureToFormat;
 	/** What the Save to PC button says for a moment after it was pressed (a text key). */
@@ -110,6 +113,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		//? if >=1.20
 		super.added();
 		closed = false;        // back from the edit screen
+		folderSize.look();
 		thumbs.open();
 	}
 
@@ -127,6 +131,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			return;
 		}
 		listed = now;
+		folderSize.look();
 		photos.clear();
 		sureToRemove = false;
 		sureToFormat = false;
@@ -153,7 +158,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 	/** Choose where Save to PC puts photos. */
 	private void pickFolder() {
 		if (!busy) {
-			com.itsthejimjam.realcamera.client.McWorld.setScreen(new FolderPickScreen(this, PhotoCapture.saveDir(), PhotoCapture::setSaveDir));
+			SystemFolder.pick(PhotoCapture.saveDir(), PhotoCapture::setSaveDir);
 		}
 	}
 
@@ -323,6 +328,10 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 				edit();
 				return true;
 			}
+			if (over(event.x(), event.y(), OPEN_X, OPEN_Y, OPEN_W, OPEN_H)) {
+				CardFiles.openFolder();
+				return true;
+			}
 			if (over(event.x(), event.y(), SIDE, FOLDER_Y, SIDE_W, FOLDER_H)) {
 				pickFolder();
 				return true;
@@ -487,6 +496,9 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		g.text(this.font, to + FolderPickScreen.tail(this.font, PhotoCapture.saveDir().getAbsolutePath(), SIDE_W - this.font.width(to)),
 				sx, y + FOLDER_Y, over(mx, my, SIDE, FOLDER_Y, SIDE_W, FOLDER_H) ? PICKED : LABEL, false);
 
+		button(g, OPEN_X, OPEN_Y, OPEN_W, OPEN_H, Component.translatable("gui.realcamera.open_folder").getString(), false, true, mx, my);
+		g.text(this.font, folderSize.number(), x + OPEN_X - 4 - this.font.width(folderSize.number()), y + OPEN_Y + 2, LABEL, false);
+
 		String[] names = {"gui.realcamera.slot_paper", "gui.realcamera.slot_frame", "gui.realcamera.slot_print"};
 		for (int i = 0; i < names.length; i++) {
 			int at = x + EditingStationMenu.SLOT_X[i];
@@ -511,9 +523,13 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 
 	/** One of the game's own buttons; {@code on} = the one picked of a row. */
 	private void button(GuiGraphicsExtractor g, int x, int y, int w, String label, boolean on, boolean enabled, int mx, int my) {
-		boolean hover = enabled && over(mx, my, x, y, w, BUTTON_H);
-		MenuLook.sprite(g, !enabled ? BUTTON_OFF : on || hover ? BUTTON_HOT : BUTTON, leftPos + x, topPos + y, w, BUTTON_H);
-		g.text(this.font, label, leftPos + x + (w - this.font.width(label)) / 2, topPos + y + 3,
+		button(g, x, y, w, BUTTON_H, label, on, enabled, mx, my);
+	}
+
+	private void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, boolean on, boolean enabled, int mx, int my) {
+		boolean hover = enabled && over(mx, my, x, y, w, h);
+		MenuLook.sprite(g, !enabled ? BUTTON_OFF : on || hover ? BUTTON_HOT : BUTTON, leftPos + x, topPos + y, w, h);
+		g.text(this.font, label, leftPos + x + (w - this.font.width(label)) / 2, topPos + y + (h - 8) / 2,
 				!enabled ? 0xFFA0A0A0 : on ? 0xFFFFFFA0 : 0xFFFFFFFF, true);
 	}
 
