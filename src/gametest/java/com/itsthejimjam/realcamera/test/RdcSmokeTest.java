@@ -66,6 +66,10 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			/*world.getClientLevel().waitForChunksRender();*/
 			context.waitTicks(20);
 			note("world ready");
+			if (System.getenv("RDC_TRIPROBE") != null) {
+				standProbe();
+				return;
+			}
 			beside(false);
 			ItemStack print = station();
 			viewPhotos();
@@ -533,8 +537,31 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			BlockPos at = new BlockPos(net.minecraft.util.Mth.floor(e.getX() + 1), net.minecraft.util.Mth.floor(e.getY()), net.minecraft.util.Mth.floor(e.getZ() + 3));
 			note("  tripod place: " + mc.level.getBlockState(at) + ", block entity " + mc.level.getBlockEntity(at) + ", player " + e.position() + " yaw " + e.getYRot());
 		});
-		checkHandPicture(ctx.takeScreenshot("print_in_hand_and_tripod"));
+		// Iris 1.6.11 + Sodium 0.4 (1.18.2, 1.19.2) show the first block entity of a chunk section, a vanilla chest too, only once
+		// the view moves (RDC_TRIPROBE pictures): the head turns a little between tries, as any player's does
+		for (int i = 0; i < 12; i++) {
+			if (checkHandPicture(ctx.takeScreenshot("print_in_hand_and_tripod" + (i == 0 ? "" : "_late")), i == 11)) {
+				note("  tripod seen after " + (20 + i * 10) + " ticks");
+				break;
+			}
+			server.runCommand("execute as @p at @p run tp @p ~ ~ ~ " + (i % 2 == 0 ? "0.5" : "0") + " 0");
+			ctx.waitTicks(10);
+		}
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
 		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 minecraft:air");
+	}
+
+	/** RDC_TRIPROBE=1: only pictures of a bare stand, before and after other changes near it (is it drawn, and what brings it up?). */
+	private void standProbe() {
+		String[][] steps = {{"stand", "setblock ~1 ~ ~3 realcamera:tripod"}, {"chest", "setblock ~-1 ~ ~3 minecraft:chest"}, {"stone", "setblock ~2 ~ ~4 minecraft:stone"},
+				{"stand2", "setblock ~ ~ ~5 realcamera:tripod[facing=south]"}, {"turned", "tp @p ~ ~ ~ 5 5"},
+				{"camera", "data merge block ~1 ~ ~3 {}"}, {"mounted", "setblock ~1 ~ ~3 realcamera:tripod[mounted=true]"}, {"noon", "time set noon"}};
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
+		for (String[] step : steps) {
+			server.runCommand("execute as @p at @p run " + step[1]);
+			ctx.waitTicks(30);
+			shot("probe_" + step[0]);
+		}
 	}
 
 	/** The mouse on the lens in the loadout: its tooltip (a dark box over the light panel) and the dimmed world behind the screen. */
@@ -593,7 +620,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 	}
 
 	/** The tripod's head (dark, in front of the grass, left of the middle) and the print's size (white, in the first slot's corner). */
-	private void checkHandPicture(java.nio.file.Path file) {
+	private boolean checkHandPicture(java.nio.file.Path file, boolean last) {
 		try {
 			var img = javax.imageio.ImageIO.read(file.toFile());
 			int w = img.getWidth(), h = img.getHeight(), dark = 0, all = 0, white = 0;
@@ -616,8 +643,12 @@ public class RdcSmokeTest implements FabricClientGameTest {
 				}
 			}
 			int darkPercent = 100 * dark / all, letters = white;
+			if (darkPercent < 15 && !last) {
+				return false;
+			}
 			check("the tripod is drawn (" + darkPercent + " % dark where it stands)", () -> darkPercent >= 15);   // (a shader pack lights it: a wider limit there)
 			check("the print's size stands on its icon (" + letters + " white pixels)", () -> letters >= 28);
+			return true;
 		} catch (java.io.IOException e) {
 			throw new RuntimeException(e);
 		}
