@@ -25,6 +25,7 @@
   (Minecraft 1.21.5 and newer).
 - Fixed: with a shader pack in windowed mode, the game's window grew to the photo's size while a photo was taken, and up to
   Minecraft 1.21.4 the held picture was shown magnified.
+- Fixed: with Sodium 0.8 on Minecraft 1.21.1 the window showed a corner of the photo, magnified, while it was taken.
 - Fixed: gear in the camera's loadout could be doubled or lost when the camera left your hand, you died or the game closed
   while the loadout was open. Every change is now kept at once, and only in that camera.
 - Fixed: a photo could go missing from its card, or land on another camera's, when you left the world, opened the loadout or

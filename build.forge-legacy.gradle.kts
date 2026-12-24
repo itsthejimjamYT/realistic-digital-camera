@@ -43,7 +43,8 @@ dependencies {
 if (sc.current.parsed < "1.19.3") dependencies {
 	implementation("org.joml:joml:1.10.5")
 	"jarJar"("org.joml:joml:1.10.5")
-	"additionalRuntimeClasspath"("org.joml:joml:1.10.5")
+	// (beside Photomode the one inside its jar serves: Forge refuses to start with JOML on the class path and in a jar)
+	if (System.getenv("RDC_PHOTOMODE") == null) "additionalRuntimeClasspath"("org.joml:joml:1.10.5")
 }
 
 tasks.withType<JavaCompile>().configureEach {

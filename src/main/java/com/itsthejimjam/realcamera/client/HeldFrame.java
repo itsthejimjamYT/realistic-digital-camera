@@ -73,10 +73,10 @@ public final class HeldFrame {
 		return view;
 	}
 
-	//? if >=1.21.2 && <1.21.5 {
+	//? if <1.21.5 {
 	/*private static int fbo;
 
-	/^* 1.21.2 .. 1.21.4: the kept frame copied to the window (w x h), as the game copies its own picture; false: none. ^/
+	/^* Before 1.21.5: the kept frame copied to the window (w x h), as the game copies its own picture; false: none. ^/
 	public static boolean blitShown(int askedW, int askedH) {
 		GpuTextureView v = shown();
 		if (v == null) {
