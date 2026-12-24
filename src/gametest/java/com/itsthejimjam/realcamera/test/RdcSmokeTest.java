@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -93,7 +94,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			p.openMenu(new net.minecraft.world.SimpleMenuProvider(   // as EditingStationBlock opens it
 					(id, inv, pl) -> new com.itsthejimjam.realcamera.menu.EditingStationMenu(id, inv,
 							net.minecraft.world.inventory.ContainerLevelAccess.create(Worlds.of(p), pos)),
-					net.minecraft.network.chat.Component.translatable("container.realcamera.editing_station")));
+					Component.translatable("container.realcamera.editing_station")));
 		});
 		ctx.waitTicks(10);
 		check("editing station opens", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.EditingStationScreen);
@@ -361,7 +362,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		server.runOnServer(s -> player(s).openMenu(new net.minecraft.world.SimpleMenuProvider(
 				(id, inv, pl) -> new com.itsthejimjam.realcamera.menu.WorkbenchMenu(id, inv, net.minecraft.world.inventory.ContainerLevelAccess.NULL),
-				net.minecraft.network.chat.Component.translatable("container.realcamera.camera_workbench"))));
+				Component.translatable("container.realcamera.camera_workbench"))));
 		ctx.waitTicks(10);
 		check("the camera workbench opens", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.CameraWorkbenchScreen);
 		server.runOnServer(s -> player(s).closeContainer());
