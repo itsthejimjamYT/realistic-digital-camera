@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **NeoForge** (Minecraft 1.20.4 to 26.4) and **Forge** (1.18.2 to 26.4) versions, and Fabric for 1.18.2.
+- Fixed: a print's size was hidden behind its icon in the inventory (Minecraft 1.20.1 to 1.21.4).
+- Fixed: the Tone Curve in the photo editor stayed empty until scrolled fully into view (Minecraft 1.21.4).
+
 ## 1.1.1 (Fabric: Minecraft 1.19.2 to 26.4)
 
 - More Minecraft versions: 1.19.2, 1.20.1, 1.20.4, 1.20.6, 1.21.1, 1.21.4, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3
