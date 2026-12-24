@@ -227,9 +227,10 @@ public class RdcMpTest extends RdcSmokeTest {
 			shot("host_sees_tripod");
 			server.runOnServer(s -> s.overworld().getBlockState(stand).attack(s.overworld(), stand, host(s)));
 			turn("d_broken", "d_after");
-			serverCheck("the broken stand dropped its camera", s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-					new net.minecraft.world.phys.AABB(stand).inflate(6), e -> PhotoMode.isCameraBody(e.getItem())).size()
-					+ (PhotoMode.isCameraBody(player(s, guest).getMainHandItem()) || player(s, guest).getInventory().contains(new ItemStack(PhotoMode.CAMERA_BODY)) ? 1 : 0) >= 1);
+			int lying = server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+					new net.minecraft.world.phys.AABB(stand).inflate(6), e -> PhotoMode.isCameraBody(e.getItem())).size());
+			int pockets = server.computeOnServer(s -> player(s, guest).getInventory().countItem(PhotoMode.CAMERA_BODY));   // (any slot: the tripod may be picked up first)
+			check("the broken stand dropped its camera, once: " + lying + " on the ground, " + pockets + " picked up by the guest", () -> lying + pockets == 1);
 			server.runCommand("kill @e[type=item]");
 
 			// the guest leaves and comes back
