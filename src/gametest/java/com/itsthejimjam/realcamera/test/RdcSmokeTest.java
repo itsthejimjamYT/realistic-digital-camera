@@ -562,6 +562,17 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			ctx.waitTicks(30);
 			shot("probe_" + step[0]);
 		}
+		//? if fabric {
+		// Fabric's "left the world" from another thread, as its network thread sends it at times, with the drone out
+		fly();
+		ctx.waitTicks(40);
+		var handler = ctx.computeOnClient(mc -> mc.getConnection());
+		Thread caller = new Thread(() -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.invoker()
+				.onPlayDisconnect(handler, net.minecraft.client.Minecraft.getInstance()));
+		caller.start();
+		ctx.waitTicks(10);
+		check("leaving seen on another thread puts the drone away", () -> !caller.isAlive() && !PhotoModeSession.isActive());
+		//?}
 	}
 
 	/** The mouse on the lens in the loadout: its tooltip (a dark box over the light panel) and the dimmed world behind the screen. */

@@ -118,9 +118,17 @@ public final class Loader {
 		ClientTickEvents.END_CLIENT_TICK.register(run::accept);
 	}
 
-	/** When the player leaves a world or server. */
+	/** When the player leaves a world or server, always on the game's own thread. */
 	public static void disconnected(Runnable run) {
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> run.run());
+		// Fabric sends this from the network thread when the connection closes before the game looks (1.21.8, seen: photo
+		// mode's buffer was closed there, and a graphics call off the game's thread ends the whole game)
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
+			if (mc.isSameThread()) {
+				run.run();
+			} else {
+				mc.execute(run);
+			}
+		});
 	}
 
 	/** When the game begins to close. */
