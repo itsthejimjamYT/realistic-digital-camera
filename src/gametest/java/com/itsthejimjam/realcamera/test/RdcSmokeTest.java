@@ -394,9 +394,6 @@ public class RdcSmokeTest implements FabricClientGameTest {
 
 	/** The station takes a camera or drone with a card in it: shift-clicked in, its photos listed, one deleted, all of them, back out. */
 	private void cameraInStation(net.minecraft.world.item.Item item, String what) {
-		hold(new ItemStack(PhotoMode.CREATIVE_CAMERA));
-		click(RIGHT);   // (the clock shown can only be moved with the camera up)
-		check("creative camera up for the sliders", () -> PhotoModeSession.isActive());
 		String[] got = {"", "", "", ""};
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
@@ -865,6 +862,9 @@ public class RdcSmokeTest implements FabricClientGameTest {
 
 	/** The player's own files with a mistake in them, and slider steps too small to see (found in Photomode). */
 	private void files() {
+		hold(new ItemStack(PhotoMode.CREATIVE_CAMERA));
+		click(RIGHT);   // (the clock shown can only be moved with the camera up)
+		check("creative camera up for the sliders", () -> PhotoModeSession.isActive());
 		String[] got = {"", "", "", ""};
 		ctx.runOnClient(mc -> {
 			var json = com.itsthejimjam.realcamera.client.Loader.configDir().resolve("realcamera.json");
