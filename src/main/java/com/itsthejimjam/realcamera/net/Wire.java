@@ -29,7 +29,7 @@ public final class Wire {
 
 	//? if neoforge && >=1.20.5 {
 	public record Up(Identifier id, byte[] data) implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
-		static final Type<Up> TYPE = new Type<>(name("up"));
+		static final Type<Up> TYPE = new Type<>(channel("up"));
 		static final net.minecraft.network.codec.StreamCodec<FriendlyByteBuf, Up> CODEC = net.minecraft.network.codec.StreamCodec.of(
 				(buf, m) -> write(buf, m.id, m.data), buf -> new Up(readId(buf), buf.readByteArray(MAX)));
 
@@ -40,7 +40,7 @@ public final class Wire {
 	}
 
 	public record Down(Identifier id, byte[] data) implements net.minecraft.network.protocol.common.custom.CustomPacketPayload {
-		static final Type<Down> TYPE = new Type<>(name("down"));
+		static final Type<Down> TYPE = new Type<>(channel("down"));
 		static final net.minecraft.network.codec.StreamCodec<FriendlyByteBuf, Down> CODEC = net.minecraft.network.codec.StreamCodec.of(
 				(buf, m) -> write(buf, m.id, m.data), buf -> new Down(readId(buf), buf.readByteArray(MAX)));
 
@@ -66,7 +66,7 @@ public final class Wire {
 	//?} else if neoforge {
 	/^// NeoForge 20.4: messages with an id and a write method; their handlers come on the network's thread
 	public record Up(Identifier name, byte[] data) implements CustomPacketPayload {
-		static final Identifier ID = name("up");
+		static final Identifier ID = channel("up");
 
 		@Override
 		public void write(FriendlyByteBuf buf) {
@@ -80,7 +80,7 @@ public final class Wire {
 	}
 
 	public record Down(Identifier name, byte[] data) implements CustomPacketPayload {
-		static final Identifier ID = name("down");
+		static final Identifier ID = channel("down");
 
 		@Override
 		public void write(FriendlyByteBuf buf) {
@@ -116,7 +116,7 @@ public final class Wire {
 	}
 
 	private static final net.minecraftforge.network.SimpleChannel CHANNEL =
-			net.minecraftforge.network.ChannelBuilder.named(name("main")).networkProtocolVersion(1).simpleChannel();
+			net.minecraftforge.network.ChannelBuilder.named(channel("main")).networkProtocolVersion(1).simpleChannel();
 
 	public static void register() {
 		CHANNEL.messageBuilder(Up.class, net.minecraftforge.network.NetworkDirection.PLAY_TO_SERVER)
@@ -142,7 +142,7 @@ public final class Wire {
 	}
 
 	private static final net.minecraftforge.network.simple.SimpleChannel CHANNEL =
-			net.minecraftforge.network.NetworkRegistry.newSimpleChannel(name("main"), () -> "1", "1"::equals, "1"::equals);
+			net.minecraftforge.network.NetworkRegistry.newSimpleChannel(channel("main"), () -> "1", "1"::equals, "1"::equals);
 
 	public static void register() {
 		CHANNEL.registerMessage(0, Up.class, (m, buf) -> write(buf, m.id, m.data), buf -> new Up(readId(buf), buf.readByteArray(MAX)),
@@ -168,7 +168,7 @@ public final class Wire {
 	^///?}
 
 	/^* Not PhotoMode.id: that class makes the mod's items as it loads, and this one loads before the registries are open. ^/
-	static Identifier name(String path) {
+	static Identifier channel(String path) {
 		return Identifier.fromNamespaceAndPath(PhotoMode.MOD_ID, path);
 	}
 

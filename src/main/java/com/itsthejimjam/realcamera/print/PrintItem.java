@@ -75,7 +75,10 @@ public class PrintItem extends Item {
 		}
 		if (!level.isClientSide()) {
 			entity.playPlacementSound();
+			//? if >=1.19 {
 			level.gameEvent(player, GameEvent.ENTITY_PLACE, entity.position());
+			//?} else
+			/*level.gameEvent(player, GameEvent.ENTITY_PLACE, pos);*/
 			level.addFreshEntity(entity);
 		}
 		//? if >=1.20.5 {

@@ -48,7 +48,7 @@ public class OldTripodRenderer implements BlockEntityRenderer<TripodBlockEntity>
 		//? if >=1.21.4 {
 		this.itemModels = ctx.getItemModelResolver();
 		//?} else
-		/^this.itemRenderer = ctx.getItemRenderer();^/
+		/^this.itemRenderer = net.minecraft.client.Minecraft.getInstance().getItemRenderer();^/
 	}
 
 	@Override

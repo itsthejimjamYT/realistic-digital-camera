@@ -150,6 +150,11 @@ public class PrintEntity extends HangingEntity {
 	}
 	*///?}
 
+	/** (Vec3.relative, which 1.18.2 lacks.) */
+	private static Vec3 towards(Vec3 from, Direction direction, double by) {
+		return from.add(direction.getStepX() * by, direction.getStepY() * by, direction.getStepZ() * by);
+	}
+
 	//? if >=1.21
 	@Override
 	protected AABB calculateBoundingBox(BlockPos pos, Direction direction) {
@@ -157,9 +162,8 @@ public class PrintEntity extends HangingEntity {
 		int w = print == null ? 1 : print.blocksWide();
 		int h = print == null ? 1 : print.blocksHigh();
 		// an even number of blocks cannot be centred on one: half a block over, as paintings do
-		Vec3 centre = Vec3.atCenterOf(pos).relative(direction, -(0.5 - DEPTH / 2.0))
-				.relative(direction.getCounterClockWise(), w % 2 == 0 ? 0.5 : 0.0)
-				.relative(Direction.UP, h % 2 == 0 ? 0.5 : 0.0);
+		Vec3 centre = towards(towards(towards(Vec3.atCenterOf(pos), direction, -(0.5 - DEPTH / 2.0)),
+				direction.getCounterClockWise(), w % 2 == 0 ? 0.5 : 0.0), Direction.UP, h % 2 == 0 ? 0.5 : 0.0);
 		boolean alongX = direction.getAxis() == Direction.Axis.X;
 		return AABB.ofSize(centre, alongX ? DEPTH : w, h, alongX ? w : DEPTH);
 	}
@@ -197,6 +201,7 @@ public class PrintEntity extends HangingEntity {
 		setPos(x, y, z);
 	}
 
+	//? if >=1.19
 	@Override
 	public Vec3 trackingPosition() {
 		return Vec3.atLowerCornerOf(this.pos);
@@ -207,7 +212,10 @@ public class PrintEntity extends HangingEntity {
 	public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
 	//?} else
 	/*public Packet<ClientGamePacketListener> getAddEntityPacket() {*/
+		//? if >=1.19 {
 		return new ClientboundAddEntityPacket(this, getDirection().get3DDataValue(), getPos());
+		//?} else
+		/*return new ClientboundAddEntityPacket(this, getType(), getDirection().get3DDataValue(), getPos());*/
 	}
 
 	@Override

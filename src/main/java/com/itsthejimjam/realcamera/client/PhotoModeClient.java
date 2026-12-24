@@ -56,8 +56,10 @@ public class PhotoModeClient implements ClientModInitializer {
 		//? if >=1.21.9 {
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
 				PhotoMode.TRIPOD_BE, TripodBlockEntityRenderer::new);
-		//?} else
-		/*net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(PhotoMode.TRIPOD_BE, OldTripodRenderer::new);*/
+		//?} else if >=1.19 {
+		/*net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(PhotoMode.TRIPOD_BE, OldTripodRenderer::new);
+		*///?} else
+		/*net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(PhotoMode.TRIPOD_BE, OldTripodRenderer::new);*/
 		MenuScreens.register(PhotoMode.EDITING_STATION_MENU, com.itsthejimjam.realcamera.client.menu.EditingStationScreen::new);
 		//? if >=1.21.9 {
 		net.minecraft.client.renderer.entity.EntityRenderers.register(

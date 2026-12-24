@@ -65,7 +65,7 @@ public abstract class PhotoMouseMixin {
 		}
 
 		Minecraft mc = Minecraft.getInstance();
-		double sens = mc.options.sensitivity().get() * 0.6 + 0.2;
+		double sens = com.itsthejimjam.realcamera.client.Mc.sensitivity() * 0.6 + 0.2;
 		double scale = sens * sens * sens * 8.0;
 		double yaw = dx * scale;
 		double pitch = dy * scale;
@@ -77,7 +77,11 @@ public abstract class PhotoMouseMixin {
 			pitch = -pitch;
 		}
 		//?} else {
-		/*if (mc.options.invertYMouse().get()) {   // no sideways invert before 1.21.9
+		/*//? if >=1.19 {
+		/^boolean invert = mc.options.invertYMouse().get();   // no sideways invert before 1.21.9
+		^///?} else
+		boolean invert = mc.options.invertYMouse;
+		if (invert) {
 			pitch = -pitch;
 		}
 		*///?}

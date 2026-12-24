@@ -73,7 +73,10 @@ public class FreeCameraEntity extends AbstractClientPlayer {
 		boolean sprintKey = keys.sprint(), forwardKey = keys.forward(), backwardKey = keys.backward(), rightKey = keys.right(),
 				leftKey = keys.left(), jumpKey = keys.jump(), shiftKey = keys.shift();
 		//?} else {
-		/*this.input.tick(false, 0.0f);   // (not sneaking: no slow-down)
+		/*//? if >=1.19 {
+		/^this.input.tick(false, 0.0f);   // (not sneaking: no slow-down)
+		^///?} else
+		this.input.tick(false);
 		boolean sprintKey = net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown(), forwardKey = input.up,
 				backwardKey = input.down, rightKey = input.right, leftKey = input.left, jumpKey = input.jumping,
 				shiftKey = input.shiftKeyDown;
@@ -98,9 +101,25 @@ public class FreeCameraEntity extends AbstractClientPlayer {
 
 		// move() clips the motion against world block collision so the drone stops at
 		// terrain instead of passing through it.
-		this.move(MoverType.SELF, new Vec3(vx, vy, vz));
+		this.driving = true;
+		try {
+			this.move(MoverType.SELF, new Vec3(vx, vy, vz));
+		} finally {
+			this.driving = false;
+		}
 		this.setDeltaMovement(Vec3.ZERO);
 	}
+
+	// The game asks which side may move an entity (26.3 on stops a development run over it). The drone is moved here, by its
+	// pilot's own game; for everything else it stays what it was: another player as far as the game knows.
+	private boolean driving;
+
+	//? if >=1.21.5 {
+	@Override
+	protected boolean isLocalClientAuthoritative() {
+		return driving || super.isLocalClientAuthoritative();
+	}
+	//?}
 
 	private void syncOld() {
 		this.xOld = this.xo = this.getX();

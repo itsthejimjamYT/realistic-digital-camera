@@ -220,6 +220,7 @@ stonecutter parameters {
 		string(current.parsed < "1.19") {
 			replace("Component.literal(", "new net.minecraft.network.chat.TextComponent(")
 			replace("Component.translatable(", "new net.minecraft.network.chat.TranslatableComponent(")
+			replace("net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(42L)", "java.util.Random random = new java.util.Random(42L)")   // OldTripodRenderer
 		}
 		string(current.parsed < "26.1") {
 			replace("GuiGraphicsExtractor", "GuiGraphics")

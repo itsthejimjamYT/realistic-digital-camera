@@ -3,6 +3,7 @@ package com.itsthejimjam.realcamera.block;
 import com.itsthejimjam.realcamera.PhotoMode;
 
 import net.minecraft.core.BlockPos;
+//? if >=1.20.5
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
