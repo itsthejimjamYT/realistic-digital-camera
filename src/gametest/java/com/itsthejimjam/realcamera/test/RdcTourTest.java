@@ -105,12 +105,12 @@ public class RdcTourTest extends RdcSmokeTest {
 
 	// ------------------------------------------------------------------ the place
 
-	/** A workbench 4 blocks ahead, a wall of books 14 blocks away, coloured blocks and a pig between. */
+	/** A block 4 blocks ahead, a wall of books 14 blocks away, coloured blocks and a pig between. */
 	private void scene() {
 		at("fill ~-14 ~-1 ~-6 ~14 ~-1 ~15 grass_block");
 		at("fill ~-14 ~ ~-6 ~14 ~9 ~15 air");
 		at("fill ~-14 ~ ~14 ~14 ~8 ~14 bookshelf");
-		at("setblock ~ ~1 ~4 crafting_table");
+		at("setblock ~ ~1 ~4 mossy_cobblestone");   // (nothing a right-click would open)
 		at("setblock ~ ~ ~4 stone");
 		String[] c = {"red", "yellow", "lime", "blue", "white", "black"};
 		for (int i = 0; i < c.length; i++) {
@@ -585,11 +585,11 @@ public class RdcTourTest extends RdcSmokeTest {
 		ctx.waitTicks(40);
 		BufferedImage far = picture("focus_far");
 		good(detail(far, BACK) > n1 * 1.5 && detail(far, SUBJECT) < n2 * 0.8, "focus on the wall: the wall is sharp (" + f(detail(far, BACK))
-				+ "), the workbench soft (" + f(detail(far, SUBJECT)) + " against " + f(n2) + ")");
+				+ "), the near block soft (" + f(detail(far, SUBJECT)) + " against " + f(n2) + ")");
 		BufferedImage m4 = picture("focus_4m", () -> FilterSession.setFocusModeIndex(8));
 		BufferedImage inf = picture("focus_infinity", () -> FilterSession.setFocusModeIndex(FilterSession.FOCUS_OPTIONS.length - 1));
 		good(detail(m4, SUBJECT) > detail(inf, SUBJECT) * 1.2 && detail(inf, BACK) > detail(m4, BACK) * 1.3, "manual focus: "
-				+ FilterSession.FOCUS_OPTIONS[8] + " against infinity (workbench " + f(detail(m4, SUBJECT)) + " / " + f(detail(inf, SUBJECT)) + ", wall "
+				+ FilterSession.FOCUS_OPTIONS[8] + " against infinity (near block " + f(detail(m4, SUBJECT)) + " / " + f(detail(inf, SUBJECT)) + ", wall "
 				+ f(detail(m4, BACK)) + " / " + f(detail(inf, BACK)) + ")");
 		BufferedImage off = picture("dof_off", () -> FilterSession.setDofIndex(0));
 		good(detail(off, SUBJECT) > detail(inf, SUBJECT) * 1.2, "Depth of Field off: no blur");
@@ -598,7 +598,7 @@ public class RdcTourTest extends RdcSmokeTest {
 			FilterSession.resetFocusMode();
 			FilterSession.setFocus(0.5f, 0.5f);
 		});
-		String[] follows = FilterSession.focusFollowsOptions();
+		String[] follows = get(FilterSession::focusFollowsOptions);
 		for (int i = 0; i < follows.length; i++) {
 			int which = i;
 			set(() -> FilterSession.setFocusFollowsIndex(which));
@@ -1059,7 +1059,7 @@ public class RdcTourTest extends RdcSmokeTest {
 					+ p.getWidth() + "x" + p.getHeight() + ")");
 			good(Math.abs(mean(p, ALL)[3] - mean(finder, ALL)[3]) < 8, (i + 1) + "x: as bright as the viewfinder (" + f(mean(p, ALL)[3]) + " / " + f(mean(finder, ALL)[3]) + ")");
 			if (i > 0) {
-				good(detail(p, SUBJECT) > 0.5, (i + 1) + "x: the workbench is a real picture");
+				good(detail(p, SUBJECT) > 0.5, (i + 1) + "x: the near block is a real picture");
 			}
 		}
 		set(() -> Framing.setSizeIndex(0));
