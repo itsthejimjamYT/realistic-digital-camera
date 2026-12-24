@@ -490,10 +490,12 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			click(RIGHT);
 		}
 		check("... all the way round: " + turn(), () -> standingPrint().stand().turn() == 8);
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0.5");   // (sneaking brings the eyes down to the print)
 		ctx.getInput().holdKey(o -> o.keyShift);
-		ctx.waitTicks(5);
+		ctx.waitTicks(10);
 		click(RIGHT);
 		ctx.getInput().releaseKey(o -> o.keyShift);
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 10.5");
 		ctx.waitTicks(10);
 		check("Shift + right-click turns it back, its size stays: " + turn(), () -> standingPrint().stand().turn() == 7
 				&& standingPrint().print().size() == 0);

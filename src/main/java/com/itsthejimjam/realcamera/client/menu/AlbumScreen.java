@@ -50,6 +50,8 @@ public class AlbumScreen extends Screen {
 	/** The prints in the pockets are shown to pick from. */
 	private boolean picking;
 	private int pickTop;
+	/** Pages at the last tick, to see one come in; -1 = just opened. */
+	private int seen = -1;
 	private int ticks;
 
 	public AlbumScreen(boolean offhand) {
@@ -79,6 +81,10 @@ public class AlbumScreen extends Screen {
 			return;
 		}
 		int n = pages().size();
+		if (picking && n > seen && seen >= 0) {
+			left = n;   // turn to the print that was just put in
+		}
+		seen = n;
 		left = Math.max(0, Math.min(left, (n - 1) / 2 * 2));
 		if (large >= n) {
 			large = -1;
@@ -228,7 +234,6 @@ public class AlbumScreen extends Screen {
 			}
 			case PICK -> {
 				if (pages().size() < Album.MAX_PAGES) {
-					left = pages().size() / 2 * 2;   // where it goes
 					send(Album.ADD, 0, s.at, "");
 				}
 			}
@@ -305,7 +310,17 @@ public class AlbumScreen extends Screen {
 			if (pages.isEmpty()) {
 				String none = say(prints().isEmpty() ? "empty" : "empty_add");
 				int cx = x + 14, cw = w / 2 - 28;
-				g.textWithWordWrap(this.font, Component.literal(none), cx, y + h / 2 - 20, cw, FAINT);
+				int line = y + h / 2 - 20;
+				String now = "";
+				for (String word : (none + " ").split("(?<= )")) {   // (the game's own wrapped text has a shadow: a blur on paper)
+					if (!now.isEmpty() && this.font.width(now + word.strip()) > cw) {
+						g.text(this.font, now, cx, line, FAINT, false);
+						line += 10;
+						now = "";
+					}
+					now += word;
+				}
+				g.text(this.font, now, cx, line, FAINT, false);
 			}
 		}
 		for (Spot s : spots) {

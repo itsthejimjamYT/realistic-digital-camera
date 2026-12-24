@@ -125,6 +125,9 @@ public class Album extends Item {
 			ItemStack print = print(pages.remove(edit.index()));
 			set(album, pages);
 			if (!player.getInventory().add(print)) {
+				//? if >=26.3 {
+				/*player.drop(print, false, net.minecraft.util.Prediction.SERVER_ONLY);
+				*///?} else
 				player.drop(print, false);
 			}
 		} else if (edit.what() == NOTE) {

@@ -32,7 +32,7 @@ public record Stand(int x, int y, int z, int turn) {
 
 	/** A place across the block in sixteenths; near the middle it is the middle. */
 	static int snap(double in) {
-		int s = Mth.clamp((int) Math.round(in * 16.0), 0, 15);
+		int s = Math.max(0, Math.min(15, (int) Math.round(in * 16.0)));
 		return Math.abs(s - 8) <= 2 ? 8 : s;
 	}
 
