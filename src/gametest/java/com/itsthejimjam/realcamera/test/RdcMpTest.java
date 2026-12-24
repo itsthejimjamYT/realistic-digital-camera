@@ -178,6 +178,31 @@ public class RdcMpTest extends RdcSmokeTest {
 			give(guest, ItemStack.EMPTY);
 			turn("c_look", "c_seen");
 
+			// the guest stands a print on a block and turns it; then puts one in an album
+			server.runCommand("setblock " + (x + 34) + " " + y + " " + (z + 2) + " minecraft:stone");
+			tp(hostName(), x + 34, y, z - 4, 0, 0);
+			tp(guest, x + 34, y, z, 0, 17);
+			give(guest, made);
+			turn("s_stand", "s_stood");
+			ctx.waitTicks(10);
+			check("the host sees the guest's print stand, turned once: " + ctx.computeOnClient(mc -> standing()), () -> standing().equals("turn 9"));
+			shot("host_sees_standing");
+			server.runOnServer(s -> {
+				for (var e : s.overworld().getEntitiesOfClass(com.itsthejimjam.realcamera.print.PrintEntity.class,
+						new net.minecraft.world.phys.AABB(new BlockPos(x + 34, y, z + 2)).inflate(4), e -> e.stand() != null)) {
+					e.discard();
+				}
+				player(s, guest).getInventory().setItem(5, made.copy());
+			});
+			tp(guest, x + 34, y, z, 0, -30);
+			give(guest, new ItemStack(PhotoMode.PHOTO_ALBUM));
+			turn("s_album", "s_albumed");
+			serverCheck("the guest's album: one print in it with its line, none left in the pockets", s -> {
+				var pages = com.itsthejimjam.realcamera.print.Album.pages(player(s, guest).getMainHandItem());
+				return pages.size() == 1 && pages.get(0).note().equals("ours") && player(s, guest).getInventory().countItem(PhotoMode.PRINT_ITEM) == 0;
+			});
+			give(guest, ItemStack.EMPTY);
+
 			// a tripod the guest uses and the host breaks
 			BlockPos stand = new BlockPos(x + 24, y, z + 2);
 			tp(guest, x + 24, y, z, 0, 10);
@@ -269,6 +294,32 @@ public class RdcMpTest extends RdcSmokeTest {
 		check("guest: both prints have their picture", () -> printsShown() == 2);
 		checkPrintColour("guest_sees_print", true);
 		put("c_seen", "");
+
+		await("s_stand", 120);
+		waitHand(PhotoMode.PRINT_ITEM);
+		ctx.waitTicks(20);
+		click(RIGHT);
+		ctx.waitTicks(20);
+		click(RIGHT);
+		ctx.waitTicks(10);
+		check("guest: own print stands, turned once: " + ctx.computeOnClient(mc -> standing()), () -> standing().equals("turn 9"));
+		shot("guest_standing");
+		put("s_stood", "");
+		await("s_album", 60);
+		waitHand(PhotoMode.PHOTO_ALBUM);
+		ctx.waitTicks(10);
+		click(RIGHT);
+		ctx.waitTicks(10);
+		for (String press : new String[] {"add", "pick", "note"}) {
+			boolean there = ctx.computeOnClient(mc -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.AlbumScreen a && a.testPress(press, -1));
+			check("guest: album, " + press, () -> there);
+			ctx.waitTicks(10);
+		}
+		ctx.getInput().typeChars("ours");
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> McWorld.setScreen(null));
+		ctx.waitTicks(20);
+		put("s_albumed", "");
 
 		await("d_mount", 60);
 		waitHand(PhotoMode.CAMERA_BODY);
@@ -433,13 +484,26 @@ public class RdcMpTest extends RdcSmokeTest {
 			}
 		});
 		boolean will = ctx.computeOnClient(mc -> PhotoModeSession.willLongExpose());
+		int written = ctx.computeOnClient(mc -> PhotoCapture.savedCount());
 		ctx.runOnClient(mc -> PhotoCapture.request());
+		for (int i = 0; i < 300 && ctx.computeOnClient(mc -> PhotoCapture.savedCount()) == written; i++) {
+			ctx.waitTicks(2);   // (its name is on the card before it is written)
+		}
 		for (int i = 0; i < 600 && !ctx.computeOnClient(mc -> PhotoModeSession.cardLabel()).equals(cardAfter); i++) {
 			ctx.waitTicks(2);
 		}
 		check("a two second exposure (" + will + ") lands on the card", () -> will && PhotoModeSession.cardLabel().equals(cardAfter));
 		ctx.runOnClient(mc -> FilterSession.resetAll());
 		ctx.waitTicks(10);
+	}
+
+	private static String standing() {
+		for (var e : Minecraft.getInstance().level.entitiesForRendering()) {
+			if (e instanceof com.itsthejimjam.realcamera.print.PrintEntity p && p.stand() != null) {
+				return "turn " + p.stand().turn();
+			}
+		}
+		return "none";
 	}
 
 	private void waitPrints(int n) {
