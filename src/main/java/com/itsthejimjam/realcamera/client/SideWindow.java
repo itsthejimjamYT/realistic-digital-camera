@@ -101,6 +101,14 @@ public final class SideWindow {
 			return this;
 		}
 
+		/** The setting only takes whole steps, this far apart (0..1 = the slider's length): a wheel or key step is never less. */
+		public Row grid(float g) {
+			this.grid = g;
+			return this;
+		}
+
+		float grid;
+
 		public Row reset(Runnable r) {
 			this.reset = r;
 			return this;
@@ -143,6 +151,25 @@ public final class SideWindow {
 			}
 		}
 		return n;
+	}
+
+	/** Test: the smallest step (Shift + wheel) up from the middle on every slider; the names of those that did not move. */
+	public static String testSmallSteps(java.util.function.Supplier<List<Row>> rows) {
+		StringBuilder stuck = new StringBuilder();
+		for (int i = 0; i < rows.get().size(); i++) {
+			Row r = rows.get().get(i);
+			if (!r.enabled || r.set == null || r.kind != SLIDER && r.kind != HUE && r.kind != SAT && r.kind != TEMP) {
+				continue;
+			}
+			r.set.accept(0.5f);
+			float was = rows.get().get(i).t;
+			new SideWindow("test", 0.0f, 0.0f).stepRow(rows.get().get(i), 1, true);
+			if (rows.get().get(i).t <= was) {
+				stuck.append(r.label).append(' ');
+			}
+			rows.get().get(i).set.accept(r.t);
+		}
+		return stuck.toString().strip();
 	}
 
 	/** Test: the arrow of a choice row (one step), and the value a row shows. */
@@ -292,6 +319,7 @@ public final class SideWindow {
 	private int selected = -1;     // keyboard row
 	private String dragLabel;      // slider being dragged
 	private boolean dragRelative;
+	private float dragT;           // where a fine drag has got to (the setting itself may only take whole steps)
 	private float dragLastX;
 	private boolean moving;
 	private float moveDx;
@@ -900,6 +928,7 @@ public final class SideWindow {
 				} else if (mx >= nx - 4.0f) {
 					dragLabel = r.label;
 					dragRelative = shift;
+					dragT = r.t;
 					dragLastX = mx;
 					if (!shift) {
 						r.set.accept(clamp01((mx - nx) / Math.max(1.0f, vx1 - nx)));
@@ -969,11 +998,13 @@ public final class SideWindow {
 			if (r.label.equals(dragLabel) && r.set != null && r.enabled) {
 				float nx = x0 + labelCol + 40.0f;
 				float vx1 = valueRight;
-				if (shift) {
+				if (shift && !dragRelative) {
 					dragRelative = true;
+					dragT = r.t;
 				}
 				if (dragRelative) {
-					r.set.accept(clamp01(r.t + (mx - dragLastX) / Math.max(1.0f, vx1 - nx) * (shift ? 0.12f : 1.0f)));
+					dragT = clamp01(dragT + (mx - dragLastX) / Math.max(1.0f, vx1 - nx) * (shift ? 0.12f : 1.0f));
+					r.set.accept(dragT);
 				} else {
 					r.set.accept(clamp01((mx - nx) / Math.max(1.0f, vx1 - nx)));
 				}
@@ -1033,7 +1064,7 @@ public final class SideWindow {
 		}
 		switch (r.kind) {
 			case CHOICE -> r.step.accept(dir);
-			case SLIDER, HUE, SAT, TEMP -> r.set.accept(clamp01(r.t + dir * (shift ? 0.002f : 0.01f)));
+			case SLIDER, HUE, SAT, TEMP -> r.set.accept(clamp01(r.t + dir * Math.max(r.grid, shift ? 0.002f : 0.01f)));
 			case CHECK -> r.press.run();
 			default -> {
 				return;

@@ -25,6 +25,14 @@
   (Minecraft 1.21.5 and newer).
 - Fixed: with a shader pack in windowed mode, the game's window grew to the photo's size while a photo was taken, and up to
   Minecraft 1.21.4 the held picture was shown magnified.
+- Fixed: a small stutter several times a second while the light meter or histogram was on (Minecraft 1.21.4 and older).
+- Fixed: a typing mistake in the settings file reset every setting. The file is now kept as `realcamera.json.bad`.
+- Fixed: LUTs and recipes with an unusual character in them could not be loaded, and LUTs made for their own input range
+  (`DOMAIN_MIN` / `DOMAIN_MAX`) gave wrong colors.
+- Fixed: Shift + wheel (and for some, the wheel) did nothing on many sliders in the Editor and Time / Weather.
+- Fixed: a long exposure too big for the game's memory crashed it or came out as a single sharp frame. You now get a message.
+- Fixed: the camera's timing could get in the way of the F3 screen's and Iris's on Minecraft 26.1 and older.
+- Fixed: autofocus could stop for good if one of its readings got lost.
 - Fixed: with Sodium 0.8 on Minecraft 1.21.1 the window showed a corner of the photo, magnified, while it was taken.
 - Fixed: gear in the camera's loadout could be doubled or lost when the camera left your hand, you died or the game closed
   while the loadout was open. Every change is now kept at once, and only in that camera.

@@ -48,6 +48,9 @@ public final class TileBlit {
 			readFbo = GL30.glGenFramebuffers();
 			drawFbo = GL30.glGenFramebuffers();
 		}
+		for (int i = 0; i < 16 && GL11.glGetError() != 0; i++) {
+			// an error left by the game or another mod is not this copy's
+		}
 		int oldRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
 		int oldDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 		boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);   // put back after: the game keeps its own count of it

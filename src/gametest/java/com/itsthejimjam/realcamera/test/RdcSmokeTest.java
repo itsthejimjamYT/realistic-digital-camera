@@ -857,6 +857,46 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		data();
 		capture();
 		droneInTheWorld();
+		files();
+	}
+
+	/** The player's own files with a mistake in them, and slider steps too small to see (found in Photomode). */
+	private void files() {
+		String[] got = {"", "", "", ""};
+		ctx.runOnClient(mc -> {
+			var json = com.itsthejimjam.realcamera.client.Loader.configDir().resolve("realcamera.json");
+			var bad = json.resolveSibling("realcamera.json.bad");
+			try {
+				com.itsthejimjam.realcamera.client.JbsConfig.save();
+				String good = java.nio.file.Files.readString(json);
+				java.nio.file.Files.deleteIfExists(bad);
+				java.nio.file.Files.writeString(json, "{ \"blurIntensity\": 2.0, oops");
+				com.itsthejimjam.realcamera.client.JbsConfig.load();
+				got[0] = java.nio.file.Files.exists(bad) && java.nio.file.Files.readString(bad).contains("oops") ? "kept" : "lost";
+				java.nio.file.Files.writeString(json, good);
+				com.itsthejimjam.realcamera.client.JbsConfig.load();
+				java.nio.file.Files.deleteIfExists(bad);
+				// a LUT for colours 0..2 that changes nothing, its title in another encoding
+				StringBuilder s = new StringBuilder("TITLE \"\u00A9\"\nLUT_3D_SIZE 2\nDOMAIN_MIN 0 0 0\nDOMAIN_MAX 2 2 2\n");
+				for (int i = 0; i < 8; i++) {
+					s.append((i & 1) * 2).append(' ').append((i >> 1 & 1) * 2).append(' ').append((i >> 2) * 2).append('\n');
+				}
+				var cube = json.resolveSibling("rdctest.cube");
+				java.nio.file.Files.write(cube, s.toString().getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+				String err = com.itsthejimjam.realcamera.client.Editor.readCube(cube.toFile());
+				got[1] = err != null ? err : com.itsthejimjam.realcamera.client.Editor.testCube(0) + " .. " + com.itsthejimjam.realcamera.client.Editor.testCube(21);
+				java.nio.file.Files.deleteIfExists(cube);
+			} catch (Exception e) {
+				got[0] += e;
+			}
+			com.itsthejimjam.realcamera.client.Editor.testNoCube();
+			got[2] = com.itsthejimjam.realcamera.client.SideWindow.testSmallSteps(com.itsthejimjam.realcamera.client.Editor::rows);
+			got[3] = com.itsthejimjam.realcamera.client.SideWindow.testSmallSteps(com.itsthejimjam.realcamera.client.TimeWeather::rows);
+		});
+		check("settings file with a typing mistake: " + got[0], () -> got[0].equals("kept"));
+		check("LUT with its own input range, odd title: " + got[1], () -> got[1].equals("0.0 .. 1.0"));
+		check("Editor sliders a small step does not move: [" + got[2] + "]", () -> got[2].isEmpty());
+		check("Time / Weather sliders a small step does not move: [" + got[3] + "]", () -> got[3].isEmpty());
 	}
 
 	/** The camera's menu writes each change to the camera it was opened on, at once, and to no other. */
@@ -957,6 +997,16 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		}
 		ctx.waitTicks(20);
 		check("the camera is still up after the resource packs were loaded again", () -> PhotoModeSession.isActive());
+		// the light meter reads a smaller picture before 1.21.5: it must see the same as in the full one
+		float[] stops = new float[2];
+		for (int way = 0; way < 2; way++) {
+			boolean old = way == 0;
+			ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.Histogram.testOldWay = old);
+			ctx.waitTicks(40);
+			stops[way] = ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.Histogram.meterStops());
+		}
+		check("light meter, whole picture / as read now: " + stops[0] + " / " + stops[1],
+				() -> stops[0] != 0.0f && Math.abs(stops[0] - stops[1]) < 0.1f);
 		server.runOnServer(sv -> sv.tickRateManager().setFrozen(true));
 		ctx.waitTicks(5);
 		takePhoto();

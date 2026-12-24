@@ -1,9 +1,6 @@
 package com.itsthejimjam.realcamera.client;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -329,8 +326,8 @@ public final class JbsConfig {
 
 	public static void load() {
 		if (Files.exists(PATH)) {
-			try (Reader r = Files.newBufferedReader(PATH, StandardCharsets.UTF_8)) {
-				JbsConfig loaded = GSON.fromJson(r, JbsConfig.class);
+			try {
+				JbsConfig loaded = GSON.fromJson(SafeFiles.read(PATH), JbsConfig.class);
 				if (loaded != null) {
 					instance = loaded;
 				}
@@ -338,6 +335,7 @@ public final class JbsConfig {
 				PhotoControls.LOGGER.warn(
 						"[Photo Mode] could not read {} — using defaults: {}",
 						PATH.getFileName(), e.toString());
+				SafeFiles.keepBad(PATH);   // realcamera.json.bad: the settings can still be taken from it
 			}
 		}
 		save(); // normalise / create the file so it's there to hand-edit
@@ -345,10 +343,7 @@ public final class JbsConfig {
 
 	public static void save() {
 		try {
-			Files.createDirectories(PATH.getParent());
-			try (Writer w = Files.newBufferedWriter(PATH, StandardCharsets.UTF_8)) {
-				GSON.toJson(instance, w);
-			}
+			SafeFiles.write(PATH, GSON.toJson(instance));
 		} catch (IOException e) {
 			PhotoControls.LOGGER.error("[Photo Mode] could not write {}: {}",
 					PATH.getFileName(), e.toString());

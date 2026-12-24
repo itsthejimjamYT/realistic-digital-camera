@@ -459,13 +459,17 @@ public final class CustomRecipes {
 		try {
 			Path f = file();
 			if (Files.exists(f)) {
-				try (Reader r = Files.newBufferedReader(f)) {
-					Data d = GSON.fromJson(r, Data.class);
-					if (d != null && d.slots != null) {
-						for (int i = 0; i < SLOTS && i < d.slots.length; i++) {
-							if (d.slots[i] != null) {
-								slots[i].adoptSanitised(d.slots[i]);
-							}
+				Data d;
+				try {
+					d = GSON.fromJson(SafeFiles.read(f), Data.class);
+				} catch (com.google.gson.JsonParseException e) {
+					SafeFiles.keepBad(f);   // the next save writes over it
+					throw e;
+				}
+				if (d != null && d.slots != null) {
+					for (int i = 0; i < SLOTS && i < d.slots.length; i++) {
+						if (d.slots[i] != null) {
+							slots[i].adoptSanitised(d.slots[i]);
 						}
 					}
 				}
@@ -483,12 +487,9 @@ public final class CustomRecipes {
 		}
 		try {
 			Path f = file();
-			Files.createDirectories(f.getParent());
 			Data d = new Data();
 			d.slots = slots;
-			try (Writer w = Files.newBufferedWriter(f)) {
-				GSON.toJson(d, w);
-			}
+			SafeFiles.write(f, GSON.toJson(d));
 			dirty = false;
 		} catch (Exception e) {
 			PhotoControls.LOGGER.warn("[Photo Mode] couldn't save custom recipes: {}", e.toString());

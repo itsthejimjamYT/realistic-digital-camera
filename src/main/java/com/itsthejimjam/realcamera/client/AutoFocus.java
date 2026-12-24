@@ -52,6 +52,16 @@ public final class AutoFocus {
 	private static boolean notifyPending;
 	private static boolean probeWanted;
 	private static boolean probeInFlight;
+	private static double probeSince;
+
+	/** A reading that never came back (an error, a resource reload in between) must not end autofocus for good. */
+	private static boolean waiting() {
+		if (probeInFlight && now() - probeSince > 2.0) {   // 2 s: this mod's choice
+			probeInFlight = false;
+		}
+		return probeInFlight;
+	}
+
 	private static RenderTarget target;
 	private static GpuBuffer uniform;
 	private static final ByteBuffer SCRATCH = MemoryUtil.memAlloc(16);
@@ -98,7 +108,7 @@ public final class AutoFocus {
 		if (lockM > 0.0f && (moved(p, lockPose) || FilterSession.getFocusU() != lockU || FilterSession.getFocusV() != lockV)) {
 			lockM = 0.0f;
 		}
-		if (lockM > 0.0f || t - stillSince < 0.25 || t < nextMeasure || probeInFlight) {
+		if (lockM > 0.0f || t - stillSince < 0.25 || t < nextMeasure || waiting()) {
 			return;
 		}
 		probeWanted = true;
@@ -110,7 +120,7 @@ public final class AutoFocus {
 	}
 
 	public static boolean wantsProbe() {
-		return probeWanted && !probeInFlight && FilterSession.isActive();
+		return probeWanted && !waiting() && FilterSession.isActive();
 	}
 
 	private static PostChain chain() {
@@ -182,6 +192,7 @@ public final class AutoFocus {
 		float[] map = depthMapping(!Mc.reversedDepth());
 		probeWanted = false;
 		probeInFlight = true;
+		probeSince = now();
 		// 1.21.5 .. 1.21.9: the probe draws with its own vertex shader (shaders/post/probequad.vsh), so the size
 		// given here stays the window's: it goes into the projection buffer every chain of the frame shares.
 		c.addToFrame(frame, w, h, bundle(frame, main));
@@ -200,6 +211,7 @@ public final class AutoFocus {
 		float[] map = depthMapping(!ShaderPackCompat.packDepthReversed());
 		probeWanted = false;
 		probeInFlight = true;
+		probeSince = now();
 		FrameGraphBuilder frame = new FrameGraphBuilder();
 		PostChain.TargetBundle main = PostChain.TargetBundle.of(PostChain.MAIN_TARGET_ID, frame.importExternal("main", mainTarget));
 		// 1.21.5 .. 1.21.9: the probe draws with its own vertex shader (shaders/post/probequad.vsh), so the size

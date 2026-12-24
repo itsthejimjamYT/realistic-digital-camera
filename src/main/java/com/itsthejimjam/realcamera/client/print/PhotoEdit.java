@@ -192,7 +192,7 @@ public final class PhotoEdit {
 	public static String settings(File photo) {
 		File f = beside(photo, ".ini");
 		try {
-			return f.isFile() && picture(photo).isFile() ? Files.readString(f.toPath(), StandardCharsets.UTF_8) : null;
+			return f.isFile() && picture(photo).isFile() ? com.itsthejimjam.realcamera.client.SafeFiles.read(f.toPath()) : null;
 		} catch (IOException e) {
 			PhotoControls.LOGGER.warn("[Photo Mode] could not read {}", f.getName(), e);
 			return null;
@@ -208,7 +208,7 @@ public final class PhotoEdit {
 		} finally {
 			Files.deleteIfExists(part);
 		}
-		Files.writeString(beside(photo, ".ini").toPath(), settings, StandardCharsets.UTF_8);
+		com.itsthejimjam.realcamera.client.SafeFiles.write(beside(photo, ".ini").toPath(), settings);
 	}
 
 	/** Back to the photo as it was taken. */

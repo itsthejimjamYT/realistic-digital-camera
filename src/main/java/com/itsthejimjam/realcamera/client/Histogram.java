@@ -106,7 +106,13 @@ public final class Histogram {
 			oldWay(target, of, t0);
 			return;
 		}
-		long size = (long) w * h * 4;   // the game's own screenshot takes the main picture as 4 bytes a pixel too
+		// before 1.21.5 the graphics card first makes the picture smaller: just the sampled pixels come over
+		//? if >=1.21.5
+		int by = 1;
+		//? if <1.21.5
+		/*int by = Math.min(w, h) >= PIXEL_STRIDE ? PIXEL_STRIDE : 1;*/
+		int rw = w / by, rh = h / by;
+		long size = (long) rw * rh * 4;   // the game's own screenshot takes the main picture as 4 bytes a pixel too
 		try {
 			if (readBuffer == null || readBuffer.isClosed() || readSize != size) {
 				if (readBuffer != null) {
@@ -116,7 +122,7 @@ public final class Histogram {
 				readSize = size;
 			}
 			GpuBuffer buffer = readBuffer;
-			Mc.copyToBuffer(Mc.colorTexture(target), buffer, () -> {
+			Runnable done = () -> {
 				long c0 = System.nanoTime();
 				try {
 					if (!buffer.isClosed()) {
@@ -124,7 +130,7 @@ public final class Histogram {
 							java.nio.ByteBuffer d = data.duplicate().order(java.nio.ByteOrder.LITTLE_ENDIAN);
 							// bytes R, G, B, A; the GPU's rows run bottom up
 							compute(w, h, (x, y) -> {
-								int v = d.getInt((x + (h - 1 - y) * w) * 4);
+								int v = d.getInt((Math.min(x / by, rw - 1) + Math.min((h - 1 - y) / by, rh - 1) * rw) * 4);
 								return (v & 0xFF) << 16 | v & 0xFF00 | (v >> 16) & 0xFF;
 							});
 						});
@@ -136,7 +142,11 @@ public final class Histogram {
 				} finally {
 					busy = false;
 				}
-			});
+			};
+			//? if >=1.21.5
+			Mc.copyToBuffer(Mc.colorTexture(target), buffer, done);
+			//? if <1.21.5
+			/*com.mojang.blaze3d.textures.CommandEncoder.copySmall(Mc.colorTexture(target), by, buffer, done);*/
 		} catch (Throwable t) {
 			busy = false;
 		}

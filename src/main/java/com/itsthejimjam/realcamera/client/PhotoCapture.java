@@ -66,6 +66,7 @@ public final class PhotoCapture {
 	private static volatile boolean readbackInFlight = false;
 	/** Decided once per frame, before the HUD renders — see {@link #beginFrame()}. */
 	private static volatile boolean sampleThisFrame = false;
+	private static final String NO_MEMORY = "Not enough memory for a long exposure this big: pick a smaller Photo Size";
 	private static final ExposureStack STACK = new ExposureStack();
 	private static GpuTexture stackTex;
 	private static GpuTextureView stackView;
@@ -685,7 +686,13 @@ public final class PhotoCapture {
 				grabIfReady(mainTarget);
 				return;
 			}
-			STACK.begin(mainTarget.width, mainTarget.height);
+			try {
+				STACK.begin(mainTarget.width, mainTarget.height);
+			} catch (OutOfMemoryError e) {   // the game's own memory (the launcher's setting), not the graphics card's
+				PhotoControls.LOGGER.error("[Photo Mode] long exposure of {}x{}", mainTarget.width, mainTarget.height, e);
+				cancel(NO_MEMORY);
+				return;
+			}
 			phase = EXPOSING;
 			return;
 		}
@@ -739,8 +746,9 @@ public final class PhotoCapture {
 				return;
 			}
 			// stacking done -> develop the averaged image, then grab it like a normal shot.
-			developStack(mainTarget.width, mainTarget.height);
-			phase = DEVELOP;
+			if (developStack(mainTarget.width, mainTarget.height)) {
+				phase = DEVELOP;
+			}
 			return;
 		}
 
@@ -901,7 +909,8 @@ public final class PhotoCapture {
 		PhotoControls.LOGGER.info("[Photo Mode] photo memory: {}", lastNote);
 	}
 
-	private static void developStack(int w, int h) {
+	/** False: it could not be put together, and the photo is dropped (it would be one sharp frame, not the exposure). */
+	private static boolean developStack(int w, int h) {
 		try {
 			lastStackFrames = STACK.frames();
 			NativeImage stackedImage = STACK.finish();
@@ -916,9 +925,12 @@ public final class PhotoCapture {
 			FilterSession.setColorViewOverride(stackView);
 			chainReady = false;
 			waitFrames = 0;
+			return true;
 		} catch (Throwable t) {
 			PhotoControls.LOGGER.error(
 					"[Photo Mode] developing the exposure stack failed", t);
+			cancel(t instanceof OutOfMemoryError ? NO_MEMORY : "The long exposure could not be put together: no photo saved");
+			return false;
 		}
 	}
 

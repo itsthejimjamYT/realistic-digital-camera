@@ -408,7 +408,7 @@ public final class TimeWeather {
 		}
 		String shownTime = typed != null ? (typed.isEmpty() ? "__:00" : typed + "_") : SideWindow.fmt("%02d:%02d", hour(), minute());
 		r.add(SideWindow.slider(SideWindow.SLIDER, "DAY TIME", shownTime, hour() / 23.0f,
-				Math.floorMod(openTicks / 1000L + 6L, 24L) / 23.0f, t -> setHour(Math.round(t * 23.0f))).reset(TimeWeather::resetTime));
+				Math.floorMod(openTicks / 1000L + 6L, 24L) / 23.0f, t -> setHour(Math.round(t * 23.0f))).grid(1.0f / 23.0f).reset(TimeWeather::resetTime));
 		r.add(SideWindow.choice("HOLD DAYTIME", hold ? "On" : "Off", d -> setHold(!hold)).reset(() -> setHold(true)));
 	}
 
@@ -423,16 +423,16 @@ public final class TimeWeather {
 		r.add(SideWindow.slider(SideWindow.SLIDER, "RAIN", pct(rain), rain, 0f, v -> rain = v));
 		r.add(SideWindow.slider(SideWindow.SLIDER, "SNOW", pct(snow), snow, 0f, v -> snow = v));
 		r.add(SideWindow.slider(SideWindow.SLIDER, "WIND", SideWindow.fmt("%+.0f%%", wind * 100f), (wind + 1f) / 2f, 0.5f,
-				v -> wind = Math.round(v * 200f) / 100f - 1f).enabled(rain > 0.001f || snow > 0.001f));
+				v -> wind = Math.round(v * 200f) / 100f - 1f).grid(0.005f).enabled(rain > 0.001f || snow > 0.001f));
 		r.add(SideWindow.slider(SideWindow.SLIDER, "LIGHTNING", pct(lightning), lightning, 0f, TimeWeather::setLightning));
 		r.add(SideWindow.slider(SideWindow.SLIDER, "STORM CLOUDS", pct(clouds), clouds, 0f, v -> clouds = v));
 		boolean any = anyEffect();
 		r.add(SideWindow.slider(SideWindow.SLIDER, "FOG DISTANCE", SideWindow.fmt("%.1f m", fogDist), (fogDist - 0.5f) / 14.5f,
-				3.0f / 14.5f, v -> fogDist = Math.round((0.5f + v * 14.5f) * 10f) / 10f).enabled(any));
+				3.0f / 14.5f, v -> fogDist = Math.round((0.5f + v * 14.5f) * 10f) / 10f).grid(0.1f / 14.5f).enabled(any));
 		r.add(SideWindow.slider(SideWindow.SLIDER, "WEATHER SEED", SideWindow.fmt("%.1f", seed), seed / 20f, 1f / 20f,
-				v -> seed = Math.round(v * 200f) / 10f).enabled(any));
+				v -> seed = Math.round(v * 200f) / 10f).grid(0.005f).enabled(any));
 		r.add(SideWindow.slider(SideWindow.HUE, "WEATHER TINT", SideWindow.fmt("%.0f\u00B0", tintDeg), tintDeg / 360f,
-				32f / 360f, v -> tintDeg = Math.round(v * 360f)).enabled(any));
+				32f / 360f, v -> tintDeg = Math.round(v * 360f)).grid(1f / 360f).enabled(any));
 		r.add(SideWindow.button("CLEAR WEATHER", "Clear", TimeWeather::clearWeather).enabled(any));
 	}
 }

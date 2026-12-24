@@ -739,7 +739,7 @@ public final class Editor {
 		int li = picked;
 		float def = index == GRAIN_ROUGH ? 50 : index == OPACITY ? 100 : index == LUT_AMOUNT ? (li == 0 ? 100 : 0) : 0;
 		return SideWindow.slider(kind, section + "/" + label, fmt.apply(L.v[index]), (L.v[index] - min) / (max - min),
-				(def - min) / (max - min), t -> set(L, li, index, Math.round(min + t * (max - min)))).shown(label);
+				(def - min) / (max - min), t -> set(L, li, index, Math.round(min + t * (max - min)))).grid(1.0f / (max - min)).shown(label);
 	}
 
 	private static SideWindow.Row pm(String section, String label, int index) {
@@ -752,7 +752,7 @@ public final class Editor {
 		float def = index == GRAIN_ROUGH ? 50 : index == OPACITY ? 100 : 0;
 		return SideWindow.slider(SideWindow.SLIDER, section + "/" + label, Math.round(L.v[index]) + "%",
 				L.v[index] / 100.0f, def / 100.0f, t -> set(L, li, index, Math.round(t * 100.0f / step) * step))
-				.shown(label);
+				.grid(step / 100.0f).shown(label);
 	}
 
 	/** def: the setting's default, for a middle click. */
@@ -766,7 +766,7 @@ public final class Editor {
 
 	private static SideWindow.Row global(String label, int value, int def, java.util.function.IntConsumer set) {
 		return SideWindow.slider(SideWindow.SLIDER, "Effects/" + label, value + "%", value / 100.0f, def / 100.0f,
-				t -> set.accept(Math.round(t * 20.0f) * 5)).shown(label);
+				t -> set.accept(Math.round(t * 20.0f) * 5)).grid(0.05f).shown(label);
 	}
 
 	public static String title() {
@@ -787,7 +787,7 @@ public final class Editor {
 			r.add(onOff("MASK", L.on, true, () -> L.on = !L.on));
 			r.add(onOff("INVERT", L.invert, false, () -> L.invert = !L.invert));
 			r.add(SideWindow.slider(SideWindow.SLIDER, "FEATHER", Math.round(L.feather) + "%", L.feather / 100.0f, 0.5f,
-					t -> L.feather = Math.round(t * 100.0f)));
+					t -> L.feather = Math.round(t * 100.0f)).grid(0.01f));
 			if (L.type == 1) {
 				float size = Math.abs(L.ex - L.sx) * 100.0f;
 				r.add(SideWindow.slider(SideWindow.SLIDER, "SIZE", Math.round(size) + "%", (size - 2.0f) / 148.0f,
@@ -800,7 +800,7 @@ public final class Editor {
 			}
 			if (L.type == 3) {
 				r.add(SideWindow.slider(SideWindow.SLIDER, "DEPTH RANGE", SideWindow.fmt("%.2f stops", L.range),
-						(L.range - 0.05f) / 2.95f, 0.45f / 2.95f, t -> L.range = Math.round((0.05f + t * 2.95f) * 20.0f) / 20.0f));
+						(L.range - 0.05f) / 2.95f, 0.45f / 2.95f, t -> L.range = Math.round((0.05f + t * 2.95f) * 20.0f) / 20.0f).grid(0.05f / 2.95f));
 			} else {
 				r.add(SideWindow.slider(SideWindow.SLIDER, "POSITION X", Math.round(centreX(L) * 100) + "%", centreX(L), 0.5f,
 						t -> moveBy(L, t - centreX(L), 0)));
@@ -876,11 +876,11 @@ public final class Editor {
 			int li = picked;
 			int gs = Mc.clamp(Math.round(L.v[GRAIN_SIZE]), 0, 8);
 			r.add(SideWindow.slider(SideWindow.SLIDER, "GRAIN SIZE", GRAIN_SIZES[gs], gs / 8.0f, 0.0f,
-					t -> set(L, li, GRAIN_SIZE, Math.round(t * 8.0f))));
+					t -> set(L, li, GRAIN_SIZE, Math.round(t * 8.0f))).grid(0.125f));
 			r.add(pct("Effects", "GRAIN ROUGHNESS", GRAIN_ROUGH, 5));
 			if (!mask) {
 				r.add(SideWindow.slider(SideWindow.SLIDER, "VIGNETTE", vignette == 0 ? "0" : signed(vignette),
-						(vignette + 100) / 200.0f, 0.5f, t -> setVignette(Math.round((t * 200.0f - 100.0f) / 5.0f) * 5)));
+						(vignette + 100) / 200.0f, 0.5f, t -> setVignette(Math.round((t * 200.0f - 100.0f) / 5.0f) * 5)).grid(0.025f));
 				r.add(onOff("BLOOM", bloom, false, () -> setBloom(!bloom)));
 				r.add(global("BLOOM STRENGTH", bloomStrength, 30, v -> setEffect(0, v)).enabled(bloom));
 				r.add(global("BLOOM SIZE", bloomSize, 50, v -> setEffect(1, v)).enabled(bloom));
@@ -1541,6 +1541,48 @@ public final class Editor {
 		return null;
 	}
 
+	/** A table made for the colours lo..hi, as one for 0..1 of the same size (colours outside lo..hi get its edge). */
+	static float[] toUnit(float[] c, int n, float[] lo, float[] hi) {
+		boolean unit = true;
+		for (int i = 0; i < 3; i++) {
+			if (!(hi[i] > lo[i])) {
+				throw new IllegalArgumentException("DOMAIN");
+			}
+			unit &= lo[i] == 0.0f && hi[i] == 1.0f;
+		}
+		if (unit) {
+			return c;
+		}
+		float[] out = new float[c.length];
+		int[] at = new int[3];
+		float[] f = new float[3];
+		for (int b = 0; b < n; b++) {
+			for (int g = 0; g < n; g++) {
+				for (int r = 0; r < n; r++) {
+					int[] rgb = {r, g, b};
+					for (int i = 0; i < 3; i++) {
+						float p = Mc.clamp((rgb[i] / (n - 1.0f) - lo[i]) / (hi[i] - lo[i]), 0.0f, 1.0f) * (n - 1);
+						at[i] = Math.min(n - 2, (int) p);
+						f[i] = p - at[i];
+					}
+					for (int k = 0; k < 8; k++) {
+						float w = 1.0f;
+						int from = 0;
+						for (int i = 2; i >= 0; i--) {
+							int up = k >> i & 1;
+							w *= up == 1 ? f[i] : 1.0f - f[i];
+							from = from * n + at[i] + up;
+						}
+						for (int ch = 0; ch < 3; ch++) {
+							out[((b * n + g) * n + r) * 3 + ch] += w * c[from * 3 + ch];
+						}
+					}
+				}
+			}
+		}
+		return out;
+	}
+
 	/** Reads a text .cube table (spec 7b.5). @return null if loaded, else the toast. */
 	public static String readCube(File f) {
 		try {
@@ -1549,7 +1591,8 @@ public final class Editor {
 			}
 			int size = 0;
 			List<Float> vals = new ArrayList<>();
-			for (String line : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
+			float[] lo = {0, 0, 0}, hi = {1, 1, 1};
+			for (String line : SafeFiles.read(f.toPath()).split("\\R")) {
 				line = line.strip();
 				if (line.startsWith("﻿")) {
 					line = line.substring(1).strip();
@@ -1559,6 +1602,11 @@ public final class Editor {
 				}
 				if (line.startsWith("LUT_3D_SIZE")) {
 					size = Integer.parseInt(line.substring(11).strip());
+				} else if (line.startsWith("DOMAIN_M") && line.length() > 11) {
+					String[] p = line.substring(10).strip().split("\\s+");
+					for (int i = 0; i < 3; i++) {
+						(line.startsWith("DOMAIN_MIN") ? lo : hi)[i] = Float.parseFloat(p[i]);
+					}
 				} else if (Character.isLetter(line.charAt(0))) {
 					if (line.startsWith("LUT_1D")) {
 						return "Could not read a supported 3D .cube LUT";
@@ -1580,10 +1628,11 @@ public final class Editor {
 			if (size < 2 || size > 65 || vals.size() != size * size * size * 3) {
 				return "Could not read a supported 3D .cube LUT";
 			}
-			cube = new float[vals.size()];
-			for (int i = 0; i < cube.length; i++) {
-				cube[i] = vals.get(i);
+			float[] c = new float[vals.size()];
+			for (int i = 0; i < c.length; i++) {
+				c[i] = vals.get(i);
 			}
+			cube = toUnit(c, size, lo, hi);
 			cubeSize = size;
 			cubeName = f.getName();
 			FULL.v[LUT_AMOUNT] = 100.0f;
@@ -1606,7 +1655,7 @@ public final class Editor {
 
 	private static boolean saveTo(File f, String text) {
 		try {
-			Files.writeString(f.toPath(), text, StandardCharsets.UTF_8);
+			SafeFiles.write(f.toPath(), text);
 			return true;
 		} catch (Exception e) {
 			return false;
@@ -1622,7 +1671,7 @@ public final class Editor {
 			return err == null ? "Loaded LUT " + f.getName() : err;
 		}
 		try {
-			String err = read(Files.readString(f.toPath(), StandardCharsets.UTF_8), saved == null);
+			String err = read(SafeFiles.read(f.toPath()), saved == null);
 			return err != null ? err : noSlot ? "Loaded, but not its film recipe: Custom 1, 2 and 3 are all in use" : "Loaded recipe " + f.getName();
 		} catch (Exception e) {
 			return "Could not read the recipe file";
@@ -1665,8 +1714,9 @@ public final class Editor {
 		try {
 			File f = stateFile();
 			if (f.isFile()) {
-				String err = read(Files.readString(f.toPath(), StandardCharsets.UTF_8), false);
+				String err = read(SafeFiles.read(f.toPath()), false);
 				if (err != null) {
+					SafeFiles.keepBad(f.toPath());
 					PhotoControls.LOGGER.warn("[Photo Mode] editor settings not read: {}", err);
 				}
 			}
@@ -1682,13 +1732,23 @@ public final class Editor {
 		}
 		changed = false;
 		try {
-			Files.writeString(stateFile().toPath(), write(true), StandardCharsets.UTF_8);
+			SafeFiles.write(stateFile().toPath(), write(true));
 		} catch (Exception e) {
 			PhotoControls.LOGGER.warn("[Photo Mode] editor settings not saved: {}", e.toString());
 		}
 	}
 
 	// ------------------------------------------------------------------ for the background test
+
+	/** One number of the loaded LUT; -1 = no LUT. */
+	public static float testCube(int i) {
+		return cube == null ? -1.0f : cube[i];
+	}
+
+	public static void testNoCube() {
+		cube = null;
+		allDirty();
+	}
 
 	public static void testSet(int layerIndex, int index, float value) {
 		Layer L = layer(layerIndex);
