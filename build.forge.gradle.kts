@@ -209,3 +209,11 @@ tasks.register<Copy>("collect") {
 	from(tasks.named<Jar>(if (sc.properties.getOrNull("deps.mixinextras") != null) "jarJar" else "jar").flatMap { it.archiveFile })
 	into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
 }
+
+// The test mod as a jar of its own, for the release jar in a real install (tools/realtest.sh). Never shipped.
+tasks.register<Jar>("testModJar") {
+	from(gametest.output)
+	archiveBaseName = "rdctest"
+	destinationDirectory = layout.buildDirectory.dir("testmod")
+	manifest { attributes("MixinConfigs" to "realcamera-harness.mixins.json,realcamera-test.mixins.json") }
+}

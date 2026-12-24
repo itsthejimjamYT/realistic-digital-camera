@@ -181,6 +181,15 @@ public final class SideWindow {
 		}
 	}
 
+	/** Test: every slider that can be moved now, and one of them put at t (0..1). */
+	public static String[] testSliders(List<Row> rows) {
+		return rows.stream().filter(r -> r.enabled && r.set != null).map(r -> r.label).toArray(String[]::new);
+	}
+
+	public static void testSet(List<Row> rows, String label, float t) {
+		rows.stream().filter(r -> r.label.equals(label) && r.set != null).findFirst().ifPresent(r -> r.set.accept(t));
+	}
+
 	public static String testValue(List<Row> rows, String label) {
 		for (Row r : rows) {
 			if (r.label.equals(label)) {

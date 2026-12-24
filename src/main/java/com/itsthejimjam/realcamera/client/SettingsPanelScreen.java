@@ -745,6 +745,22 @@ public final class SettingsPanelScreen extends Screen {
 		return out;
 	}
 
+	/** Test: the cells of the page showing, each {label, value, "locked" / "button" / its number of options}. */
+	public static String[][] testCells() {
+		return Mc.screen() instanceof SettingsPanelScreen sc ? java.util.Arrays.stream(sc.pageCells())
+				.map(c -> new String[] {c.label(), c.value(), c.locked() ? "locked" : c.button() ? "button" : String.valueOf(c.options().length)})
+				.toArray(String[][]::new) : new String[0][];
+	}
+
+	/** Test: pages of the tab showing, and the label of the cell whose list is open ("" = none). */
+	public static int testPages() {
+		return Mc.screen() instanceof SettingsPanelScreen sc && sc.paged() ? sc.pageCount() : 1;
+	}
+
+	public static String testPopup() {
+		return Mc.screen() instanceof SettingsPanelScreen sc && sc.openCell != null ? sc.openCell.label() : "";
+	}
+
 	/** The camera went down behind this (its stand was broken, the player died ...). */
 	@Override
 	public void tick() {

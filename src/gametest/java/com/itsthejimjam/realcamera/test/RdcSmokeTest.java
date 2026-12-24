@@ -394,6 +394,9 @@ public class RdcSmokeTest implements FabricClientGameTest {
 
 	/** The station takes a camera or drone with a card in it: shift-clicked in, its photos listed, one deleted, all of them, back out. */
 	private void cameraInStation(net.minecraft.world.item.Item item, String what) {
+		hold(new ItemStack(PhotoMode.CREATIVE_CAMERA));
+		click(RIGHT);   // (the clock shown can only be moved with the camera up)
+		check("creative camera up for the sliders", () -> PhotoModeSession.isActive());
 		String[] got = {"", "", "", ""};
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
@@ -897,6 +900,8 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		check("LUT with its own input range, odd title: " + got[1], () -> got[1].equals("0.0 .. 1.0"));
 		check("Editor sliders a small step does not move: [" + got[2] + "]", () -> got[2].isEmpty());
 		check("Time / Weather sliders a small step does not move: [" + got[3] + "]", () -> got[3].isEmpty());
+		ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.FilterSession.resetAll());
+		click(RIGHT);
 	}
 
 	/** The camera's menu writes each change to the camera it was opened on, at once, and to no other. */
@@ -1130,15 +1135,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		check("drone flies", () -> PhotoModeSession.isDrone());
 		float before = yaw();
 		// one mouse movement, as the game collects it between frames
-		ctx.runOnClient(mc -> {
-			try {
-				java.lang.reflect.Field f = net.minecraft.client.MouseHandler.class.getDeclaredField("accumulatedDX");
-				f.setAccessible(true);
-				f.setDouble(mc.mouseHandler, 40);
-			} catch (ReflectiveOperationException e) {
-				throw new RuntimeException(e);
-			}
-		});
+		ctx.runOnClient(mc -> ((com.itsthejimjam.realcamera.test.mixin.MouseGrabAccess) mc.mouseHandler).rdctest$setMovedX(40));
 		ctx.waitTicks(5);
 		float turned = yaw();
 		ctx.waitTicks(40);
@@ -1468,7 +1465,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		});
 	}
 
-	private static ServerPlayer player(net.minecraft.server.MinecraftServer s) {
+	static ServerPlayer player(net.minecraft.server.MinecraftServer s) {
 		return s.getPlayerList().getPlayers().get(0);
 	}
 
@@ -1478,7 +1475,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		return card;
 	}
 
-	private void hold(ItemStack stack) {
+	void hold(ItemStack stack) {
 		server.runOnServer(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, stack.copy()));
 		ctx.waitTicks(10);
 	}
@@ -1486,15 +1483,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 	void click(int button) {
 		// From 26.3 a click into the world while the mouse is not held only takes the mouse (the hidden test window never holds
 		// it; a player's game does): the game's flag is set, not the real cursor.
-		ctx.runOnClient(mc -> {
-			try {
-				java.lang.reflect.Field f = net.minecraft.client.MouseHandler.class.getDeclaredField("mouseGrabbed");
-				f.setAccessible(true);
-				f.setBoolean(mc.mouseHandler, true);
-			} catch (ReflectiveOperationException e) {
-				throw new RuntimeException(e);
-			}
-		});
+		ctx.runOnClient(mc -> ((com.itsthejimjam.realcamera.test.mixin.MouseGrabAccess) mc.mouseHandler).rdctest$setGrabbed(true));
 		ctx.getInput().pressMouse(com.itsthejimjam.realcamera.client.Input.gameButton(button));   // 26.3 numbers buttons 1 / 2 / 3
 		ctx.waitTicks(5);
 	}

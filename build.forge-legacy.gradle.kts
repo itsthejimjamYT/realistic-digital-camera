@@ -197,3 +197,35 @@ tasks.register<Copy>("collect") {
 	from(tasks.named<Jar>("reobfJar").flatMap { it.archiveFile })
 	into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
 }
+
+// The test mod as a jar of its own, for the release jar in a real install (tools/realtest.sh). Never shipped.
+// Its mixins get a refmap and its classes SRG names, as the mod's own (RDC_TESTJAR: only then, the dev runs need neither).
+if (System.getenv("RDC_TESTJAR") != null) {
+	dependencies {
+		"gametestAnnotationProcessor"("org.spongepowered:mixin:0.8.5:processor")
+		"gametestAnnotationProcessor"("io.github.llamalad7:mixinextras-common:$mixinExtras")
+	}
+	val refmap = mixin.add(gametest, "rdctest.refmap.json")
+	tasks.named<ProcessResources>("processGametestResources") {
+		inputs.property("testJar", true)
+		filesMatching("*.mixins.json") { filter { line -> if (line.trim().startsWith("\"package\"")) "$line\n\t\"refmap\": \"rdctest.refmap.json\"," else line } }
+	}
+	val dev = tasks.register<Jar>("testModDevJar") {
+		from(gametest.output)
+		from(refmap)
+		dependsOn("compileGametestJava")
+		archiveBaseName = "rdctest"
+		archiveClassifier = "dev"
+		destinationDirectory = layout.buildDirectory.dir("testmod")
+		manifest { attributes("MixinConfigs" to "realcamera-harness.mixins.json,realcamera-test.mixins.json") }
+	}
+	tasks.register<net.neoforged.moddevgradle.legacyforge.tasks.RemapJar>("testModJar") {
+		dependsOn("compileGametestJava")
+		input.set(dev.flatMap { it.archiveFile })
+		obfuscation.configureNamedToSrgOperation(remapOperation)
+		remapOperation.mappings.from(layout.buildDirectory.file("mixin/rdctest.refmap.json.mappings.tsrg"))
+		libraries.from(gametest.compileClasspath)
+		archiveBaseName = "rdctest"
+		destinationDirectory = layout.buildDirectory.dir("testmod")
+	}
+}

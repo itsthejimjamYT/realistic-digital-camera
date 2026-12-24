@@ -2,6 +2,6 @@
 	"required": true,
 	"package": "com.itsthejimjam.realcamera.test.mixin",
 	"compatibilityLevel": "JAVA_17",
-	"client": ["BackgroundWindowMixin", "HiddenWindowMixin", "NeoWindowHandoffMixin", "NoSoundMixin"],
+	"client": ["BackgroundWindowMixin", "HiddenWindowMixin", "MouseGrabAccess", "NeoWindowHandoffMixin", "NoSoundMixin"],
 	"injectors": {"defaultRequire": 1}
 }

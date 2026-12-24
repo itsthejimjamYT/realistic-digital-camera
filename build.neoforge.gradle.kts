@@ -147,3 +147,10 @@ tasks.register<Copy>("collect") {
 	from(tasks.named<Jar>("jar").flatMap { it.archiveFile })
 	into(rootProject.layout.buildDirectory.dir("libs/${sc.properties["mod.version"]}"))
 }
+
+// The test mod as a jar of its own, for the release jar in a real install (tools/realtest.sh). Never shipped.
+tasks.register<Jar>("testModJar") {
+	from(gametest.output)
+	archiveBaseName = "rdctest"
+	destinationDirectory = layout.buildDirectory.dir("testmod")
+}

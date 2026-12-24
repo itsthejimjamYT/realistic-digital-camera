@@ -135,3 +135,24 @@ tasks.matching { it.name == "processGametestResources" }.configureEach {
 }
 // PM_JAVA=<java folder>: the test client runs on that Java (what players of the version have: 17 before 1.20.5), as Photomode.
 System.getenv("PM_JAVA")?.let { home -> tasks.withType<JavaExec>().configureEach { setExecutable("$home/bin/java.exe") } }
+
+// The test mod as a jar of its own, for the release jar in a real install (tools/realtest.sh, PM_HARNESS=1). Never shipped.
+val testModDev = tasks.register<Jar>("testModDevJar") {
+	from(sourceSets.matching { it.name == "gametest" }.map { it.output })
+	archiveBaseName = "rdctest"
+	archiveClassifier = "dev"
+	destinationDirectory = layout.buildDirectory.dir("testmod")
+	manifest { attributes("Fabric-Loom-Mixin-Remap-Type" to "static") }
+}
+if (sc.current.parsed < "26.1") tasks.register<net.fabricmc.loom.task.RemapJarTask>("testModJar") {
+	inputFile = testModDev.flatMap { it.archiveFile }
+	addNestedDependencies = false
+	classpath.from(sourceSets.main.get().output, sourceSets.main.get().compileClasspath)
+	archiveBaseName = "rdctest"
+	archiveClassifier = ""
+	destinationDirectory = layout.buildDirectory.dir("testmod")
+} else tasks.register<Copy>("testModJar") {
+	from(testModDev.flatMap { it.archiveFile })
+	into(layout.buildDirectory.dir("testmod"))
+	rename { it.replace("-dev", "") }
+}
