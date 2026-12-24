@@ -367,8 +367,15 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		check("the camera workbench opens", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.CameraWorkbenchScreen);
 		server.runOnServer(s -> player(s).closeContainer());
 		ctx.waitTicks(5);
+		//? if fabric && <26.1 {
+		/*// older Fabric asks its event where the screen makes the tooltip, not in ClientTooltipComponent.create
+		check("a print's tooltip has its picture", () -> print.getTooltipImage()
+				.map(d -> net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback.EVENT.invoker().getComponent(d))
+				.orElse(null) instanceof com.itsthejimjam.realcamera.client.print.PrintTooltip);
+		*///?} else {
 		check("a print's tooltip has its picture", () -> print.getTooltipImage().map(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent::create)
 				.orElse(null) instanceof com.itsthejimjam.realcamera.client.print.PrintTooltip);
+		//?}
 		//? if >=1.20 {
 		check("the camera is in a creative tab", () -> {
 			var level = net.minecraft.client.Minecraft.getInstance().level;
