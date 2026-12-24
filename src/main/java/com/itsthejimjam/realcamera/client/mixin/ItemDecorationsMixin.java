@@ -20,7 +20,13 @@ public class ItemDecorationsMixin {
 	//? if >=1.20 && <26.1 {
 	/*@Inject(method = "renderItemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", at = @At("TAIL"))
 	private void realcamera$printSize(Font font, ItemStack stack, int x, int y, String text, CallbackInfo ci) {
-		com.itsthejimjam.realcamera.client.print.PrintItemRenderer.decorate((GuiGraphicsExtractor) (Object) this, font, stack, x, y);
+		GuiGraphicsExtractor g = (GuiGraphicsExtractor) (Object) this;
+		com.itsthejimjam.realcamera.client.Ui.push(g);
+		// above the item, as the count is (the method is back on the item's own layer here)
+		//? if <1.21.6
+		/^g.pose().translate(0.0f, 0.0f, 200.0f);^/
+		com.itsthejimjam.realcamera.client.print.PrintItemRenderer.decorate(g, font, stack, x, y);
+		com.itsthejimjam.realcamera.client.Ui.pop(g);
 	}
 	*///?} else if <1.20 {
 	/*@Inject(method = "renderGuiItemDecorations(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;IILjava/lang/String;)V", at = @At("TAIL"))

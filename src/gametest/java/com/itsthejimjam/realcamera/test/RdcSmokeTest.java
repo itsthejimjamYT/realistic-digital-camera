@@ -381,8 +381,43 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 realcamera:tripod");
 		hold(print);
 		ctx.waitTicks(20);
-		shot("print_in_hand_and_tripod");
+		ctx.runOnClient(mc -> {
+			net.minecraft.world.entity.Entity e = mc.player;
+			BlockPos at = new BlockPos(net.minecraft.util.Mth.floor(e.getX() + 1), net.minecraft.util.Mth.floor(e.getY()), net.minecraft.util.Mth.floor(e.getZ() + 3));
+			note("  tripod place: " + mc.level.getBlockState(at) + ", block entity " + mc.level.getBlockEntity(at) + ", player " + e.position() + " yaw " + e.getYRot());
+		});
+		checkHandPicture(ctx.takeScreenshot("print_in_hand_and_tripod"));
 		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 minecraft:air");
+	}
+
+	/** The tripod's head (dark, in front of the grass, left of the middle) and the print's size (white, in the first slot's corner). */
+	private void checkHandPicture(java.nio.file.Path file) {
+		try {
+			var img = javax.imageio.ImageIO.read(file.toFile());
+			int w = img.getWidth(), h = img.getHeight(), dark = 0, all = 0, white = 0;
+			for (int y = (int) (h * 0.62); y < h * 0.72; y++) {
+				for (int x = (int) (w * 0.33); x < w * 0.40; x++) {
+					int c = img.getRGB(x, y);
+					all++;
+					if ((c >> 16 & 255) < 45 && (c >> 8 & 255) < 45 && (c & 255) < 55) {
+						dark++;
+					}
+				}
+			}
+			for (int y = (int) (h * 0.94); y < h; y++) {
+				for (int x = (int) (w * 0.28); x < w * 0.335; x++) {
+					int c = img.getRGB(x, y);
+					if ((c >> 16 & 255) > 235 && (c >> 8 & 255) > 235 && (c & 255) > 235) {
+						white++;
+					}
+				}
+			}
+			int darkPercent = 100 * dark / all, letters = white;
+			check("the tripod is drawn (" + darkPercent + " % dark where it stands)", () -> darkPercent >= 15);
+			check("the print's size stands on its icon (" + letters + " white pixels)", () -> letters >= 28);
+		} catch (java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	private float yaw() {
