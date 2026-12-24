@@ -888,7 +888,7 @@ public class RdcTourTest extends RdcSmokeTest {
 		key(GLFW.GLFW_KEY_X);
 		check("X freezes time", Freeze::worldFrozen);
 		ctx.waitTicks(5);
-		good(server.computeOnServer(s -> s.tickRateManager().isFrozen()), "the world stands still on the server too");
+		good(server.computeOnServer(sv -> sv.tickRateManager().isFrozen()), "the world stands still on the server too");
 		key(GLFW.GLFW_KEY_X);
 		check("X again: time runs", () -> !Freeze.worldFrozen());
 		ctx.getInput().holdControl();
