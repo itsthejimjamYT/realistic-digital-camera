@@ -909,11 +909,15 @@ public class RdcTourTest extends RdcSmokeTest {
 		ctx.waitTicks(3);
 		float out = get(FilterSession::currentFocalMm);
 		good(in > mm && out < in, "the wheel zooms in and out (" + mm + ", " + in + ", " + out + " mm)");
-		ctx.getInput().holdControl();
-		ctx.getInput().holdKeyFor(Input.game(GLFW.GLFW_KEY_EQUAL), 5);
-		ctx.getInput().releaseControl();
-		ctx.waitTicks(2);
-		note("  Ctrl and =: " + out + " -> " + get(FilterSession::currentFocalMm) + " mm");
+		float[] byKey = new float[2];
+		for (int i = 0; i < 2; i++) {
+			ctx.getInput().holdControl();
+			ctx.getInput().holdKeyFor(Input.game(i == 0 ? GLFW.GLFW_KEY_PAGE_UP : GLFW.GLFW_KEY_PAGE_DOWN), 5);
+			ctx.getInput().releaseControl();
+			ctx.waitTicks(3);
+			byKey[i] = get(FilterSession::currentFocalMm);
+		}
+		good(byKey[0] > out && byKey[1] < byKey[0], "Ctrl + Page Up / Page Down zoom in and out (" + out + ", " + byKey[0] + ", " + byKey[1] + " mm)");
 		double[] at = get(() -> new double[] {player().getX(), player().getZ()});
 		ctx.getInput().holdKeyFor(Input.game(GLFW.GLFW_KEY_A), 10);
 		ctx.waitTicks(5);
