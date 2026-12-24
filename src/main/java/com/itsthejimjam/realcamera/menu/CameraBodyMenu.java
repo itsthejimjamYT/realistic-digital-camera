@@ -18,8 +18,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * The camera-body loadout: a lens, a filter and a memory card slot, backed by the held body's
- * {@link PhotoMode#LOADOUT} component. Contents write straight back to the item whenever
- * a slot changes and again when the screen closes, so the loadout survives a crash. The
+ * {@link PhotoMode#LOADOUT} component. The camera is the one truth: every change is written to it at once, and what
+ * changes in it meanwhile (a photo that lands on its card, another player at the same stand) is read back every tick.
+ * (Up to 1.1.1 it was written only as the menu closed, to whatever camera was in the hand by then: gear doubled or gone.) The
  * tripod is a placeable block, not a loadout item. A drone opens the same menu with only its card slot.
  */
 public class CameraBodyMenu extends AbstractContainerMenu {
@@ -30,7 +31,17 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 	public static final int[] SLOT_X = {35, 80, 125};
 	public static final int SLOT_Y = 35;
 
-	private final SimpleContainer gear = new SimpleContainer(GEAR_SLOTS);
+	private final SimpleContainer gear = new SimpleContainer(GEAR_SLOTS) {
+		@Override
+		public void setChanged() {
+			super.setChanged();
+			saveToBody();
+		}
+	};
+	/** World side: the very stack in the hand this menu was opened on; empty on the player's side and for a stand. */
+	private final ItemStack body;
+	/** The slots are being filled from the camera: nothing to write back. */
+	private boolean filling = true;
 	private final Player player;
 	/** Non-null: edit the camera body mounted on this tripod instead of the held one. */
 	private final BlockPos tripodPos;
@@ -60,6 +71,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		super(PhotoMode.CAMERA_BODY_MENU, id);
 		this.player = playerInv.player;
 		this.tripodPos = tripodPos;
+		this.body = tripodPos == null ? cameraBody : ItemStack.EMPTY;
 		// the player's side is handed no camera: it goes by what is in the hand
 		this.drone = tripodPos == null && PhotoMode.isDrone(cameraBody.isEmpty() ? playerInv.player.getMainHandItem() : cameraBody);
 		if (!cameraBody.isEmpty()) {
@@ -74,6 +86,55 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		}
 
 		addStandardInventorySlots(playerInv, 8, 84);
+		filling = false;
+	}
+
+	private boolean playersSide() {
+		return player == null || com.itsthejimjam.realcamera.Worlds.of(player).isClientSide();
+	}
+
+	/** World side: the camera as it is now, or empty when it is no longer where the menu was opened on it. */
+	private ItemStack camera() {
+		if (tripodPos != null) {
+			ItemStack on = cameraOn(player, tripodPos);
+			return PhotoMode.isCameraBody(on) ? on : ItemStack.EMPTY;
+		}
+		return !body.isEmpty() && player.getMainHandItem() == body ? body : ItemStack.EMPTY;
+	}
+
+	/** May gear go in or out? Not once the camera has left the hand or the stand (the menu closes at the next tick). */
+	private boolean live() {
+		if (playersSide()) {
+			return true;
+		}
+		ItemStack camera = camera();
+		if (camera.isEmpty()) {
+			return false;
+		}
+		var now = PhotoMode.loadoutContents(camera);
+		filling = true;
+		for (int i = 0; i < GEAR_SLOTS; i++) {
+			if (!ItemStack.matches(gear.getItem(i), now.get(i))) {
+				gear.setItem(i, now.get(i));
+			}
+		}
+		filling = false;
+		return true;
+	}
+
+	@Override
+	//? if >=26.1 {
+	public void clicked(int slot, int button, net.minecraft.world.inventory.ContainerInput how, Player p) {
+	//?} else
+	/*public void clicked(int slot, int button, net.minecraft.world.inventory.ClickType how, Player p) {*/
+		live();   // on what is in the camera now, not at the last tick
+		super.clicked(slot, button, how, p);
+	}
+
+	@Override
+	public void broadcastChanges() {
+		live();
+		super.broadcastChanges();
 	}
 
 	private static ItemStack cameraOn(Player p, BlockPos pos) {
@@ -88,7 +149,12 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		return new Slot(gear, idx, drone ? SLOT_X[1] : SLOT_X[idx], SLOT_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
-				return used && PhotoMode.loadoutSlot(stack) == idx;
+				return used && PhotoMode.loadoutSlot(stack) == idx && live();
+			}
+
+			@Override
+			public boolean mayPickup(Player p) {
+				return live();
 			}
 
 			@Override
@@ -103,20 +169,8 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 		};
 	}
 
-	@Override
-	public void slotsChanged(Container container) {
-		super.slotsChanged(container);
-		saveToBody();
-	}
-
-	@Override
-	public void removed(Player p) {
-		super.removed(p);
-		saveToBody();
-	}
-
 	private void saveToBody() {
-		if (player == null || com.itsthejimjam.realcamera.Worlds.of(player).isClientSide()) {
+		if (filling || playersSide()) {
 			return;
 		}
 		List<ItemStack> load = List.of(gear.getItem(0), gear.getItem(1), gear.getItem(2));
@@ -135,8 +189,7 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 			return;
 		}
 
-		ItemStack body = player.getMainHandItem();
-		if (drone ? PhotoMode.isDrone(body) : PhotoMode.isCameraBody(body)) {
+		if (!camera().isEmpty()) {
 			PhotoMode.setLoadout(body, load);
 		}
 	}
@@ -148,14 +201,14 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 			return st.is(PhotoMode.TRIPOD) && st.getValue(TripodBlock.MOUNTED)
 					&& p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(tripodPos)) < 96.0;
 		}
-		return drone ? PhotoMode.isDrone(p.getMainHandItem()) : PhotoMode.isCameraBody(p.getMainHandItem());
+		return playersSide() ? PhotoMode.hasLoadout(p.getMainHandItem()) : !camera().isEmpty();
 	}
 
 	@Override
 	public ItemStack quickMoveStack(Player p, int index) {
 		ItemStack moved = ItemStack.EMPTY;
 		Slot slot = this.slots.get(index);
-		if (slot == null || !slot.hasItem()) {
+		if (slot == null || !live() || !slot.hasItem()) {
 			return moved;
 		}
 		ItemStack inSlot = slot.getItem();
@@ -169,9 +222,10 @@ public class CameraBodyMenu extends AbstractContainerMenu {
 			}
 		} else {
 			int dest = PhotoMode.loadoutSlot(inSlot);
-			if (dest < 0 || drone && dest != PhotoMode.SLOT_CARD || !moveItemStackTo(inSlot, dest, dest + 1, false)) {
+			if (dest < 0 || this.slots.get(dest).hasItem() || !this.slots.get(dest).mayPlace(inSlot)) {
 				return ItemStack.EMPTY;
 			}
+			this.slots.get(dest).set(inSlot.split(1));   // (before 1.20.5 moveItemStackTo piles up a whole stack of filters)
 		}
 
 		if (inSlot.isEmpty()) {

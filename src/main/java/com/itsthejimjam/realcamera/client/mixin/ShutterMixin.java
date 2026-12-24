@@ -30,6 +30,15 @@ public class ShutterMixin {
 		}
 	}
 
+	/** The right button puts the camera down and does nothing else: it also opened the chest or door behind the camera, and the
+	 *  lens menu when sneaking. */
+	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+	private void realcamera$noUse(CallbackInfo ci) {
+		if (PhotoModeSession.holdsUseKey()) {
+			ci.cancel();
+		}
+	}
+
 	@Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
 	private void realcamera$noContinuedMining(boolean leftClick, CallbackInfo ci) {
 		if (PhotoModeSession.isActive()) {

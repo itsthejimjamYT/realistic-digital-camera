@@ -159,6 +159,15 @@ public final class Photo16 {
 		drawnH = 0;
 	}
 
+	/** The photo is read: give its graphics memory back (8 bytes a pixel, 300 MB for the largest). */
+	public static void free() {
+		forget();
+		if (target != null) {
+			target.destroyBuffers();
+			target = null;
+		}
+	}
+
 	/**
 	 * Read the 16-bit picture back: RGB, 16 bits each, big-endian (PNG's order), top row first. The callback runs
 	 * on the render thread once the GPU copy is done.

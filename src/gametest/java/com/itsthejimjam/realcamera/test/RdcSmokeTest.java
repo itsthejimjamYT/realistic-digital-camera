@@ -90,7 +90,10 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			stands();
 			server.runCommand("execute as @p at @p run tp @p ~-40 ~ ~");
 			ctx.waitTicks(20);
-			fly();   // and leave the world with the drone in the air
+			bugs();
+			fly();   // and leave the world with the drone in the air and time held
+			ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.Freeze.setWorldFrozen(true));
+			ctx.waitTicks(5);
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
 			throw t;
@@ -105,6 +108,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			check("after leaving in flight: the drone is in the hand, the view is the player's", () -> !PhotoModeSession.isActive()
 					&& PhotoMode.isDrone(net.minecraft.client.Minecraft.getInstance().player.getMainHandItem())
 					&& net.minecraft.client.Minecraft.getInstance().getCameraEntity() == net.minecraft.client.Minecraft.getInstance().player);
+			check("after leaving with time held: the next world runs", () -> !serverFrozen());
 			check("after rejoining: the print is on the wall with its picture", () -> printsShown() == 1);
 			checkPrintColour("print_rejoined");
 		} catch (Throwable t) {
@@ -509,9 +513,13 @@ public class RdcSmokeTest implements FabricClientGameTest {
 	/** A real photo with the camera body (26.4 crashed here, 2026-12-19): it must land on the card as a readable picture. */
 	void takePhoto() {
 		String before = ctx.computeOnClient(mc -> PhotoModeSession.cardLabel());
+		int written = ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.savedCount());
 		ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.request());
 		for (int i = 0; i < 150 && ctx.computeOnClient(mc -> PhotoModeSession.cardLabel()).equals(before); i++) {
 			ctx.waitTicks(2);
+		}
+		for (int i = 0; i < 300 && ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.savedCount()) == written; i++) {
+			ctx.waitTicks(2);   // (its name is on the card before it is written)
 		}
 		ctx.waitTicks(20);
 		String after = ctx.computeOnClient(mc -> PhotoModeSession.cardLabel());
@@ -550,6 +558,247 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			wrong++;
 			note("WRONG the photo file: " + e);
 		}
+	}
+
+	private static boolean overlayUp(net.minecraft.client.Minecraft mc) {
+		//? if >=26.2 {
+		return mc.gui.overlay() != null;
+		//?} else
+		/*return mc.getOverlay() != null;*/
+	}
+
+	private static boolean serverFrozen() {
+		var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+		return server.tickRateManager().isFrozen();
+	}
+
+	private ItemStack body(net.minecraft.world.item.Item lens, String... photos) {
+		ItemStack body = new ItemStack(PhotoMode.CAMERA_BODY);
+		PhotoMode.setLoadout(body, List.of(new ItemStack(lens), ItemStack.EMPTY, card(photos)));
+		return body;
+	}
+
+	/** One check for each bug found by reading the code on 2026-12-24 (all of them were in 1.1.1). */
+	private void bugs() {
+		server.runCommand("clear @p");
+		loadoutMenu();
+		droneFromCamera();
+		data();
+		capture();
+		droneInTheWorld();
+	}
+
+	/** The camera's menu writes each change to the camera it was opened on, at once, and to no other. */
+	private void loadoutMenu() {
+		String[] got = {"", "", ""};
+		hold(body(PhotoMode.LENS_35MM, "a.png"));
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.getInventory().setItem(8, body(PhotoMode.LENS_50MM, "other.png"));
+			p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) ->
+					new com.itsthejimjam.realcamera.menu.CameraBodyMenu(id, inv, pl.getMainHandItem()), Component.literal("camera")));
+			var m = p.containerMenu;
+			ItemStack held = p.getMainHandItem();
+			m.quickMoveStack(p, 0);
+			got[0] = "lens out: in the camera " + !PhotoMode.loadoutLens(held).isEmpty() + ", in the pockets " + p.getInventory().countItem(PhotoMode.LENS_35MM);
+			com.itsthejimjam.realcamera.card.MemoryCard.change(held, c -> com.itsthejimjam.realcamera.card.MemoryCard.add(c, "late.png"));
+			m.broadcastChanges();
+			// another camera comes into the hand by its number key, the menu still open
+			p.setItemInHand(InteractionHand.MAIN_HAND, p.getInventory().getItem(8));
+			p.getInventory().setItem(8, held);
+			m.quickMoveStack(p, 2);
+			p.closeContainer();
+			ItemStack other = p.getMainHandItem();
+			got[1] = "first " + com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(held));
+			got[2] = "other " + PhotoMode.loadoutLens(other).is(PhotoMode.LENS_50MM) + " " + com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(other));
+		});
+		ctx.waitTicks(5);
+		check("camera menu, " + got[0], () -> got[0].equals("lens out: in the camera false, in the pockets 1"));
+		check("camera menu, another camera in the hand meanwhile: " + got[1] + ", " + got[2],
+				() -> got[1].equals("first [a.png, late.png]") && got[2].equals("other true [other.png]"));
+		server.runCommand("clear @p");
+	}
+
+	/** A drone made from a loaded camera has its card; the lens comes back. */
+	private void droneFromCamera() {
+		String[] got = {""};
+		server.runOnServer(s -> {
+			ServerPlayer p = player(s);
+			p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> new com.itsthejimjam.realcamera.menu.WorkbenchMenu(id, inv,
+					net.minecraft.world.inventory.ContainerLevelAccess.create(Worlds.of(p), p.blockPosition())), Component.literal("bench")));
+			var m = p.containerMenu;
+			String grid = "   I    IUDUI IIDCDII IUDUI    I   ";
+			for (int i = 0; i < grid.length(); i++) {
+				ItemStack in = switch (grid.charAt(i)) {
+					case 'I' -> new ItemStack(net.minecraft.world.item.Items.IRON_INGOT);
+					case 'U' -> new ItemStack(net.minecraft.world.item.Items.GOLD_INGOT);
+					case 'D' -> new ItemStack(net.minecraft.world.item.Items.DIAMOND);
+					case 'C' -> body(PhotoMode.LENS_35MM, "a.png", "b.png");
+					default -> ItemStack.EMPTY;
+				};
+				m.getSlot(1 + i).set(in);
+			}
+			m.quickMoveStack(p, 0);
+			p.closeContainer();
+			ItemStack drone = ItemStack.EMPTY;
+			for (int i = 0; i < 36; i++) {
+				if (PhotoMode.isDrone(p.getInventory().getItem(i))) {
+					drone = p.getInventory().getItem(i);
+				}
+			}
+			got[0] = "drone " + !drone.isEmpty() + ", photos on its card " + com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(drone))
+					+ ", lens back " + p.getInventory().countItem(PhotoMode.LENS_35MM);
+		});
+		check("made from a loaded camera: " + got[0], () -> got[0].equals("drone true, photos on its card [a.png, b.png], lens back 1"));
+		server.runCommand("clear @p");
+	}
+
+	private void data() {
+		String[] got = {"", ""};
+		server.runOnServer(s -> {
+			got[0] = new ItemStack(net.minecraft.world.item.Items.IRON_AXE).getDestroySpeed(PhotoMode.EDITING_STATION.defaultBlockState()) + " "
+					+ new ItemStack(net.minecraft.world.item.Items.IRON_AXE).getDestroySpeed(PhotoMode.CAMERA_WORKBENCH.defaultBlockState()) + " "
+					+ new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE).getDestroySpeed(PhotoMode.TRIPOD.defaultBlockState());
+			int n = 0;
+			for (String r : new String[] {"camera_body", "camera_workbench", "editing_station", "memory_card_basic", "memory_card_standard",
+					"memory_card_large", "memory_card_pro"}) {
+				//? if >=1.20.2 {
+				n += s.getAdvancements().get(PhotoMode.id("recipes/" + r)) != null ? 1 : 0;
+				//?} else
+				/*n += s.getAdvancements().getAdvancement(PhotoMode.id("recipes/" + r)) != null ? 1 : 0;*/
+			}
+			got[1] = n + " of 7";
+		});
+		check("axe on the station and the bench, pickaxe on the tripod: " + got[0], () -> got[0].equals("6.0 6.0 6.0"));
+		check("recipes the book can tell of: " + got[1], () -> got[1].equals("7 of 7"));
+	}
+
+	private void capture() {
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 10");
+		hold(body(PhotoMode.LENS_35MM));
+		click(RIGHT);
+		var reload = ctx.computeOnClient(mc -> mc.reloadResourcePacks());
+		for (int i = 0; i < 600 && !reload.isDone(); i++) {
+			ctx.waitTicks(2);
+		}
+		for (int i = 0; i < 200 && ctx.computeOnClient(mc -> overlayUp(mc)); i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(20);
+		check("the camera is still up after the resource packs were loaded again", () -> PhotoModeSession.isActive());
+		server.runOnServer(sv -> sv.tickRateManager().setFrozen(true));
+		ctx.waitTicks(5);
+		takePhoto();
+		check("the player's own /tick freeze stays after a photo", RdcSmokeTest::serverFrozen);
+		server.runOnServer(sv -> sv.tickRateManager().setFrozen(false));
+		//? if <1.21.5 {
+		/*check("the live picture was held at the window's size during it: " + com.itsthejimjam.realcamera.client.HeldFrame.testDrawnW, () ->
+				com.itsthejimjam.realcamera.client.HeldFrame.testDrawnW == net.minecraft.client.Minecraft.getInstance().getWindow().getWidth());
+		*///?}
+		ctx.runOnClient(mc -> {
+			com.itsthejimjam.realcamera.client.FilterSession.setShootModeIndex(3);   // shutter by hand
+			com.itsthejimjam.realcamera.client.FilterSession.setIsoModeIndex(1);
+			for (int i = 0; i < com.itsthejimjam.realcamera.client.FilterSession.SHUTTER_OPTIONS.length && com.itsthejimjam.realcamera.client.FilterSession.getShutterSeconds() < 2.0; i++) {
+				com.itsthejimjam.realcamera.client.FilterSession.setShutterIndex(i);
+			}
+			note("  long exposure of " + com.itsthejimjam.realcamera.client.FilterSession.getShutterSeconds() + " s");
+			com.itsthejimjam.realcamera.client.PhotoCapture.request();
+		});
+		ctx.waitTicks(4);
+		check("a long exposure is being taken", () -> com.itsthejimjam.realcamera.client.PhotoCapture.isLongExposureCapture());
+		ctx.runOnClient(mc -> mc.pauseGame(false));
+		ctx.waitTicks(4);
+		check("the pause menu drops it, camera still up", () -> !com.itsthejimjam.realcamera.client.PhotoCapture.wantsBigFrame() && PhotoModeSession.isActive());
+		ctx.runOnClient(mc -> McWorld.setScreen(null));
+		ctx.waitTicks(10);
+		check("... and time runs again", () -> !serverFrozen());
+		takePhoto();   // a whole long exposure
+		ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.FilterSession.resetAll());
+		// the right button over a chest: the camera goes down, the chest stays shut
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
+		server.runCommand("execute as @p at @p run setblock ~ ~1 ~2 minecraft:chest");
+		ctx.waitTicks(10);
+		ctx.getInput().holdMouse(com.itsthejimjam.realcamera.client.Input.gameButton(RIGHT));
+		ctx.waitTicks(10);
+		ctx.getInput().releaseMouse(com.itsthejimjam.realcamera.client.Input.gameButton(RIGHT));
+		ctx.waitTicks(10);
+		check("a held right-click over a chest puts the camera down and nothing else", () -> !PhotoModeSession.isActive() && Mc.screen() == null);
+		ctx.runOnClient(mc -> McWorld.setScreen(null));
+		server.runCommand("execute as @p at @p run setblock ~ ~1 ~2 minecraft:air");
+		// another body by its number: its own lens
+		server.runOnServer(s -> player(s).getInventory().setItem(1, body(PhotoMode.LENS_200_600MM)));
+		ctx.waitTicks(5);
+		click(RIGHT);
+		double first = ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.FilterSession.currentFocalMm()).doubleValue();
+		key(GLFW.GLFW_KEY_2);
+		double second = ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.FilterSession.currentFocalMm()).doubleValue();
+		check("the other camera has its own lens: " + first + " mm, then " + second, () -> first == 35 && second >= 200);
+		key(GLFW.GLFW_KEY_2 - 1);
+		// the other camera's number in the middle of a long exposure: the photo is for the first one's card
+		ctx.runOnClient(mc -> {
+			com.itsthejimjam.realcamera.client.FilterSession.setShootModeIndex(3);
+			com.itsthejimjam.realcamera.client.FilterSession.setIsoModeIndex(1);
+			for (int i = 0; i < com.itsthejimjam.realcamera.client.FilterSession.SHUTTER_OPTIONS.length && com.itsthejimjam.realcamera.client.FilterSession.getShutterSeconds() < 2.0; i++) {
+				com.itsthejimjam.realcamera.client.FilterSession.setShutterIndex(i);
+			}
+		});
+		int written = ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.savedCount());
+		ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.request());
+		ctx.waitTicks(4);
+		key(GLFW.GLFW_KEY_2);
+		for (int i = 0; i < 300 && ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.PhotoCapture.savedCount()) == written; i++) {
+			ctx.waitTicks(2);
+		}
+		ctx.waitTicks(10);
+		String cards = server.computeOnServer(s -> {
+			var inv = player(s).getInventory();
+			return com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(inv.getItem(0))).size() + " and "
+					+ com.itsthejimjam.realcamera.card.MemoryCard.photos(PhotoMode.loadoutCard(inv.getItem(1))).size();
+		});
+		check("another camera's number during a photo: photos on the two cards " + cards, () -> cards.equals("3 and 0"));
+		ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.FilterSession.resetAll());
+		click(RIGHT);
+		key(GLFW.GLFW_KEY_2 - 1);   // (the 1; 26.3's own list in GLFW.java has no name for it)
+		server.runCommand("clear @p");
+	}
+
+	private void key(int glfw) {
+		ctx.getInput().pressKey(com.itsthejimjam.realcamera.client.Input.game(glfw));
+		ctx.waitTicks(5);
+	}
+
+	private void droneInTheWorld() {
+		// a hill behind the player
+		server.runCommand("execute as @p at @p run tp @p ~ ~ ~ 0 0");
+		server.runCommand("execute as @p at @p run fill ~-2 ~ ~-5 ~2 ~5 ~-1 minecraft:stone");
+		ctx.waitTicks(5);
+		fly();
+		check("the drone does not start inside the wall", () -> net.minecraft.client.Minecraft.getInstance().level.noCollision(PhotoModeSession.getCamera()));
+		server.runCommand("execute as @p at @p run fill ~-2 ~ ~-5 ~2 ~5 ~-1 minecraft:air");
+		key(GLFW.GLFW_KEY_2);
+		key(GLFW.GLFW_KEY_Q);
+		click(RIGHT);
+		boolean kept = server.computeOnServer(s -> PhotoMode.isDrone(player(s).getInventory().getItem(0)));
+		check("number key and Q while it flies: the drone is still in the hand", () -> kept && PhotoMode.isDrone(net.minecraft.client.Minecraft.getInstance().player.getMainHandItem()));
+		click(RIGHT);
+		check("it flies again", () -> PhotoModeSession.isDrone());
+		server.runCommand("execute as @p at @p run tp @p ~4 ~ ~");
+		ctx.waitTicks(10);
+		check("a short teleport under the drone is taken, it flies on: " + ctx.computeOnClient(mc -> apart()), () -> apart() < 0.5 && PhotoModeSession.isDrone());
+		server.runCommand("execute as @p at @p run tp @p ~30 ~ ~");
+		ctx.waitTicks(20);
+		check("a long one ends the flight: " + ctx.computeOnClient(mc -> apart()), () -> apart() < 0.5 && !PhotoModeSession.isActive());
+		if (ctx.computeOnClient(mc -> PhotoModeSession.isActive())) {
+			click(RIGHT);
+		}
+		server.runCommand("execute as @p at @p run tp @p ~-34 ~ ~");
+		ctx.waitTicks(20);
+	}
+
+	/** Blocks between where the world and where the player's own game have the player. */
+	private double apart() {
+		var mc = net.minecraft.client.Minecraft.getInstance();
+		return mc.player.position().distanceTo(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position());
 	}
 
 	private void drone() {

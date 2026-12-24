@@ -17,8 +17,8 @@ import net.minecraft.util.Util;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The shutter. On request the OS window is genuinely resized to the chosen output
- * resolution ({@link Framing}), {@link WindowSizeMixin} keeps the reported size in step,
+ * The shutter. On request {@link WindowSizeMixin} reports the chosen output resolution ({@link Framing}) as the window's
+ * size, so the game draws at it; the real window is never touched (it grew to the photo's size up to 1.1.1, issue 1),
  * and the frame is grabbed at the end of {@code renderFrame}, and written to {@code <gameDir>/photos/}
  * (Shot tab, Save To).
  *
@@ -51,9 +51,6 @@ public final class PhotoCapture {
 	private static int resizeWaitFrames = 0;
 	private static final int MAX_RESIZE_WAIT_FRAMES = 200;
 
-	private static int savedWinW = 0;
-	private static int savedWinH = 0;
-	private static boolean windowResized = false;
 
 	// --- long exposure: the frozen world is stepped by exactly the shutter's worth of ticks ---
 	private static boolean longExposure = false;
@@ -111,7 +108,7 @@ public final class PhotoCapture {
 	}
 
 	public static void request() {
-		if (phase != IDLE) {
+		if (phase != IDLE || !FilterSession.isActive()) {
 			return;
 		}
 		if (PhotoModeSession.noLensAttached()) {
@@ -124,11 +121,14 @@ public final class PhotoCapture {
 			return;
 		}
 		cardWriter = PhotoModeSession.cardWriter();
+		cardEraser = cardWriter == null ? null : PhotoModeSession.cardEraser();
+		progressAt = System.currentTimeMillis();
 		CameraSounds.shutter(PhotoModeSession.deviceItem());
 		// The world stands still from the press until the photo is done: the resize, the settling and every frame of a
 		// bracket take real time, and the sun, the clouds and the mobs must not move on from the moment that was
 		// clicked. A long exposure steps it forward by its own exact ticks (see beginFrame).
-		Freeze.serverFrozen(true);
+		boolean still = Freeze.worldFrozen() || Freeze.frozenByPlayer();
+		Freeze.holdForShot();
 		frozeForShot = true;
 		double sec = FilterSession.getShutterSeconds();
 		bracketEvs = bracketing() ? Bracket.offsets() : null;   // a bracket takes the place of a long exposure
@@ -140,8 +140,8 @@ public final class PhotoCapture {
 			subFrames = Math.max(subFrames, 18);   // smoother sweep, and the pack's dither averages out
 		}
 		exposureSeconds = sec;
-		// Freeze Time was on already: the world stays as it is, only the camera's own shake blurs
-		totalExposureTicks = longExposure && !Freeze.worldFrozen() ? LongExposure.totalTicks(sec) : 0;
+		// Freeze Time (or the player's own /tick freeze) was on already: the world stays as it is, only the camera's own shake blurs
+		totalExposureTicks = longExposure && !still ? LongExposure.totalTicks(sec) : 0;
 		ticksSteppedSoFar = 0;
 		waitingForStep = false;
 		stacked = 0;
@@ -159,7 +159,6 @@ public final class PhotoCapture {
 		packNeedsSettle = ShaderPackCompat.shaderPackActive()
 				&& (live == null || live.width != planW || live.height != planH);
 		resizeWaitFrames = 0;
-		windowResized = false;
 		warmupLeft = packNeedsSettle ? packSettleFrames : bracketEvs != null ? 8 : 3;
 		readbackInFlight = false;
 		sampleThisFrame = false;
@@ -173,6 +172,9 @@ public final class PhotoCapture {
 
 	/** Where this shot's files are noted down (see {@link PhotoModeSession#cardWriter}); null = no card. */
 	private static volatile java.util.function.Function<String, com.itsthejimjam.realcamera.card.CardPayloads.Taken> cardWriter;
+
+	/** Takes a name off that card again; null = no card. */
+	private static volatile java.util.function.Function<String, com.itsthejimjam.realcamera.card.CardPayloads.Erase> cardEraser;
 
 	/** Photos the next press writes (the RAW file beside a photo is part of it). */
 	private static int filesPerShot() {
@@ -278,13 +280,13 @@ public final class PhotoCapture {
 		return (float) exposureSeconds;
 	}
 
-	/** Real window size before the capture resize (0 if not resized yet / fullscreen). */
+	/** The window's real size while a photo is taken ({@code Window} then answers with the photo's); 0 at other times. */
 	public static int savedWindowWidth() {
-		return phase != IDLE ? realW : savedWinW;
+		return phase != IDLE ? realW : 0;
 	}
 
 	public static int savedWindowHeight() {
-		return phase != IDLE ? realH : savedWinH;
+		return phase != IDLE ? realH : 0;
 	}
 
 	/** The window as it was when the photo was asked for: the field of view of every frame of the photo is worked
@@ -547,36 +549,8 @@ public final class PhotoCapture {
 		return planSs;
 	}
 
-	public static void ensureWindowSized() {
-		if (phase == IDLE || windowResized) {
-			return;
-		}
-		windowResized = true;
-		Window w = Minecraft.getInstance().getWindow();
-		// Record the real size even in fullscreen — the framebuffer is still spoofed to
-		// the capture size, and a restore needs the original.
-		savedWinW = w.getScreenWidth();
-		savedWinH = w.getScreenHeight();
-		if (Mc.fullscreen(w)) {
-			return;
-		}
-		GLFW.glfwSetWindowSize(Input.window(), overrideWidth(), overrideHeight());
-	}
-
-	private static void restoreWindow() {
-		if (savedWinW <= 0) {
-			return;
-		}
-		Window w = Minecraft.getInstance().getWindow();
-		if (!Mc.fullscreen(w)) {
-			GLFW.glfwSetWindowSize(Input.window(), savedWinW, savedWinH);
-		}
-		savedWinW = 0;
-		savedWinH = 0;
-	}
-
 	/** Called from the effect-chain hooks once the chain has run at the full capture
-	 *  size (and, on the shader-pack path, with the real OS window caught up too). */
+	 *  size. */
 	public static void markChainReady() {
 		if (phase == RESIZING || phase == DEVELOP || (phase == EXPOSING && bracketEvs != null)) {
 			chainReady = true;
@@ -590,6 +564,20 @@ public final class PhotoCapture {
 	 *  that one frame and never bake it into the accumulated image. */
 	public static void beginFrame() {
 		sampleThisFrame = false;
+		if (menuInTheWay()) {
+			return;
+		}
+		if (phase != IDLE) {
+			int now = java.util.Objects.hash(phase, grabQueued, stacked, warmupLeft, waitFrames, packSettled, resizeWaitFrames, bracketIdx, tIndex, tSettle);
+			if (now != progress) {
+				progress = now;
+				progressAt = System.currentTimeMillis();
+			} else if (System.currentTimeMillis() - progressAt > STUCK_MS) {
+				PhotoControls.LOGGER.error("[Photo Mode] photo stuck in step {} ({} of {} frames), given up", phase, stacked, subFrames);
+				cancel("Photo cancelled: nothing happened for " + STUCK_MS / 1000 + " seconds");
+				return;
+			}
+		}
 		if (phase != EXPOSING || !longExposure || readbackInFlight
 				|| stacked >= subFrames || warmupLeft > 0) {
 			return;
@@ -613,10 +601,41 @@ public final class PhotoCapture {
 		sampleThisFrame = true;
 	}
 
+	/** A photo that gets no further is given up after this long (this mod's choice): the world stands still while it is taken. */
+	private static final long STUCK_MS = 30_000L;
+	private static int progress;
+	private static long progressAt;
+
+	/** The pause menu, the chat ...: it would be in the picture, and a paused world never gets to the end of an exposure. */
+	private static boolean menuInTheWay() {
+		if (phase == IDLE || grabQueued) {
+			return false;
+		}
+		var screen = Mc.screen();
+		if (screen == null || screen instanceof SettingsPanelScreen) {
+			return false;
+		}
+		cancel("Photo cancelled: a menu was opened");
+		return true;
+	}
+
+	/** The finished picture is being read: this photo is as good as saved. */
+	public static boolean grabbed() {
+		return grabQueued;
+	}
+
+	/** Drop the photo being taken and say why; the camera stays up. */
+	public static void cancel(String why) {
+		if (phase != IDLE) {
+			reset();
+			Toast.error(why);
+		}
+	}
+
 	/** Called at the end of {@code renderFrame}. Drives the state machine: wait for the
 	 *  resize, run the exposure or the bracket, then grab. */
 	public static void tick(RenderTarget mainTarget) {
-		if (phase == IDLE || mainTarget == null) {
+		if (phase == IDLE || mainTarget == null || menuInTheWay()) {   // (before 26.1 a key opens its menu between beginFrame and here)
 			return;
 		}
 		boolean atSize = mainTarget.width == overrideWidth() && mainTarget.height == overrideHeight();
@@ -694,8 +713,13 @@ public final class PhotoCapture {
 					return; // the world is still stepping to this sub-frame, see beginFrame()
 				}
 				readbackInFlight = true;
+				String shot = shotStem;
 				try {
 					Mc.screenshot(mainTarget, 1, image -> {
+						if (phase != EXPOSING || shot != shotStem) {   // that photo was dropped meanwhile
+							image.close();
+							return;
+						}
 						try (image) {
 							STACK.add(image);
 						} catch (Throwable t) {
@@ -856,7 +880,7 @@ public final class PhotoCapture {
 	private static void releaseWorld() {
 		if (frozeForShot) {
 			frozeForShot = false;
-			Freeze.serverFrozen(Freeze.worldFrozen());
+			Freeze.releaseAfterShot();
 		}
 		bracketEvs = null;
 		bracketBiasEv = 0.0f;
@@ -868,7 +892,7 @@ public final class PhotoCapture {
 		}
 		int f = GpuMemory.freeMb();
 		freeLowMb = f >= 0 ? Math.min(freeLowMb, f) : freeLowMb;
-		long extra = (long) w * h - (long) savedWinW * savedWinH;
+		long extra = (long) w * h - (long) realW * realH;
 		double measured = extra > 0 ? (freeBeforeMb - freeLowMb) * 1048576.0 / extra : 0.0;
 		if (planPack && !tiled && extra > 1_000_000L && measured > 32.0) {
 			learnedPack = Math.min(measured, 4096.0);
@@ -936,6 +960,7 @@ public final class PhotoCapture {
 				HdrMerge.addFrame(w, h, raw);
 				if (last) {
 					hdrFile.getParentFile().mkdirs();
+					noted(hdrFile);
 					HdrMerge.finishAsync(hdrFile, exif, () -> {
 						saved(hdrFile);
 						Minecraft mc = Minecraft.getInstance();
@@ -954,13 +979,15 @@ public final class PhotoCapture {
 		try {
 			Mc.screenshot(mainTarget, 1, image -> {
 				readbackInFlight = false;
+				Runnable failed = noted(file);
 				Util.ioPool().execute(() -> {
 					try (image) {
 						file.getParentFile().mkdirs();
 						PngWriter.writeJpeg(file, image, exif, 0.95f);
 						saved(file);
-					} catch (Exception e) {
+					} catch (Throwable e) {   // also out of memory: the name must come off the card
 						PhotoControls.LOGGER.error("[Photo Mode] failed to save bracket frame", e);
+						failed.run();
 					}
 				});
 			});
@@ -984,15 +1011,51 @@ public final class PhotoCapture {
 		return (cardWriter != null ? "On the memory card: " : "Saved ") + file.getName();
 	}
 
-	private static void saved(File file) {
-		var writer = cardWriter;
-		if (writer != null) {
-			Minecraft.getInstance().execute(() -> {
-				if (Minecraft.getInstance().getConnection() != null) {
-					ClientPlayNetworking.send(writer.apply(file.getName()));
-				}
-			});
+	/** Photo files still being written. */
+	private static final java.util.Set<File> WRITING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	/** Not on the game's thread: wait until this photo is wholly on the disk (at most a minute). */
+	public static void awaitWritten(File file) {
+		for (int n = 0; n < 1200 && WRITING.contains(file); n++) {
+			try {
+				Thread.sleep(50L);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return;
+			}
 		}
+	}
+
+	/**
+	 * A photo is about to be written: its name goes on the card at once, while the camera that took it is still there. (Up to
+	 * 1.1.1 only when it was written: the world left or another camera raised in those seconds lost it.) Returns what to do if
+	 * the writing fails.
+	 */
+	private static Runnable noted(File file) {
+		WRITING.add(file);
+		var writer = cardWriter;
+		var eraser = cardEraser;
+		if (writer != null) {
+			toWorld(() -> ClientPlayNetworking.send(writer.apply(file.getName())));
+		}
+		return () -> {
+			WRITING.remove(file);
+			if (eraser != null) {
+				toWorld(() -> ClientPlayNetworking.send(eraser.apply(file.getName())));
+			}
+		};
+	}
+
+	private static void toWorld(Runnable send) {
+		Minecraft.getInstance().execute(() -> {
+			if (Minecraft.getInstance().getConnection() != null) {
+				send.run();
+			}
+		});
+	}
+
+	private static void saved(File file) {
+		WRITING.remove(file);
 		lastSaved = file;
 		savedCount++;
 	}
@@ -1048,9 +1111,13 @@ public final class PhotoCapture {
 				FilterSession.getShutterLabel().replace('/', '-').replace("\"", ""), FilterSession.getIso());
 		File rawFile = wantsRawFile() ? new File(shotDir(), shotStem + "_" + tag + "_RAW.png") : null;
 		PngWriter.Exif exif = exif(0.0f);
+		String shot = shotStem;
 
 		if (ss == 1 && Photo16.on() && doubleExposure == 0 && Photo16.ready(mainTarget.width, mainTarget.height)) {
 			Photo16.read(rgb -> {
+				if (shot != shotStem) {
+					return;   // the camera went down and another photo has begun
+				}
 				finishCapture();
 				saveRaw(rawFile, exif);
 				save16(rgb, outW, outH, modeNote, note, tag);
@@ -1058,6 +1125,10 @@ public final class PhotoCapture {
 			return;
 		}
 		Mc.screenshot(mainTarget, ss, image -> {
+			if (shot != shotStem) {
+				image.close();
+				return;
+			}
 			finishCapture();
 			saveRaw(rawFile, exif);
 			save(image, outW, outH, modeNote, note, tag);
@@ -1241,6 +1312,8 @@ public final class PhotoCapture {
 				named = new File(dir, stamp + "_" + n + ".png");
 			}
 			File file = named;
+			Runnable failed = noted(file);
+			String done = savedText(file);
 			Util.ioPool().execute(() -> {
 				try (image) {
 					if (first != null) {
@@ -1255,9 +1328,10 @@ public final class PhotoCapture {
 					dir.mkdirs();
 					image.writeToFile(file);
 					saved(file);
-					mc.execute(() -> announce(mc, note.isEmpty() ? savedText(file) + modeNote : note));
-				} catch (Exception e) {
+					mc.execute(() -> announce(mc, note.isEmpty() ? done + modeNote : note));
+				} catch (Throwable e) {   // also out of memory: the name must come off the card
 					PhotoControls.LOGGER.error("[Photo Mode] failed to save photo", e);
+					failed.run();
 					mc.execute(() -> announce(mc, "Saving failed: " + file.getName()));
 				}
 			});
@@ -1287,14 +1361,17 @@ public final class PhotoCapture {
 			named = new File(dir, stamp + "_" + n + ".png");
 		}
 		File file = named;
+		Runnable failed = noted(file);
+		String done = savedText(file);
 		Util.ioPool().execute(() -> {
 			try {
 				dir.mkdirs();
 				Photo16.writePng(file, rgb, w, h);
 				saved(file);
-				mc.execute(() -> announce(mc, note.isEmpty() ? savedText(file) + modeNote : note));
-			} catch (Exception e) {
+				mc.execute(() -> announce(mc, note.isEmpty() ? done + modeNote : note));
+			} catch (Throwable e) {
 				PhotoControls.LOGGER.error("[Photo Mode] failed to save photo", e);
+				failed.run();
 				mc.execute(() -> announce(mc, "Saving failed: " + file.getName()));
 			}
 		});
@@ -1302,13 +1379,13 @@ public final class PhotoCapture {
 
 	/** Runs in the screenshot callback: tear the capture state down. */
 	private static void finishCapture() {
-		Photo16.forget();
+		Photo16.free();
 		closeBig();
 		releaseWorld();
 		FilterSession.setColorViewOverride(null);
 		closeStackView();
+		closeStackTex();
 		STACK.reset();
-		restoreWindow();
 		phase = IDLE;
 		grabQueued = false;
 		longExposure = false;
@@ -1320,14 +1397,13 @@ public final class PhotoCapture {
 		HdrCapture.release();
 		FilterSession.setColorViewOverride(null);
 		closeStackView();
+		closeStackTex();
 		STACK.reset();
-		restoreWindow();
 		phase = IDLE;
 		grabQueued = false;
 		chainReady = false;
 		waitFrames = 0;
 		resizeWaitFrames = 0;
-		windowResized = false;
 		stacked = 0;
 		readbackInFlight = false;
 		sampleThisFrame = false;

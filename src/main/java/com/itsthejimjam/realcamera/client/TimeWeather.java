@@ -242,6 +242,8 @@ public final class TimeWeather {
 		var server = Minecraft.getInstance().getSingleplayerServer();
 		if (server == null) {
 			rateChanged = false;
+			//? if <1.20.3
+			/*PmTickRate.forget();*/
 			return;
 		}
 		double f = SLOW_RATES[slow];
@@ -277,6 +279,12 @@ public final class TimeWeather {
 			savedThunder = l.getThunderLevel(1.0f);
 		}
 		if (l != null && weather != 0 && i == 0) {
+			var server = Minecraft.getInstance().getSingleplayerServer();
+			var world = server == null ? null : server.getLevel(l.dimension());
+			if (world != null) {   // the rain may have stopped or begun meanwhile
+				savedRain = world.getRainLevel(1.0f);
+				savedThunder = savedRain > 0.0f ? world.getThunderLevel(1.0f) / savedRain : savedThunder;   // the game's own answer is thunder x rain
+			}
 			l.setRainLevel(savedRain);
 			l.setThunderLevel(savedThunder);
 		}
@@ -302,6 +310,7 @@ public final class TimeWeather {
 	}
 
 	public static void onClose() {
+		runHeld = false;   // else the next tick would freeze the world with no camera up to let it go
 		setWeatherIndex(0);
 		offset = 0L;
 		typed = null;

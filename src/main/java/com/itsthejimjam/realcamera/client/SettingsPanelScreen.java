@@ -745,6 +745,15 @@ public final class SettingsPanelScreen extends Screen {
 		return out;
 	}
 
+	/** The camera went down behind this (its stand was broken, the player died ...). */
+	@Override
+	public void tick() {
+		super.tick();
+		if (!FilterSession.isActive()) {
+			onClose();
+		}
+	}
+
 	@Override
 	public boolean isPauseScreen() {
 		return false;
@@ -1258,6 +1267,11 @@ public final class SettingsPanelScreen extends Screen {
 				Toast.show("All settings reset");
 			}
 			case 1 -> {
+				if (isTab("Editor")) {   // these two have their rows in the side window, not in cells
+					Editor.resetAll();
+				} else if (isTab("Time / Weather")) {
+					TimeWeather.resetPage();
+				}
 				for (Cell c : pageCells()) {
 					if (!c.button() && !keptOnPageReset(c)) {
 						c.reset();

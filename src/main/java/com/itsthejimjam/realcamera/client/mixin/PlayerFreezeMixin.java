@@ -55,7 +55,9 @@ public class PlayerFreezeMixin {
 	private void realcamera$pinPlayer(CallbackInfo ci) {
 		// Only pin the character in DRONE mode (they stand in for the detached camera).
 		// In CAMERA mode the character physically walks the scene.
-		if (PhotoModeSession.isDrone() && realcamera$isPhotoPlayer()) {
+		// Not when the world itself moves them (a teleport, a portal): the game answers such a message with where the player is.
+		if (PhotoModeSession.isDrone() && realcamera$isPhotoPlayer() && PhotoModeSession.isSessionPlayer((Entity) (Object) this)
+				&& !PhotoModeSession.worldMoves) {
 			ci.cancel();
 		}
 	}

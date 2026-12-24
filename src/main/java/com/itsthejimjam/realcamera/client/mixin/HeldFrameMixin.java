@@ -49,5 +49,15 @@ public class HeldFrameMixin {
 		GpuTextureView held = HeldFrame.shown();
 		return held != null ? (Object) held.texture().glId() : shown;
 	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "_blitToScreen", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+	private int realcamera$windowWidth(int w) {
+		return (Object) this == Minecraft.getInstance().getMainRenderTarget() ? HeldFrame.windowWidth(w) : w;
+	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyVariable(method = "_blitToScreen", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+	private int realcamera$windowHeight(int h) {
+		return (Object) this == Minecraft.getInstance().getMainRenderTarget() ? HeldFrame.windowHeight(h) : h;
+	}
 	*///?}
 }

@@ -372,9 +372,20 @@ public final class Ui {
 		}
 	}
 
+	/** The menu font has the letters of English only: a folder or key with others in its name is drawn in the game's own font. */
+	private static boolean otherLetters(String s) {
+		for (int i = 0; i < s.length(); i++) {
+			char c = s.charAt(i);
+			if (c >= ADV.length || c > 126 && ADV[c] <= 0.0f) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static float textW(String s, float size) {
 		ensureFont();
-		if (!fontReady) {
+		if (!fontReady || otherLetters(s)) {
 			return Minecraft.getInstance().font.width(s) * size / 9.0f;
 		}
 		float wsum = 0.0f;
@@ -395,7 +406,7 @@ public final class Ui {
 		if (s.isEmpty() || (color >>> 24) == 0) {
 			return;
 		}
-		if (!fontReady) {
+		if (!fontReady || otherLetters(s)) {
 			push(gr);
 			translate(gr, x, y);
 			scale(gr, size / 9.0f, size / 9.0f);

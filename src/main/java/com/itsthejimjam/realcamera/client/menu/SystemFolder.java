@@ -54,7 +54,60 @@ public final class SystemFolder {
 			[Console]::Write([RdcFolder]::Pick($top.Handle, $env:RDC_FOLDER))
 			""";
 
+	/** The same for one file, to open or to save as. */
+	private static final String WINDOWS_FILE = """
+			$ErrorActionPreference = 'Stop'
+			[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+			Add-Type -AssemblyName System.Windows.Forms
+			[System.Windows.Forms.Application]::EnableVisualStyles()
+			$top = New-Object System.Windows.Forms.Form
+			$top.TopMost = $true; $top.ShowInTaskbar = $false; $top.FormBorderStyle = 'None'; $top.Opacity = 0; $top.StartPosition = 'CenterScreen'
+			$top.Size = New-Object System.Drawing.Size 1, 1
+			$d = New-Object ('System.Windows.Forms.' + $env:RDC_KIND + 'FileDialog')
+			$d.Title = $env:RDC_TITLE; $d.Filter = $env:RDC_FILTER; $d.InitialDirectory = $env:RDC_FOLDER; $d.FileName = $env:RDC_NAME
+			$top.Show(); $top.Activate()
+			if ($d.ShowDialog($top) -eq 'OK') { [Console]::Write($d.FileName) }
+			""";
+
 	private SystemFolder() {
+	}
+
+	/**
+	 * One file, in the system's own window as {@link #pick} does it. {@code start}: the folder to begin in, or for {@code save} the
+	 * file offered. {@code ends}: "pmrecipe", "cube". {@code otherwise} runs on the game's thread when there is no such window.
+	 */
+	public static void pickFile(boolean save, String title, String label, File start, Consumer<File> got, Runnable otherwise, String... ends) {
+		if (open) {
+			return;
+		}
+		File at = start.getAbsoluteFile().toPath().normalize().toFile();
+		File folder = save ? at.getParentFile() : at;
+		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+		List<String> command;
+		if (!use) {
+			otherwise.run();
+			return;
+		} else if (os.startsWith("windows")) {
+			command = List.of("powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command", WINDOWS_FILE.replace("\r", ""));
+		} else if (os.contains("mac")) {
+			command = save ? List.of("osascript", "-e", "on run a", "-e",
+							"POSIX path of (choose file name with prompt (item 1 of a) default location (POSIX file (item 2 of a)) default name (item 3 of a))",
+							"-e", "end run", title, folder.getPath(), at.getName())
+					: List.of("osascript", "-e", "on run a", "-e",
+							"POSIX path of (choose file with prompt (item 1 of a) default location (POSIX file (item 2 of a)))",
+							"-e", "end run", title, folder.getPath());
+		} else {
+			var zenity = new java.util.ArrayList<>(List.of("zenity", "--file-selection", "--title=" + title,
+					"--filename=" + (save ? at.getPath() : folder.getPath() + File.separator),
+					"--file-filter=" + label + " | *." + String.join(" *.", ends)));
+			if (save) {
+				zenity.add("--save");
+				zenity.add("--confirm-overwrite");
+			}
+			command = zenity;
+		}
+		window(command, java.util.Map.of("RDC_FOLDER", folder.getPath(), "RDC_KIND", save ? "Save" : "Open", "RDC_TITLE", title,
+				"RDC_NAME", save ? at.getName() : "", "RDC_FILTER", label + "|*." + String.join(";*.", ends)), got, otherwise);
 	}
 
 	/** {@code got} hears of the folder on the game's thread, and nothing when the window was closed. */
@@ -69,14 +122,18 @@ public final class SystemFolder {
 			inGame(from, got);
 			return;
 		}
-		open = true;
 		Toast.show("Pick a folder in the window that opens");
+		window(command, java.util.Map.of("RDC_FOLDER", from.getPath()), got, () -> inGame(from, got));
+	}
+
+	private static void window(List<String> command, java.util.Map<String, String> told, Consumer<File> got, Runnable otherwise) {
+		open = true;
 		Thread t = new Thread(() -> {
 			String path = null;   // "" = closed without picking
 			try {
-				path = run(command, from);
+				path = run(command, told);
 			} catch (IOException | RuntimeException e) {
-				PhotoMode.LOGGER.warn("[Photo Mode] the system's folder window did not open", e);
+				PhotoMode.LOGGER.warn("[Photo Mode] the system's file window did not open", e);
 			} catch (InterruptedException e) {
 				path = "";
 			}
@@ -84,12 +141,12 @@ public final class SystemFolder {
 			Minecraft.getInstance().execute(() -> {
 				open = false;
 				if (answer == null) {
-					inGame(from, got);
+					otherwise.run();
 				} else if (!answer.isEmpty()) {
 					got.accept(new File(answer));
 				}
 			});
-		}, "RDC folder window");
+		}, "RDC file window");
 		t.setDaemon(true);
 		t.start();
 	}
@@ -110,9 +167,9 @@ public final class SystemFolder {
 	}
 
 	/** The picked path, "" when the window was closed; throws when there was no window. */
-	static String run(List<String> command, File from) throws IOException, InterruptedException {
+	static String run(List<String> command, java.util.Map<String, String> told) throws IOException, InterruptedException {
 		ProcessBuilder b = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD);
-		b.environment().put("RDC_FOLDER", from.getPath());
+		b.environment().putAll(told);
 		Process p = b.start();
 		p.getOutputStream().close();
 		String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();

@@ -48,6 +48,7 @@
 		"ShutterMixin",
 		"SnowWeatherMixin",
 		"SpecialModelRenderersAccessor",
+		"TeleportMixin",
 		"TripodCameraMixin",
 		"WindowSizeMixin",
 		"WorldFreezeMixin"

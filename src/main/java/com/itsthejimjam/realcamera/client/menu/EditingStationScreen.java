@@ -144,6 +144,8 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		topRow = com.itsthejimjam.realcamera.client.Mc.clamp(topRow, 0, Math.max(0, rows() - ROWS));
 	}
 
+	private boolean printing;
+
 	private boolean onCard() {
 		return listed != NOTHING;
 	}
@@ -255,6 +257,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			return;
 		}
 		busy = true;
+		printing = true;
 		File file = PhotoEdit.shown(picked);
 		int wanted = size;
 		READER.execute(() -> {
@@ -267,6 +270,7 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 			byte[] ready = jpeg;
 			this.minecraft.execute(() -> {
 				busy = false;
+				printing = false;
 				if (!closed && ready != null) {
 					com.itsthejimjam.realcamera.client.print.PrintLink.send(new PrintPayloads.Make(menu.containerId, wanted, ready));
 				}
@@ -475,15 +479,20 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 					free() || menu.frame() >= dye ? LABEL : SHORT, false);
 		}
 		button(g, SIDE, ACTION_Y, ACTION_W, Component.translatable("gui.realcamera.edit").getString(), false, px != null && !busy, mx, my);
-		button(g, PRINT_X, ACTION_Y, ACTION_W, Component.translatable(busy ? "gui.realcamera.printing" : "gui.realcamera.print").getString(),
+		button(g, PRINT_X, ACTION_Y, ACTION_W, Component.translatable(printing ? "gui.realcamera.printing" : "gui.realcamera.print").getString(),
 				false, canPrint(), mx, my);
 		slotBox(g, x + CARD_X, y + CARD_Y);
 		ItemStack card = menu.card();
 		if (!MemoryCard.is(card)) {
 			g.text(this.font, Component.translatable("gui.realcamera.slot_card_or_camera"), x + CARD_X + 22, y + CARD_Y + 4, LABEL, false);
 		} else {
-			g.text(this.font, Component.literal(MemoryCard.photos(card).size() + " / " + MemoryCard.capacity(card)), x + CARD_X + 22,
-					y + CARD_Y + 4, MemoryCard.room(card) == 0 ? SHORT : TEXT, false);
+			String count = MemoryCard.photos(card).size() + " / " + MemoryCard.capacity(card);
+			float fit = Math.min(1.0f, (FORMAT_X - CARD_X - 24) / (float) this.font.width(count));   // "100 / 250" ran under the button
+			com.itsthejimjam.realcamera.client.Ui.push(g);
+			com.itsthejimjam.realcamera.client.Ui.translate(g, x + CARD_X + 22, y + CARD_Y + 8 - 4 * fit);
+			com.itsthejimjam.realcamera.client.Ui.scale(g, fit, fit);
+			g.text(this.font, count, 0, 0, MemoryCard.room(card) == 0 ? SHORT : TEXT, false);
+			com.itsthejimjam.realcamera.client.Ui.pop(g);
 			button(g, FORMAT_X, FORMAT_Y, FORMAT_W, Component.translatable(sureToFormat ? "gui.realcamera.remove_sure" : "gui.realcamera.format")
 					.getString(), sureToFormat, !photos.isEmpty(), mx, my);
 			button(g, SIDE, REMOVE_Y, SAVE_W, Component.translatable(System.currentTimeMillis() - saidAt < SAID_MS ? said

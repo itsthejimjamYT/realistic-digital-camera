@@ -38,7 +38,12 @@ public class PhotoEditScreen extends Screen {
 	private String opened;         // the settings as they were when this opened
 	private boolean saving;
 	private boolean closed;
-	private boolean warned;
+	private long warnedAt;         // when Escape said "not saved": it counts for as long as that is on the screen
+	private String beingSaved;
+	private boolean leaving;       // by the player's own wish, not closed by the game
+	/** Changes to a photo that were not saved when the game closed the station (pushed away, dead, the block gone): offered again. */
+	private static File draftOf;
+	private static String draft;
 	/** Ctrl+Z / Ctrl+Y: the settings before each change, newest first, and those that were undone. */
 	private final java.util.ArrayDeque<String> undo = new java.util.ArrayDeque<>();
 	private final java.util.ArrayDeque<String> redo = new java.util.ArrayDeque<>();
@@ -75,6 +80,12 @@ public class PhotoEditScreen extends Screen {
 		opened = Editor.write(false);
 		settled = opened;
 		seen = opened;
+		if (photo.equals(draftOf)) {
+			Editor.restore(draft);
+			Toast.show("Your unsaved changes are back");
+			draftOf = null;
+			draft = null;
+		}
 		var mc = net.minecraft.client.Minecraft.getInstance();   // added() comes before the screen is given its game before 1.21.11
 		var window = mc.getWindow();
 		int edge = com.itsthejimjam.realcamera.client.Mc.clamp(Math.max(window.getWidth(), window.getHeight()), 640, PREVIEW_EDGE);
@@ -107,6 +118,10 @@ public class PhotoEditScreen extends Screen {
 		closed = true;
 		WIN.release();
 		WIN.closeLists();
+		if (!leaving && !saving && opened != null && !Editor.write(false).equals(opened)) {
+			draftOf = photo;
+			draft = Editor.write(false);
+		}
 		Editor.endPhoto();
 		if (preview != null) {
 			com.itsthejimjam.realcamera.client.print.Textures.release(PICTURE);
@@ -134,7 +149,8 @@ public class PhotoEditScreen extends Screen {
 			return;
 		}
 		undo.push(settled);
-		if (undo.size() > UNDO_STEPS) {
+		// (a LUT is part of the settings, up to 4 MB of text: then fewer steps)
+		while (undo.size() > (now.length() > 200_000 ? 10 : UNDO_STEPS)) {
 			undo.removeLast();
 		}
 		redo.clear();
@@ -162,6 +178,7 @@ public class PhotoEditScreen extends Screen {
 	}
 
 	private void back() {
+		leaving = true;
 		boolean stillThere = this.minecraft.player != null && this.minecraft.player.containerMenu == station.getMenu();
 		com.itsthejimjam.realcamera.client.McWorld.setScreen(stillThere ? station : null);
 	}
@@ -172,8 +189,8 @@ public class PhotoEditScreen extends Screen {
 		if (saving) {
 			return;
 		}
-		if (!warned && !Editor.write(false).equals(opened)) {
-			warned = true;
+		if (System.currentTimeMillis() - warnedAt > 5000L && !Editor.write(false).equals(opened)) {
+			warnedAt = System.currentTimeMillis();
 			Toast.error("Not saved. Press again to leave without saving");
 			return;
 		}
@@ -188,6 +205,7 @@ public class PhotoEditScreen extends Screen {
 		}
 		saving = true;
 		String settings = Editor.photoSettings();
+		beingSaved = Editor.write(false);
 		EditingStationScreen.READER.execute(() -> {
 			try {
 				if (settings == null) {
@@ -204,15 +222,11 @@ public class PhotoEditScreen extends Screen {
 	}
 
 	private void develop(NativeImage pixels, String settings) {
-		if (closed) {
-			pixels.close();
-			return;
-		}
 		PhotoEdit full = null;
 		try {
 			full = new PhotoEdit(pixels);
 			PhotoEdit done = full;
-			if (!done.draw()) {
+			if (!(closed ? drawWith(done, settings) : done.draw())) {
 				throw new IllegalStateException("the effect is not there");
 			}
 			done.read(picture -> {
@@ -234,6 +248,25 @@ public class PhotoEditScreen extends Screen {
 		}
 	}
 
+	/** The station was closed by the game after Save was pressed: the settings are back in the Editor only for this. */
+	private static boolean drawWith(PhotoEdit photo, String settings) {
+		String other = Editor.editingPhoto() ? Editor.write(false) : null;
+		if (other == null) {
+			Editor.beginPhoto(settings);
+		} else {
+			Editor.restore(settings);
+		}
+		try {
+			return photo.draw();
+		} finally {
+			if (other == null) {
+				Editor.endPhoto();
+			} else {
+				Editor.restore(other);
+			}
+		}
+	}
+
 	private void finished() {
 		saving = false;
 		if (!closed) {
@@ -246,6 +279,10 @@ public class PhotoEditScreen extends Screen {
 		this.minecraft.execute(() -> {
 			saving = false;
 			Toast.error("The edited photo could not be saved");
+			if (closed) {
+				draftOf = photo;
+				draft = beingSaved;
+			}
 		});
 	}
 
@@ -466,7 +503,11 @@ public class PhotoEditScreen extends Screen {
 		KeyEvent event = new KeyEvent(keyCode, scanCode, modifiers);
 	*///?}
 		if (Input.key(event) == GLFW.GLFW_KEY_ESCAPE) {
-			onClose();
+			if (WIN.listOpen()) {
+				WIN.closeLists();
+			} else if (!Editor.closeMenu()) {
+				onClose();
+			}
 			return true;
 		}
 		boolean ctrl = (Input.mods(event) & 2) != 0 || Input.controlHeld();

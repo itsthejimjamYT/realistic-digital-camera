@@ -76,6 +76,7 @@ final class PhotoThumbs {
 			if (closed) {
 				return;
 			}
+			com.itsthejimjam.realcamera.client.PhotoCapture.awaitWritten(file);   // just taken
 			if (!file.isFile()) {   // on the card, but its file is gone or on another PC
 				mc.execute(() -> t.failed = true);
 				return;

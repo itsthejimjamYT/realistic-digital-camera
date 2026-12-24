@@ -136,7 +136,7 @@ public final class AutoFocus {
 			if (current == null) {
 				continue;
 			}
-			if (uniform == null) {
+			if (uniform == null || uniform.isClosed()) {   // closed with its chain: resource packs were reloaded
 				uniform = Mc.buffer(() -> "realcamera AfProbe",
 						GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, 16L);
 			}

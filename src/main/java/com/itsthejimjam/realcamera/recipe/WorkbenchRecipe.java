@@ -216,6 +216,14 @@ public class WorkbenchRecipe implements Recipe<CraftingInput> {
 				}
 			}
 		}
+		if (PhotoMode.isDrone(out)) {   // made from a camera with a card in it: the card is in the drone (WorkbenchMenu gives the glass back)
+			for (int n = 0; n < input.size(); n++) {
+				ItemStack card = PhotoMode.isCameraBody(input.getItem(n)) ? PhotoMode.loadoutCard(input.getItem(n)) : ItemStack.EMPTY;
+				if (!card.isEmpty()) {
+					PhotoMode.setLoadout(out, java.util.List.of(ItemStack.EMPTY, ItemStack.EMPTY, card));
+				}
+			}
+		}
 		return out;
 	}
 

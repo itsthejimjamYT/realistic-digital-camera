@@ -93,7 +93,7 @@ public final class WeatherParams {
 				if (current == buffer) {
 					return true;
 				}
-				if (buffer == null) {
+				if (buffer == null || buffer.isClosed()) {   // closed with its chain: resource packs were reloaded
 					buffer = Mc.buffer(
 							() -> "realcamera WeatherConfig",
 							GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST,

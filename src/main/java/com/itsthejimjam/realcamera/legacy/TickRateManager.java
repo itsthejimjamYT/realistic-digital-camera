@@ -19,6 +19,16 @@ public final class TickRateManager {
 	/** As the game's TickRateManager.runGameElements: decided once a tick in tick(), so a step runs one whole tick. */
 	private volatile boolean runGameElements = true;
 
+	/** The world is gone: the next one starts at the normal speed (these two are not made anew with a server, as the game's are). */
+	public static void forget() {
+		for (TickRateManager m : new TickRateManager[] {SERVER, CLIENT}) {
+			m.tickrate = 20.0f;
+			m.frozen = false;
+			m.frozenTicksToRun = 0;
+			m.runGameElements = true;
+		}
+	}
+
 	private TickRateManager(boolean server) {
 		this.server = server;
 	}

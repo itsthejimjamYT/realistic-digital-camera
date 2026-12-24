@@ -12,8 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * During a capture frame, report the chosen output resolution as the window size. The
  * game then resizes its main framebuffer and sets up the projection to match, so the
  * scene renders at full resolution regardless of the real window. {@code getScreenWidth}
- * / {@code getScreenHeight} stay truthful, so the capture can tell when the real OS
- * window has actually caught up.
+ * / {@code getScreenHeight} stay truthful. The real window is never resized (up to 1.1.1 it was with a shader pack: GitHub issue 1).
  */
 @Mixin(Window.class)
 public class WindowSizeMixin {

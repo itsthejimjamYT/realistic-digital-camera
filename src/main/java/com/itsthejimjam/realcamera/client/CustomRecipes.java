@@ -181,6 +181,38 @@ public final class CustomRecipes {
 		return (k >= 0 && k < SLOTS) ? k : -1;
 	}
 
+	/** A slot as one line of text, for a recipe file. */
+	static String text(int i) {
+		return new Gson().toJson(slot(i));
+	}
+
+	/** Take in a custom look from a recipe file: the slot of that name when it is unused or the same, else the first unused one.
+	 *  -1: all three hold looks of the player's own, which are never overwritten. */
+	static int adopt(String name, String text) {
+		Slot in = new Slot();
+		try {
+			in.adoptSanitised(new Gson().fromJson(text, Slot.class));
+		} catch (RuntimeException e) {
+			return -1;
+		}
+		int named = Math.max(0, java.util.Arrays.asList(SLOT_NAMES).indexOf(name));
+		Slot neutral = new Slot();
+		for (int k = 0; k < SLOTS; k++) {
+			int i = (named + k) % SLOTS;
+			neutral.name = in.name = slots[i].name;
+			String now = text(i);
+			if (now.equals(new Gson().toJson(in))) {
+				return i;
+			}
+			if (now.equals(new Gson().toJson(neutral))) {
+				slots[i].adoptSanitised(in);
+				dirty = true;
+				return i;
+			}
+		}
+		return -1;
+	}
+
 	private static Slot activeSlot() {
 		int k = editingSlot(FilterSession.getRecipeIndex());
 		return slots[k < 0 ? 0 : k];

@@ -117,10 +117,21 @@ public class WorkbenchMenu extends AbstractContainerMenu {
 		});
 	}
 
+	private void giveBack(ItemStack stack) {
+		//? if >=26.3 {
+		/*player.getInventory().placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);
+		*///?} else
+		player.getInventory().placeItemBackInInventory(stack);
+	}
+
 	private void onResultTaken() {
 		for (int i = 0; i < GRID; i++) {
 			ItemStack s = craft.getItem(i);
 			if (!s.isEmpty()) {
+				if (PhotoMode.isCameraBody(s) && player instanceof ServerPlayer) {   // its card went into the drone; lens and filter come back
+					giveBack(PhotoMode.loadoutLens(s).copy());
+					giveBack(PhotoMode.loadoutFilter(s).copy());
+				}
 				s.shrink(1);
 			}
 		}

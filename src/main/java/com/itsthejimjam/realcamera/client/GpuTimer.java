@@ -46,7 +46,10 @@ public final class GpuTimer {
 			//? if >=26.2 {
 			RenderSystem.getDevice().createCommandEncoder().writeTimestamp(pool, slot * 2);
 			//?} else if >=1.21.11 || <1.21.5 {
-			/*query[slot] = RenderSystem.getDevice().createCommandEncoder().timerQueryBegin();
+			/*if (org.lwjgl.opengl.GL15.glGetQueryi(org.lwjgl.opengl.GL33.GL_TIME_ELAPSED, org.lwjgl.opengl.GL15.GL_CURRENT_QUERY) != 0) {
+				return;   // the game measures this frame itself (F3): only one such query at a time
+			}
+			query[slot] = RenderSystem.getDevice().createCommandEncoder().timerQueryBegin();
 			*///?} else
 			/*query[slot] = GlQuery.begin();*/
 			open = true;
@@ -111,6 +114,9 @@ public final class GpuTimer {
 		}
 
 		static GlQuery begin() {
+			if (org.lwjgl.opengl.GL15.glGetQueryi(org.lwjgl.opengl.GL33.GL_TIME_ELAPSED, org.lwjgl.opengl.GL15.GL_CURRENT_QUERY) != 0) {
+				throw new IllegalStateException("the game measures this frame itself (F3)");   // begin() skips the frame
+			}
 			GlQuery q = new GlQuery(org.lwjgl.opengl.GL15.glGenQueries());
 			org.lwjgl.opengl.GL15.glBeginQuery(org.lwjgl.opengl.GL33.GL_TIME_ELAPSED, q.id);
 			return q;

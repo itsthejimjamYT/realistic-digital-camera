@@ -115,6 +115,7 @@ public final class Editor {
 			liveSettings = write(true);
 			liveChanged = changed;
 		}
+		edits++;
 		Map<String, Boolean> folds = new HashMap<>(FOLDED);
 		saved = new float[] {0, 0, 1, 1};
 		resetAll();
@@ -130,10 +131,14 @@ public final class Editor {
 		menuOpen = false;
 	}
 
+	/** Goes up as an edit screen opens and closes. */
+	private static int edits;
+
 	public static void endPhoto() {
 		if (saved == null) {
 			return;
 		}
+		edits++;
 		saved = null;
 		read(liveSettings, false);
 		picked = 0;
@@ -152,6 +157,13 @@ public final class Editor {
 		picked = Mc.clamp(was, 0, MASKS.size());
 		release();
 		menuOpen = false;
+	}
+
+	/** Close the "+" menu; false when it was not open. */
+	public static boolean closeMenu() {
+		boolean was = menuOpen;
+		menuOpen = false;
+		return was;
 	}
 
 	public static boolean editingPhoto() {
@@ -688,7 +700,7 @@ public final class Editor {
 				if (current == buffer) {
 					return true;
 				}
-				if (buffer == null) {
+				if (buffer == null || buffer.isClosed()) {   // closed with its chain: resource packs were reloaded
 					buffer = Mc.buffer(() -> "realcamera EditConfig",
 							GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, (long) SIZE);
 				}
@@ -1146,6 +1158,8 @@ public final class Editor {
 				curveDrag = -1;
 			} else if (hit >= 0) {
 				curveDrag = hit;
+			} else if (phase == 3) {
+				return;   // the middle button on an empty spot: nothing to delete, and no new point
 			} else if (L.curve.size() < 12) {
 				int at = 0;
 				while (at < L.curve.size() && L.curve.get(at)[0] < px) {
@@ -1359,6 +1373,10 @@ public final class Editor {
 		b.append("[photomode_recipe]\nversion=2\napp=minecraft\n\n[grade]\n");
 		b.append("recipe=").append(FilmParams.RECIPE_NAMES[Mc.clamp(FilterSession.getRecipeIndex(), 0,
 				FilmParams.RECIPE_NAMES.length - 1)]).append('\n');
+		int own = CustomRecipes.editingSlot(FilterSession.getRecipeIndex());
+		if (own >= 0 && !withUi) {
+			b.append("custom=").append(CustomRecipes.text(own)).append('\n');   // the name alone is another look on another PC
+		}
 		b.append("strength=").append(FilterSession.strengthIndex()).append('\n');
 		b.append("tweaks=").append(TWEAK[0]).append(',').append(TWEAK[1]).append(',').append(TWEAK[2]).append(',')
 				.append(TWEAK[3]).append(',').append(TWEAK[4]).append('\n');
@@ -1493,6 +1511,15 @@ public final class Editor {
 		cubeName = newCube == null ? "" : kv.getOrDefault("lut.name", "LUT");
 		if (withRecipe) {
 			String name = kv.getOrDefault("grade.recipe", "");
+			if (kv.containsKey("grade.custom")) {
+				int slot = CustomRecipes.adopt(name, kv.get("grade.custom"));
+				if (slot < 0) {
+					noSlot = true;
+					name = "";
+				} else {
+					name = CustomRecipes.slotName(slot);
+				}
+			}
 			for (int i = 0; i < FilmParams.RECIPE_NAMES.length; i++) {
 				if (FilmParams.RECIPE_NAMES[i].equals(name)) {
 					FilterSession.setRecipeIndex(i);
@@ -1574,32 +1601,40 @@ public final class Editor {
 	}
 
 	public static boolean saveTo(File f) {
+		return saveTo(f, write(false));
+	}
+
+	private static boolean saveTo(File f, String text) {
 		try {
-			Files.writeString(f.toPath(), write(false), StandardCharsets.UTF_8);
+			Files.writeString(f.toPath(), text, StandardCharsets.UTF_8);
 			return true;
 		} catch (Exception e) {
 			return false;
 		}
 	}
 
+	private static boolean noSlot;
+
 	public static String loadFrom(File f) {
+		noSlot = false;
 		if (f.getName().toLowerCase(Locale.ROOT).endsWith(".cube")) {
 			String err = readCube(f);
 			return err == null ? "Loaded LUT " + f.getName() : err;
 		}
 		try {
 			String err = read(Files.readString(f.toPath(), StandardCharsets.UTF_8), saved == null);
-			return err == null ? "Loaded recipe " + f.getName() : err;
+			return err != null ? err : noSlot ? "Loaded, but not its film recipe: Custom 1, 2 and 3 are all in use" : "Loaded recipe " + f.getName();
 		} catch (Exception e) {
 			return "Could not read the recipe file";
 		}
 	}
 
 	public static void exportDialog() {
+		String text = write(false);   // as it is now: the game runs on while the window is open
 		try {
 			Dialogs.save("Save photo recipe", "Photo recipe (*.pmrecipe)", new File(recipeDir(), "Look.pmrecipe"), got -> {
 				File f = got.getName().endsWith(".pmrecipe") ? got : new File(got.getPath() + ".pmrecipe");
-				Toast.show(saveTo(f) ? "Saved recipe " + f.getName() : "Could not save the recipe");
+				Toast.show(saveTo(f, text) ? "Saved recipe " + f.getName() : "Could not save the recipe");
 			}, "pmrecipe");
 		} catch (Throwable t) {
 			Toast.show("Could not open the recipe file picker");
@@ -1607,9 +1642,14 @@ public final class Editor {
 	}
 
 	public static void importDialog() {
+		int forEdit = edits;
 		try {
 			Dialogs.open("Import recipe or 3D LUT", "Recipe or LUT (*.pmrecipe;*.cube)", recipeDir(),
-					got -> Toast.show(loadFrom(got)), "pmrecipe", "cube");
+					got -> {
+						if (forEdit == edits) {   // else an edit screen was closed or opened meanwhile: it is not for that
+							Toast.show(loadFrom(got));
+						}
+					}, "pmrecipe", "cube");
 		} catch (Throwable t) {
 			Toast.show("Could not open the recipe file picker");
 		}

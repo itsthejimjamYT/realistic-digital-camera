@@ -76,7 +76,8 @@ public record Print(UUID photo, int pixelW, int pixelH, int size, String by, lon
 
 	/** What can go in the station's frame slot: any dye, any block. */
 	public static boolean isFrame(net.minecraft.world.item.ItemStack stack) {
-		return dyeOf(stack) != null || stack.getItem() instanceof net.minecraft.world.item.BlockItem;
+		return dyeOf(stack) != null || stack.getItem() instanceof net.minecraft.world.item.BlockItem
+				&& stack.getItem().canFitInsideContainerItems();   // not a shulker box: it would go with everything in it
 	}
 
 	/** The colour of a dye, null for anything else. */

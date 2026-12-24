@@ -182,6 +182,11 @@ public class PhotoModeClient implements ClientModInitializer {
 		}
 		ItemStack held = player.getItemInHand(hand);
 
+		if (hand == net.minecraft.world.InteractionHand.OFF_HAND && PhotoMode.hasLoadout(held)) {
+			// its card, its lens and its menu are all looked for in the main hand: from here it flew but could not take a photo
+			Toast.show("Hold the " + (PhotoMode.isDrone(held) ? "drone" : "camera") + " in your main hand");
+			return InteractionResult.SUCCESS;
+		}
 		if (PhotoMode.isDrone(held)) {
 			if (player.isShiftKeyDown()) {
 				return InteractionResult.SUCCESS; // server opens its card slot

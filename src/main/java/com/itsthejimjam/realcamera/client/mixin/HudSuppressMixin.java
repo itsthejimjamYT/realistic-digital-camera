@@ -60,7 +60,10 @@ public class HudSuppressMixin {
 					"renderSelectedItemName(Lnet/minecraft/client/gui/GuiGraphics;I)V", "renderEffects"},
 			*///?} else if >=26.1 {
 			method = {"extractCrosshair", "extractHotbarAndDecorations", "extractEffects"},
-			//?} else if >=1.20.5 {
+			//?} else if >=1.20.5 && <1.21.8 {
+			/*// (the level's number is a layer of its own here, from 1.21.6 on part of the hotbar's)
+			method = {"renderCrosshair", "renderHotbarAndDecorations", "renderExperienceLevel", "renderEffects"},
+			*///?} else if >=1.20.5 {
 			/*method = {"renderCrosshair", "renderHotbarAndDecorations", "renderEffects"},
 			*///?} else {
 			/*method = {"renderCrosshair", "renderHotbar", "renderJumpMeter", "renderExperienceBar", "renderPlayerHealth",

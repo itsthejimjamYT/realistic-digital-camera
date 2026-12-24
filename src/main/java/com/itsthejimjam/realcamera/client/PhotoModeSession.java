@@ -526,6 +526,9 @@ public final class PhotoModeSession {
 		// The world keeps ticking while you shoot — mobs move, water flows, time passes.
 		// (A photo holds it while it is taken; a long exposure steps it tick by tick.)
 		active = true;
+		leaveAfterShot = false;
+		bodyMovedFar = false;
+		lastBody = null;
 		sessionPlayer = mc.player;
 		FilterSession.enter();
 		wasUseKeyDown = mc.options.keyUse.isDown();
@@ -556,8 +559,17 @@ public final class PhotoModeSession {
 			camera.copyFrom(mc.player);
 			Vec3 eye = mc.player.getEyePosition();
 			Vec3 back = mc.player.getLookAngle().scale(-2.6);
-			camera.placeAt(eye.x + back.x, eye.y + back.y + 0.6, eye.z + back.z,
-					mc.player.getYRot(), mc.player.getXRot());
+			// from the player's eyes (the drone's are 0.4 up) back to its place, as far as nothing is in the way: it once started inside the wall
+			Vec3 from = new Vec3(eye.x, eye.y - 0.4, eye.z), way = new Vec3(back.x, back.y + 1.0, back.z), at = from;
+			for (int i = 1; i <= 26; i++) {
+				Vec3 next = from.add(way.scale(i / 26.0));
+				camera.placeAt(next.x, next.y, next.z, mc.player.getYRot(), mc.player.getXRot());
+				if (!mc.level.noCollision(camera)) {
+					break;
+				}
+				at = next;
+			}
+			camera.placeAt(at.x, at.y, at.z, mc.player.getYRot(), mc.player.getXRot());
 			stashMain = mc.player.getItemInHand(InteractionHand.MAIN_HAND).copy();
 			stashOff = mc.player.getItemInHand(InteractionHand.OFF_HAND).copy();
 			mc.player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -651,6 +663,49 @@ public final class PhotoModeSession {
 	}
 
 	private static boolean wasUseKeyDown = false;
+	/** The right button was pressed while a photo was taken: the camera goes down as soon as it is done. */
+	private static boolean leaveAfterShot;
+	/** This press of the right button has put the camera down (or dropped a photo): it does nothing else until it is let go. */
+	private static boolean usePressSpent;
+	/** The camera body last seen in the hand, and the glass in it. */
+	private static ItemStack lastBody;
+	private static net.minecraft.world.item.Item lastLens, lastFilter;
+	/** The world has moved the player away from under the drone. */
+	private static boolean bodyMovedFar;
+
+	/** The world is moving the player right now (TeleportMixin). */
+	public static boolean worldMoves;
+
+	/** The right button must not open or use what is behind the camera. */
+	public static boolean holdsUseKey() {
+		return active || usePressSpent;
+	}
+
+	/** The player who raised the camera (not the one a respawn has just made). */
+	public static boolean isSessionPlayer(net.minecraft.world.entity.Entity e) {
+		return active && e == sessionPlayer;
+	}
+
+	/** The world moved the player (a teleport): over 16 blocks the drone does not stay behind (this mod's choice). */
+	public static void bodyMoved(double distance) {
+		bodyMovedFar |= mode == Mode.DRONE && distance > 16.0;
+	}
+
+	/** Another camera body in the hand (its number key): its glass, not that of the one before. */
+	private static void followBody(ItemStack body) {
+		if (body == lastBody) {
+			return;
+		}
+		boolean first = lastBody == null;
+		lastBody = body;
+		var lens = PhotoMode.loadoutLens(body).getItem();
+		var filter = PhotoMode.loadoutFilter(body).getItem();
+		if (!first && (lens != lastLens || filter != lastFilter)) {
+			reloadLoadout();
+		}
+		lastLens = lens;
+		lastFilter = filter;
+	}
 	/** The player who raised the camera: a respawn or another dimension makes a new one. */
 	private static net.minecraft.client.player.LocalPlayer sessionPlayer;
 
@@ -683,7 +738,7 @@ public final class PhotoModeSession {
 		if (!active || mc.player == null || mc.level == null) {
 			return;
 		}
-		if (lost(mc)) {
+		if (lost(mc) || bodyMovedFar && mode == Mode.DRONE) {
 			exit();
 			return;
 		}
@@ -708,6 +763,15 @@ public final class PhotoModeSession {
 		}
 		while (mc.options.keyUse.consumeClick()) {
 			useClicked = true;
+		}
+		if (mode == Mode.DRONE || PhotoCapture.wantsBigFrame()) {
+			// (While a photo is taken the camera stays in the hand: the photo is for its card, through its lens.)
+			// The hands are empty only on this side: a number key, Q or the pick key would drop or mix up what the world knows is there.
+			for (net.minecraft.client.KeyMapping slot : mc.options.keyHotbarSlots) {
+				drain(slot);
+			}
+			drain(mc.options.keyDrop);
+			drain(mc.options.keyPickItem);
 		}
 		// While shooting with a camera body, the inventory key opens the loadout menu
 		// (swap lens / filter) instead of the player inventory — held or on a tripod.
@@ -749,6 +813,9 @@ public final class PhotoModeSession {
 			exit();
 			return;
 		}
+		if (mode == Mode.CAMERA && deviceItem == PhotoMode.CAMERA_BODY && tripodPos == null && !PhotoCapture.wantsBigFrame()) {
+			followBody(mc.player.getMainHandItem());
+		}
 		boolean holdStill = mode == Mode.DRONE
 				|| FilterSession.isFocusPicking()
 				|| com.itsthejimjam.realcamera.client.Mc.screen() != null
@@ -761,11 +828,20 @@ public final class PhotoModeSession {
 		}
 	}
 
+	private static void drain(net.minecraft.client.KeyMapping key) {
+		while (key.consumeClick()) {
+			// discard
+		}
+	}
+
 	/** Called at the end of every client tick. Moves the free camera (drone mode only)
 	 *  and edge-detects the right-click to leave photo mode. */
 	public static void onEndClientTick(Minecraft mc) {
 		boolean clicked = useClicked;
 		useClicked = false;
+		if (!mc.options.keyUse.isDown()) {
+			usePressSpent = false;
+		}
 		if (!active) {
 			wasUseKeyDown = false;
 			return;
@@ -778,10 +854,24 @@ public final class PhotoModeSession {
 		boolean useDown = mc.options.keyUse.isDown();
 		if ((useDown || clicked) && !wasUseKeyDown && com.itsthejimjam.realcamera.client.Mc.screen() == null) {
 			wasUseKeyDown = useDown;
+			usePressSpent = useDown;
+			if (PhotoCapture.isLongExposureCapture() && !PhotoCapture.grabbed()) {
+				PhotoCapture.cancel("Photo cancelled");   // the camera stays up; the next press puts it down
+				return;
+			}
+			if (PhotoCapture.wantsBigFrame()) {
+				leaveAfterShot = true;   // a moment: the photo is not dropped for it
+				return;
+			}
 			exit();
 			return;
 		}
 		wasUseKeyDown = useDown;
+		if (leaveAfterShot && !PhotoCapture.wantsBigFrame()) {
+			leaveAfterShot = false;
+			exit();
+			return;
+		}
 
 		if (mode != Mode.DRONE) {
 			return;
@@ -806,6 +896,9 @@ public final class PhotoModeSession {
 		tripodPos = null;
 		shakeAmt = shakeYaw = shakePitch = 0.0f;
 		camera = null;
+		if (savedCameraType != null) {
+			Minecraft.getInstance().options.setCameraType(savedCameraType);
+		}
 		savedCameraType = null;
 		activeLens = null;
 		lensLabel = "";

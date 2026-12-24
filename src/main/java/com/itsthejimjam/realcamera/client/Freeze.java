@@ -36,6 +36,50 @@ public final class Freeze {
 		if (server != null) {
 			server.execute(() -> server.tickRateManager().setFrozen(frozen));
 		}
+		//? if <1.20.3 {
+		/*else {
+			PmTickRate.forget();   // ours, not the server's: it would hold the next world
+		}
+		*///?}
+	}
+
+	/** The player's own /tick freeze, found when a photo began: it stays after the photo. Server thread only. */
+	private static boolean frozenBefore;
+	/** From the press until the server has let go again. */
+	private static volatile int holding;
+
+	/** The player's own /tick freeze is on (not Freeze Time, not a photo that is just done). */
+	static boolean frozenByPlayer() {
+		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+		return server != null && !worldFrozen && (holding > 0 ? frozenBefore : server.tickRateManager().isFrozen());
+	}
+
+	/** Hold the world for a photo. */
+	static void holdForShot() {
+		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+		boolean ours = worldFrozen;
+		if (server != null) {
+			holding++;
+			server.execute(() -> {
+				frozenBefore = !ours && server.tickRateManager().isFrozen();
+				server.tickRateManager().setFrozen(true);
+			});
+		}
+	}
+
+	/** The photo is done or dropped: as it was, or as Freeze Time says. */
+	static void releaseAfterShot() {
+		MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+		boolean ours = worldFrozen;
+		if (server != null) {
+			server.execute(() -> {
+				server.tickRateManager().setFrozen(ours || frozenBefore);
+				Minecraft.getInstance().execute(() -> holding = Math.max(0, holding - 1));
+			});
+		} else {
+			holding = 0;
+			serverFrozen(false);
+		}
 	}
 
 	/** Turns the player's view (or the drone's: {@code PlayerFreezeMixin} passes it on), slower when zoomed in. */

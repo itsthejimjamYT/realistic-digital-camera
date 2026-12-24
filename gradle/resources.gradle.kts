@@ -97,6 +97,8 @@ tasks.named<ProcessResources>("processResources") {
 	if (pmOldDataFolders) {
 		filesMatching("data/realcamera/recipe/**") { path = path.replace("/recipe/", "/recipes/") }
 		filesMatching("data/realcamera/loot_table/**") { path = path.replace("/loot_table/", "/loot_tables/") }
+		filesMatching("data/minecraft/tags/block/**") { path = path.replace("/tags/block/", "/tags/blocks/") }
+		filesMatching("data/realcamera/advancement/**") { path = path.replace("/advancement/", "/advancements/") }
 		includeEmptyDirs = false
 	}
 	// Before 1.21.2 a recipe's ingredient is {"item": id} or {"tag": id}, not the bare id or "#tag".

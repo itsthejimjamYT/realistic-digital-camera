@@ -71,14 +71,15 @@ public final class CardPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(Erase.TYPE, Erase.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Erase.TYPE, (payload, context) -> {
 			if (payload.name().isEmpty() || MemoryCard.goodName(payload.name())) {
-				onCard(context.player(), payload.tripod(), payload.drone(), false, card -> MemoryCard.erase(card, payload.name()));
+				onCard(context.player(), payload.tripod(), payload.drone(), !payload.name().isEmpty(),
+						card -> MemoryCard.erase(card, payload.name()), card -> payload.name().isEmpty() || MemoryCard.photos(card).contains(payload.name()));
 			}
 		});
 		PayloadTypeRegistry.serverboundPlay().register(Taken.TYPE, Taken.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(Remove.TYPE, Remove.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Taken.TYPE, (payload, context) -> {
 			if (MemoryCard.goodName(payload.name())) {
-				onCard(context.player(), payload.tripod(), payload.drone(), true, card -> MemoryCard.add(card, payload.name()));
+				onCard(context.player(), payload.tripod(), payload.drone(), true, card -> MemoryCard.add(card, payload.name()), card -> true);
 			}
 		});
 		ServerPlayNetworking.registerGlobalReceiver(Remove.TYPE, (payload, context) -> {
@@ -94,38 +95,43 @@ public final class CardPayloads {
 	 * look through the pockets (a photo saved after the camera was put away).
 	 */
 	private static void onCard(ServerPlayer player, Optional<BlockPos> tripod, boolean drone, boolean search,
-			java.util.function.Consumer<ItemStack> change) {
+			java.util.function.Consumer<ItemStack> change, java.util.function.Predicate<ItemStack> which) {
 		if (tripod.isPresent()) {
 			BlockPos pos = tripod.get();
 			if (com.itsthejimjam.realcamera.Worlds.of(player).isLoaded(pos) && com.itsthejimjam.realcamera.Worlds.of(player).getBlockEntity(pos) instanceof TripodBlockEntity be
 					&& player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 4096.0) {
 				ItemStack camera = be.getCamera().copy();
-				if (inHolder(camera, false, change)) {
+				if (inHolder(camera, false, change, which)) {
 					be.setCamera(camera);
 					return;
 				}
 			}
 		}
 		Inventory inv = player.getInventory();
-		if (inHolder(player.getMainHandItem(), drone, change)) {
+		if (inHolder(player.getMainHandItem(), drone, change, which)) {
 			return;
 		}
-		if (search && player.containerMenu instanceof EditingStationMenu menu && inHolder(menu.holder(), drone, change)) {
+		if (search && (inHolder(player.getOffhandItem(), drone, change, which) || inHolder(player.containerMenu.getCarried(), drone, change, which))) {
+			return;
+		}
+		if (search && player.containerMenu instanceof EditingStationMenu menu && inHolder(menu.holder(), drone, change, which)) {
 			return;
 		}
 		for (int i = 0; search && i < Inventory.INVENTORY_SIZE; i++) {
-			if (inHolder(inv.getItem(i), drone, change)) {
+			if (inHolder(inv.getItem(i), drone, change, which)) {
 				return;
 			}
 		}
 	}
 
 	/** Change the card inside this camera body (or drone); false when it is not one or holds no card. */
-	private static boolean inHolder(ItemStack holder, boolean drone, java.util.function.Consumer<ItemStack> change) {
+	private static boolean inHolder(ItemStack holder, boolean drone, java.util.function.Consumer<ItemStack> change,
+			java.util.function.Predicate<ItemStack> which) {
 		if (drone ? !PhotoMode.isDrone(holder) : !PhotoMode.isCameraBody(holder)) {
 			return false;
 		}
-		return MemoryCard.change(holder, change);
+		ItemStack card = PhotoMode.loadoutCard(holder);
+		return !card.isEmpty() && which.test(card) && MemoryCard.change(holder, change);
 	}
 
 	/** The first card in the player's pockets with room, else the first full one, else none. Nothing records on it (the drone did once). */

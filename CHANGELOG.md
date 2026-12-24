@@ -16,6 +16,33 @@
 - Fixed: Photomode's P key did nothing with both mods installed (Fabric, Minecraft 1.21.8 and older).
 - Fixed: pointing at an item in the camera's loadout, the Camera Workbench or the Editing Station showed no name (before
   Minecraft 26.1), and the world behind those screens wasn't darkened (1.20.1 and older).
+- Fixed: the game could crash when resource packs were reloaded (F3 + T, or changing packs) and a camera was used after it
+  (Minecraft 1.21.5 and newer).
+- Fixed: with a shader pack in windowed mode, the game's window grew to the photo's size while a photo was taken, and up to
+  Minecraft 1.21.4 the held picture was shown magnified.
+- Fixed: gear in the camera's loadout could be doubled or lost when the camera left your hand, you died or the game closed
+  while the loadout was open. Every change is now kept at once, and only in that camera.
+- Fixed: a photo could go missing from its card, or land on another camera's, when you left the world, opened the loadout or
+  switched cameras while it was being saved.
+- Fixed: crafting a drone from a camera with gear in it destroyed the gear. The memory card moves into the drone, and lens and
+  filter come back.
+- Fixed: a menu opened while a photo was being taken could end up in the picture, and the pause menu during a long exposure
+  looked like a frozen game. The photo is now cancelled with a message. Right-click cancels a long exposure too.
+- Fixed: right-click to put the camera down also opened the chest, door or trade behind it, or the lens menu while sneaking.
+- Fixed: the drone could start stuck inside a wall. Number keys and Q while it flies no longer mix up or drop your items, and
+  teleports work while it flies.
+- Fixed: a drone or camera used from the offhand could not take photos. You are now told to hold it in your main hand.
+- Fixed: switching to another camera with its number key kept the first one's lens and filter.
+- Fixed: a photo undid your own `/tick freeze`; leaving a world with time frozen froze the next world too (1.20.1 and older).
+- Fixed: the rain could be wrong after using the creative camera's Game Weather.
+- Fixed: in Edit Photo, Escape could throw away edits without asking, and edits were lost when the station closed by itself.
+- Fixed: slider knobs in the Editor were not quite where you clicked; Reset Page did nothing for Editor and Time / Weather.
+- Fixed: a saved recipe that uses a Custom film recipe now holds that recipe itself, not only its name.
+- Importing and saving recipes also uses your system's own file window, outside the game.
+- An axe works on the Camera Workbench and Editing Station, a pickaxe on the tripod, and the recipe book shows the recipes.
+- Fixed: folder names and keys with letters like ö or Я showed as question marks in the camera's menu.
+- Fixed: the level number stayed in the viewfinder (Minecraft 1.20.6 to 1.21.4).
+- Fixed: a filled shulker box could be used up as a print's frame.
 - Fixed: a print's size was hidden behind its icon in the inventory (Minecraft 1.20.1 to 1.21.4).
 - Fixed: the Tone Curve in the photo editor stayed empty until scrolled fully into view (Minecraft 1.21.4).
 

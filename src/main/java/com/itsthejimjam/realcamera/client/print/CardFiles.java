@@ -73,6 +73,7 @@ public final class CardFiles {
 	/** A picture file for the station's list. Its small copy is kept in {@code cards/thumbs}, so a large photo is read whole only once;
 	 *  a copy older than its picture (edited again since) is made anew. */
 	public static PhotoImages.Loaded thumb(File picture, int edge) throws IOException {
+		PhotoCapture.awaitWritten(picture);
 		File small = small(picture);
 		if (small.isFile() && small.lastModified() >= picture.lastModified()) {
 			try {
@@ -113,6 +114,7 @@ public final class CardFiles {
 	/** Copy the photo as it looks now (edited, if it was) to the photo folder, and its RAW file when it has one.
 	 *  @return false when the same picture is there already */
 	public static boolean export(File photo) throws IOException {
+		PhotoCapture.awaitWritten(photo);
 		boolean copied = copy(PhotoEdit.shown(photo));
 		File raw = raw(photo);
 		if (raw.isFile()) {
@@ -145,6 +147,7 @@ public final class CardFiles {
 
 	/** Delete a photo taken off its card, with its edit and RAW file. Files in the player's photo folder are never touched. */
 	public static void delete(File photo) throws IOException {
+		PhotoCapture.awaitWritten(photo);
 		Files.deleteIfExists(small(photo).toPath());
 		Files.deleteIfExists(small(PhotoEdit.picture(photo)).toPath());
 		if (dir().equals(photo.getParentFile())) {

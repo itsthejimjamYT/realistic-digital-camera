@@ -388,6 +388,9 @@ public final class SideWindow {
 		this.width = defaultWidth;
 	}
 
+	/** Right end of the values as drawn (left of the scroll bar when there is one): clicks go by the same. */
+	private float valueRight;
+
 	public boolean busy() {
 		return dragLabel != null || moving || resizing;
 	}
@@ -524,7 +527,7 @@ public final class SideWindow {
 			return;
 		}
 		float vx0 = x0 + labelCol;
-		float vx1 = x1 - (scrolls ? 16.0f : 10.0f);
+		float vx1 = valueRight = x1 - (scrolls ? 16.0f : 10.0f);
 		float y = rowsTop - scroll;
 		Row dropRow = null;
 		float dropRowY = 0.0f;
@@ -843,7 +846,7 @@ public final class SideWindow {
 			return 1;
 		}
 		float vx0 = x0 + labelCol;
-		float vx1 = x1 - 10.0f;
+		float vx1 = valueRight;
 		if (button == 2) {
 			if (r.reset != null) {
 				r.reset.run();
@@ -965,7 +968,7 @@ public final class SideWindow {
 			}
 			if (r.label.equals(dragLabel) && r.set != null && r.enabled) {
 				float nx = x0 + labelCol + 40.0f;
-				float vx1 = x1 - 10.0f;
+				float vx1 = valueRight;
 				if (shift) {
 					dragRelative = true;
 				}

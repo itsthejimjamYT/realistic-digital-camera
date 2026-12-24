@@ -349,7 +349,7 @@ public class PhotoMode implements ModInitializer {
 	/** Server side: Shift+right-click a camera body (or drone) opens its loadout menu; true when it did. */
 	public static boolean useCamera(net.minecraft.world.entity.player.Player player, net.minecraft.world.level.Level level,
 			net.minecraft.world.InteractionHand hand) {
-		boolean open = !level.isClientSide() && hasLoadout(player.getItemInHand(hand)) && player.isShiftKeyDown();
+		boolean open = !level.isClientSide() && hand == net.minecraft.world.InteractionHand.MAIN_HAND && hasLoadout(player.getItemInHand(hand)) && player.isShiftKeyDown();
 		if (open) {
 			openLoadout(player);
 		}
@@ -364,9 +364,11 @@ public class PhotoMode implements ModInitializer {
 			net.minecraft.server.level.ServerPlayer p = context.player();
 			if (payload.tripod().isPresent()) {
 				net.minecraft.core.BlockPos pos = payload.tripod().get();
+				if (p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) >= 96.0) {
+					return;
+				}
 				net.minecraft.world.level.block.state.BlockState st = com.itsthejimjam.realcamera.Worlds.of(p).getBlockState(pos);
-				if (st.is(TRIPOD) && st.getValue(TripodBlock.MOUNTED)
-						&& p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) < 96.0) {
+				if (st.is(TRIPOD) && st.getValue(TripodBlock.MOUNTED)) {
 					p.openMenu(new SimpleMenuProvider(
 							(id, inv, pl) -> new CameraBodyMenu(id, inv, pos),
 							Component.translatable("container.realcamera.camera_body")));

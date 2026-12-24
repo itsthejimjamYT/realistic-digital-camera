@@ -14,13 +14,26 @@ import org.lwjgl.system.MemoryUtil;
 *///?} else
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
-/** The system's file pickers. The answer comes on the game's own thread; nothing comes when the picker was closed. */
+/**
+ * The system's file pickers. The answer comes on the game's own thread; nothing comes when the picker was closed. In a program
+ * of its own where that works ({@link com.itsthejimjam.realcamera.client.menu.SystemFolder}), else in the game's.
+ */
 final class Dialogs {
 	private Dialogs() {
 	}
 
 	/** ends: "pmrecipe", "cube"; label: what they are. */
 	static void open(String title, String label, File start, Consumer<File> got, String... ends) {
+		com.itsthejimjam.realcamera.client.menu.SystemFolder.pickFile(false, title, label, start, got,
+				() -> openInside(title, label, start, got, ends), ends);
+	}
+
+	static void save(String title, String label, File start, Consumer<File> got, String... ends) {
+		com.itsthejimjam.realcamera.client.menu.SystemFolder.pickFile(true, title, label, start, got,
+				() -> saveInside(title, label, start, got, ends), ends);
+	}
+
+	private static void openInside(String title, String label, File start, Consumer<File> got, String... ends) {
 		//? if >=26.3 {
 		/*show(0, label, start, got, ends);
 		*///?} else {
@@ -31,7 +44,7 @@ final class Dialogs {
 		//?}
 	}
 
-	static void save(String title, String label, File start, Consumer<File> got, String... ends) {
+	private static void saveInside(String title, String label, File start, Consumer<File> got, String... ends) {
 		//? if >=26.3 {
 		/*show(1, label, start, got, ends);
 		*///?} else {
