@@ -93,7 +93,10 @@ apply(from = rootProject.file("gradle/resources.gradle.kts"))
 // effects, no textures). The range covers the version's resource and data pack formats (SharedConstants
 // RESOURCE_PACK_FORMAT_MAJOR / DATA_PACK_FORMAT_MAJOR, read from each version's sources).
 val packFormats = mapOf("1.21.4" to (46 to 61), "1.21.8" to (64 to 81), "1.21.10" to (69 to 88), "1.21.11" to (75 to 94), "26.1.2" to (84 to 101), "26.2" to (88 to 107), "26.3" to (97 to 121), "26.4" to (104 to 129))
-val packFormat = packFormats[sc.current.version] ?: error("pack formats for ${sc.current.version} not looked up yet")
+// 1.21.9 .. 1.21.11: no range may span both (PackFormat.validateNewFormat: below 82 a data pack must have supported_formats, above 64 a
+// resource pack must not), and a wrong one is an ERROR in the log: only the data format, as in Forge's own jar.
+val packFormat = (packFormats[sc.current.version] ?: error("pack formats for ${sc.current.version} not looked up yet"))
+	.let { if (sc.current.parsed >= "1.21.9" && it.first < 82) it.second to it.second else it }
 val packMeta = layout.buildDirectory.dir("generated/packmeta")
 val writePackMeta = tasks.register("writePackMeta") {
 	inputs.property("formats", "${packFormat.first}-${packFormat.second}")
@@ -139,6 +142,14 @@ tasks.named<ProcessResources>("processGametestResources") {
 }
 minecraft {
 	runs {
+		// A server without a client, as build.neoforge.gradle.kts's serverCheck (runServerCheck): the name picks Forge's own test server
+		register("gameTestServer") {
+			workingDir = layout.projectDirectory.dir("build/run/serverCheck")
+			args("--mixin.config=realcamera.mixins.json", "--mixin.config=realcamera.client.mixins.json")
+			mods {
+				register("realcamera") { source(sourceSets.main.get()) }
+			}
+		}
 		// The run takes main class and arguments from Forge's launcher metadata (runs.json) by its NAME, so it is
 		// "client"; runClientGameTest (the name tools/bgtest.sh runs on every loader) starts its gametest form.
 		register("client") {
@@ -165,6 +176,11 @@ tasks.register("runClientGameTest") {
 	group = "forgegradle runs"
 	dependsOn("runGametestClient")
 }
+tasks.register("runServerCheck") {
+	group = "forgegradle runs"
+	dependsOn("runGameTestServer")
+}
+tasks.matching { it.name == "runGameTestServer" }.configureEach { doFirst { file("build/run/serverCheck").mkdirs() } }
 tasks.matching { it.name == "runGametestClient" }.configureEach {
 	dependsOn("pmAgentJar")
 	doFirst {
