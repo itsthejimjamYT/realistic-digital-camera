@@ -66,7 +66,10 @@ public final class SettingsOverlay {
 		String toast = Toast.current();
 		if (toast != null) {
 			int a = Math.round(255 * Toast.alpha());
-			Ui.textFit(gr, toast, Ui.w() / 2.0f, Ui.h() - (menu ? 62.0f + 30.0f : 44.0f), Ui.TEXT, Ui.w() - 12.0f,
+			float cx = Ui.w() / 2.0f, y = Ui.h() - (menu ? 62.0f + 30.0f : 44.0f);
+			float half = Math.min(Ui.textW(toast), Ui.w() - 12.0f) / 2.0f + 6.0f;
+			Ui.fill(gr, cx - half, y - 3.0f, cx + half, y + Ui.TEXT + 4.0f, Math.round(a * 0.55f) << 24);   // readable on a bright picture
+			Ui.textFit(gr, toast, cx, y, Ui.TEXT, Ui.w() - 12.0f,
 					(a << 24) | (Toast.isError() ? 0xF25C5C : 0xFFFFFF), true);
 		}
 	}
