@@ -358,6 +358,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 		check("Shift + right-click opens the camera's loadout", () -> Mc.screen() instanceof com.itsthejimjam.realcamera.client.menu.CameraBodyScreen
 				&& !PhotoModeSession.isActive());
+		checkLoadoutPicture();
 		server.runOnServer(s -> player(s).closeContainer());
 		ctx.waitTicks(5);
 		server.runOnServer(s -> player(s).openMenu(new net.minecraft.world.SimpleMenuProvider(
@@ -395,6 +396,41 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		});
 		checkHandPicture(ctx.takeScreenshot("print_in_hand_and_tripod"));
 		server.runCommand("execute as @p at @p run setblock ~1 ~ ~3 minecraft:air");
+	}
+
+	/** The mouse on the lens in the loadout: its tooltip (a dark box over the light panel) and the dimmed world behind the screen. */
+	private void checkLoadoutPicture() {
+		int[] at = ctx.computeOnClient(mc -> {
+			var s = (com.itsthejimjam.realcamera.client.menu.CameraBodyScreen) Mc.screen();
+			var slot = s.getMenu().getSlot(0);
+			return new int[] {(s.width - 176) / 2 + slot.x + 8, (s.height - 166) / 2 + slot.y + 8, s.width, s.height};
+		});
+		double w = ctx.computeOnClient(mc -> (double) mc.getWindow().getScreenWidth());
+		double h = ctx.computeOnClient(mc -> (double) mc.getWindow().getScreenHeight());
+		ctx.getInput().setCursorPos(at[0] * w / at[2], at[1] * h / at[3]);
+		ctx.waitTicks(5);
+		java.nio.file.Path file = ctx.takeScreenshot("loadout_tooltip");
+		ctx.getInput().setCursorPos(w * 0.5, h * 0.5);
+		try {
+			var img = javax.imageio.ImageIO.read(file.toFile());
+			double k = (double) img.getWidth() / at[2];
+			int dark = 0, all = 0;
+			for (int y = (int) ((at[1] - 12) * k); y < (at[1] - 2) * k; y++) {
+				for (int x = (int) ((at[0] + 12) * k); x < (at[0] + 50) * k; x++) {
+					int c = img.getRGB(x, y);
+					all++;
+					if ((c >> 16 & 255) < 60 && (c >> 8 & 255) < 60 && (c & 255) < 60) {
+						dark++;
+					}
+				}
+			}
+			int percent = 100 * dark / all;
+			int sky = img.getRGB((int) (img.getWidth() * 0.03), (int) (img.getHeight() * 0.1)), blue = sky & 255;
+			check("a lens in the loadout shows its tooltip (" + percent + " % dark beside the mouse)", () -> percent >= 30);
+			check("the world behind the loadout is dimmed (sky blue " + blue + ")", () -> blue < 120);
+		} catch (java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	/** The Tone Curve's graph (yellow line at the panel's bottom), partly in view at this window size: the clipped way of drawing it. */

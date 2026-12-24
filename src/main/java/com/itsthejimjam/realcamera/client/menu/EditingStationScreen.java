@@ -385,6 +385,24 @@ public class EditingStationScreen extends AbstractContainerScreen<EditingStation
 		}
 	}
 
+	//? if >=1.20 && <26.1 {
+	/*// before 26.1 the game leaves the item's tooltip to each screen (as its own ContainerScreen does), before 1.20.2 the dark background too
+	@Override
+	public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		//? if <1.20.2
+		/^this.renderBackground(g);^/
+		super.render(g, mouseX, mouseY, partialTick);
+		this.renderTooltip(g, mouseX, mouseY);
+	}
+	*///?} else if <1.20 {
+	/*@Override
+	public void render(com.mojang.blaze3d.vertex.PoseStack pose, int mouseX, int mouseY, float partialTick) {
+		this.renderBackground(pose);
+		super.render(pose, mouseX, mouseY, partialTick);
+		this.renderTooltip(pose, mouseX, mouseY);
+	}
+	*///?}
+
 	@Override
 	//? if >=26.4 {
 	/*public void extractBackground(GuiGraphicsExtractor g) {
