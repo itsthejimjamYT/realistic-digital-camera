@@ -1428,7 +1428,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		try {
 			var img = javax.imageio.ImageIO.read(file.toFile());
 			int w = img.getWidth(), h = img.getHeight(), dark = 0, all = 0, white = 0;
-			int limit = System.getenv("RDC_IRIS") != null ? 105 : 45;
+			int limit = ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.ShaderPackCompat.shaderPackActive()) ? 105 : 45;
 			for (int y = (int) (h * 0.62); y < h * 0.72; y++) {
 				for (int x = (int) (w * 0.33); x < w * 0.40; x++) {
 					int c = img.getRGB(x, y);
