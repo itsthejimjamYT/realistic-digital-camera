@@ -659,6 +659,7 @@ public final class PhotoModeSession {
 		camera = null;
 		CustomRecipes.save();
 		JbsConfig.saveIfDirty();
+		clearHint();
 		PhotoMode.LOGGER.info("[Photo Mode] exited");
 	}
 

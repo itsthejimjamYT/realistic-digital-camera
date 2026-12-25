@@ -23,4 +23,16 @@ public class BlockOutlineMixin {
 			ci.cancel();
 		}
 	}
+
+	//? if forge && <1.19 {
+	/*// The print in the hand before it is hung (PrintPreview), drawn after the entities as Fabric's event does. Not Forge's
+	// render stage: Rubidium 0.5.6 (its Sodium) never sends the stages of the block layers.
+	@Inject(method = "renderLevel", at = @At(value = "CONSTANT", args = "stringValue=blockentities", ordinal = 0))
+	private void realcamera$printPreview(com.mojang.blaze3d.vertex.PoseStack pose, float partial, long nanos, boolean outline,
+			net.minecraft.client.Camera camera, net.minecraft.client.renderer.GameRenderer renderer, net.minecraft.client.renderer.LightTexture light,
+			com.mojang.math.Matrix4f projection, CallbackInfo ci) {
+		com.itsthejimjam.realcamera.client.print.PrintPreview.draw(pose, net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource(),
+				camera.getPosition());
+	}
+	*///?}
 }

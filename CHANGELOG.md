@@ -61,7 +61,8 @@
 - Importing and saving recipes also uses your system's own file window, outside the game.
 - An axe works on the Camera Workbench and Editing Station, a pickaxe on the tripod, and the recipe book shows the recipes.
 - Fixed: folder names and keys with letters like ö or Я showed as question marks in the camera's menu.
-- Fixed: the H key (hide the menus) left the "walk to compose" line on the screen for a few seconds.
+- Fixed: the "walk to compose" line stayed on the screen for a few seconds after hiding the menus (H) or putting the camera down.
+- Fixed: no see-through preview of a print in the hand with Rubidium (Forge 1.18.2).
 - Fixed: a film recipe turned down to 0% kept its grain and clarity.
 - Fixed: the level number stayed in the viewfinder (Minecraft 1.20.6 to 1.21.4).
 - Fixed: a filled shulker box could be used up as a print's frame.

@@ -505,7 +505,7 @@ public final class Loader {
 					return false;
 				}));
 		//?}
-		//? if <1.21.2 {
+		//? if >=1.19 && <1.21.2 {
 		/^// the print in the hand before it is hung, as Fabric's event after the entities (PhotoModeClient.events); before 1.20
 		// Forge has no stage there: the last one before the entities, drawn with them from the same buffers
 		game.addListener((net.minecraftforge.client.event.RenderLevelStageEvent e) -> {
@@ -519,7 +519,7 @@ public final class Loader {
 
 	//? if >=1.20 && <1.21.2 {
 	/^private static final net.minecraftforge.client.event.RenderLevelStageEvent.Stage PREVIEW = net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES;
-	^///?} else if <1.20 {
+	^///?} else if >=1.19 && <1.20 {
 	/^private static final net.minecraftforge.client.event.RenderLevelStageEvent.Stage PREVIEW = net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS;
 	^///?}
 
