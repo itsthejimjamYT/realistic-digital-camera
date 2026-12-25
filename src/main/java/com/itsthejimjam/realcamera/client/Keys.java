@@ -104,7 +104,7 @@ public final class Keys {
 
 	public static String name(KeyMapping map) {
 		Action a = of(map);
-		String key = map.getTranslatedKeyMessage().getString();
+		String key = letter(map);
 		if (a == null || a.mods == 0) {
 			return key;
 		}
@@ -335,5 +335,11 @@ public final class Keys {
 				}
 			}
 		}
+	}
+
+	/** The key's own name; a single letter as a capital (before 1.20 the game names them in small letters). */
+	static String letter(net.minecraft.client.KeyMapping key) {
+		String s = key.getTranslatedKeyMessage().getString();
+		return s.length() == 1 ? s.toUpperCase(java.util.Locale.ROOT) : s;
 	}
 }

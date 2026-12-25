@@ -409,7 +409,7 @@ public final class PhotoModeSession {
 		ItemStack card = card();
 		if (card.isEmpty()) {
 			return deviceItem == PhotoMode.DRONE
-					? "No memory card in the drone: press " + Minecraft.getInstance().options.keyInventory.getTranslatedKeyMessage().getString()
+					? "No memory card in the drone: press " + Keys.letter(Minecraft.getInstance().options.keyInventory)
 					: "No memory card in the camera";
 		}
 		int room = com.itsthejimjam.realcamera.card.MemoryCard.room(card);

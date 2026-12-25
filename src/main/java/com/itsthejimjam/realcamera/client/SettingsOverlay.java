@@ -52,7 +52,7 @@ public final class SettingsOverlay {
 	/** A camera body without glass: a plain prompt, nothing else works. */
 	private static void noLens(GuiGraphicsExtractor gr) {
 		String msg = "ATTACH A LENS";
-		String sub = "press " + net.minecraft.client.Minecraft.getInstance().options.keyInventory.getTranslatedKeyMessage().getString()
+		String sub = "press " + Keys.letter(net.minecraft.client.Minecraft.getInstance().options.keyInventory)
 				+ " to open the camera menu";
 		float half = Math.max(Ui.textW(msg, Ui.TEXT * 1.35f), Ui.textW(sub)) / 2.0f + 12.0f;
 		float cx = Ui.w() / 2.0f, cy = Ui.h() / 2.0f;
