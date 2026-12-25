@@ -55,7 +55,10 @@ public class OptionsMixin implements OptionsHooks {
 	private void pm$walk(boolean restore) {
 		Method walk = null;
 		for (Method m : Options.class.getDeclaredMethods()) {
-			if (m.getParameterCount() == 1 && m.getReturnType() == void.class && m.getParameterTypes()[0].getName().endsWith("Options$FieldAccess")) {
+			// FieldAccess has another name in a real install: it is the interface inside Options with the most methods
+			if (m.getParameterCount() == 1 && m.getReturnType() == void.class && m.getParameterTypes()[0].isInterface()
+					&& m.getParameterTypes()[0].getName().startsWith(Options.class.getName() + "$")
+					&& (walk == null || m.getParameterTypes()[0].getMethods().length > walk.getParameterTypes()[0].getMethods().length)) {
 				walk = m;
 			}
 		}
