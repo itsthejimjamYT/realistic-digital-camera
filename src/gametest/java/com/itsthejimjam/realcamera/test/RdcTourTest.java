@@ -717,9 +717,12 @@ public class RdcTourTest extends RdcSmokeTest {
 				bad("film look " + FilmParams.RECIPE_NAMES[i] + " looks like another one or like none");
 			}
 		}
-		set(() -> FilterSession.setRecipeIndex(2));
-		BufferedImage zero = picture("recipe_strength_0", () -> FilterSession.setStrengthIndex(0));
-		good(apart(base, zero) < noise * 2 + 0.6, "a film look at 0% is the plain picture (" + f(apart(base, zero)) + ")");
+		for (int i = 2; i < 4; i++) {   // one with clarity, one with grain too
+			int r = i;
+			set(() -> FilterSession.setRecipeIndex(r));
+			BufferedImage zero = picture("recipe_strength_0_" + i, () -> FilterSession.setStrengthIndex(0));
+			good(apart(base, zero) < noise * 2 + 0.15, "the film look " + FilmParams.RECIPE_NAMES[i] + " at 0% is the plain picture (" + f(apart(base, zero)) + ")");
+		}
 		set(() -> {
 			FilterSession.resetRecipeStrength();
 			FilterSession.resetRecipe();
