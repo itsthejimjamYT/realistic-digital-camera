@@ -135,7 +135,10 @@ public class RdcTourTest extends RdcSmokeTest {
 		if (!get(PhotoModeSession::isActive)) {
 			click(RIGHT);
 		}
-		check("the camera is up", PhotoModeSession::isActive);
+		if (!get(PhotoModeSession::isActive)) {
+			shot("camera_not_up");
+			throw new IllegalStateException("the camera did not go up (picture camera_not_up)");   // the rest of this part would say nothing
+		}
 		ctx.waitTicks(10);
 	}
 
