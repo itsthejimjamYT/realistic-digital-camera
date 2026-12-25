@@ -219,6 +219,7 @@ public final class PhotoControls {
 				McWorld.setScreen(null);
 			}
 			cleanView = true;
+			PhotoModeSession.clearHint();
 		} else {
 			cleanView = false;
 			if (reopenMenu && FilterSession.isActive()) {

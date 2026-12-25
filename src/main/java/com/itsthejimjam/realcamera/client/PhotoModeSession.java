@@ -910,6 +910,13 @@ public final class PhotoModeSession {
 	}
 
 	/** A line over the hotbar. */
+	/** The line shown when the camera goes up ("walk to compose ...") is the game's own message: gone with the menus. */
+	static void clearHint() {
+		if (Minecraft.getInstance().player != null) {
+			overlay(Minecraft.getInstance().player, Component.empty());
+		}
+	}
+
 	private static void overlay(net.minecraft.client.player.LocalPlayer player, Component text) {
 		//? if >=26.1 {
 		player.sendOverlayMessage(text);

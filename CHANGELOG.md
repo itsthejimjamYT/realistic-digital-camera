@@ -61,6 +61,7 @@
 - Importing and saving recipes also uses your system's own file window, outside the game.
 - An axe works on the Camera Workbench and Editing Station, a pickaxe on the tripod, and the recipe book shows the recipes.
 - Fixed: folder names and keys with letters like ö or Я showed as question marks in the camera's menu.
+- Fixed: the H key (hide the menus) left the "walk to compose" line on the screen for a few seconds.
 - Fixed: the level number stayed in the viewfinder (Minecraft 1.20.6 to 1.21.4).
 - Fixed: a filled shulker box could be used up as a print's frame.
 - Fixed: a print's size was hidden behind its icon in the inventory (Minecraft 1.20.1 to 1.21.4).

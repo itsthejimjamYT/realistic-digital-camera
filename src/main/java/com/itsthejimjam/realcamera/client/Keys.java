@@ -77,7 +77,12 @@ public final class Keys {
 	// ------------------------------------------------------------------ matching
 
 	private static boolean down(int key) {
-		return GLFW.glfwGetKey(Input.window(), key) == GLFW.GLFW_PRESS;
+		//? if >=26.3 {
+		/*return GLFW.glfwGetKey(Input.window(), key) == GLFW.GLFW_PRESS;
+		*///?} elif >=1.21.9 {
+		return com.mojang.blaze3d.platform.InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
+		//?} else
+		/*return com.mojang.blaze3d.platform.InputConstants.isKeyDown(Input.window(), key);*/
 	}
 
 	private static int heldMods() {

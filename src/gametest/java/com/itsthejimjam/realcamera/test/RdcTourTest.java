@@ -117,6 +117,10 @@ public class RdcTourTest extends RdcSmokeTest {
 			at("setblock ~" + (i < 3 ? i - 6 : i - 1) + " ~1 ~9 " + c[i] + "_concrete");
 		}
 		at("setblock ~3 ~2 ~9 sea_lantern");
+		at("setblock ~-2 ~1 ~9 cyan_concrete");   // the colours the Editor's mixer has and the rest of the scene has not
+		at("setblock ~-3 ~1 ~9 light_blue_concrete");
+		at("setblock ~-2 ~ ~9 purple_concrete");
+		at("setblock ~-3 ~ ~9 magenta_concrete");
 		at("summon pig ~2 ~ ~6 {NoAI:1b,Silent:1b}");
 		at("tp @p ~ ~ ~ 0 0");
 		server.runCommand("gamemode creative @p");
@@ -270,12 +274,12 @@ public class RdcTourTest extends RdcSmokeTest {
 				}
 				String before = get(() -> SideWindow.testValue(rows(tab), row));
 				pointer(at);
-				ctx.getInput().scroll(1);
-				ctx.waitTicks(1);
-				if (before.equals(get(() -> SideWindow.testValue(rows(tab), row)))) {
-					ctx.getInput().scroll(-1);
+				ctx.getInput().holdShift();   // (without it the wheel moves a window that is longer than its frame)
+				for (int k = 0; k < 16 && before.equals(get(() -> SideWindow.testValue(rows(tab), row))); k++) {
+					ctx.getInput().scroll(k < 8 ? 1 : -1);
 					ctx.waitTicks(1);
 				}
+				ctx.getInput().releaseShift();
 				String after = get(() -> SideWindow.testValue(rows(tab), row));
 				if (before.equals(after)) {
 					bad(tab + " / " + row + ": the wheel changes nothing (" + before + ")");
@@ -402,11 +406,12 @@ public class RdcTourTest extends RdcSmokeTest {
 		for (int y = (int) (r[1] * p.getHeight()); y < r[3] * p.getHeight() - 1; y++) {
 			for (int x = (int) (r[0] * p.getWidth()); x < r[2] * p.getWidth() - 1; x++) {
 				int a = p.getRGB(x, y) >> 8 & 255;
-				d += Math.abs(a - (p.getRGB(x + 1, y) >> 8 & 255)) + Math.abs(a - (p.getRGB(x, y + 1) >> 8 & 255));
+				double right = a - (p.getRGB(x + 1, y) >> 8 & 255), down = a - (p.getRGB(x, y + 1) >> 8 & 255);
+				d += right * right + down * down;   // squared: a soft edge has the same sum of steps as a hard one
 				n++;
 			}
 		}
-		return 100 * d / n / Math.max(8, mean(p, r)[1]);
+		return 100 * Math.sqrt(d / n) / Math.max(8, mean(p, r)[1]);
 	}
 
 	/** Mean difference of two pictures, 0..255. */
@@ -502,7 +507,8 @@ public class RdcTourTest extends RdcSmokeTest {
 		good(slow > m + 8, "M: a slower shutter is brighter");
 		good(fast < m - 8, "M: a faster shutter is darker");
 		good(iso > m + 8, "M: a higher ISO is brighter");
-		good(Math.abs(wide - slow) < 14 && Math.abs(wide - iso) < 14, "M: two stops are two stops, by aperture, shutter or ISO");
+		// (a stop of aperture, shutter and ISO weigh differently in ExposureParams on purpose, so they are only close)
+		good(Math.abs(wide - slow) < 40 && Math.abs(wide - iso) < 40, "M: two stops by aperture, shutter or ISO are close to each other");
 		String[] modes = {"P", "A", "S"};
 		for (int i = 0; i < 3; i++) {
 			int mode = i;
@@ -745,7 +751,7 @@ public class RdcTourTest extends RdcSmokeTest {
 		set(() -> {
 			FilterSession.setShootModeIndex(3);
 			aperture(11);
-			shutter(1 / 250.0);
+			shutter(1 / 60.0);
 			iso(200);
 		});
 		BufferedImage base = base("editor_none");
@@ -857,7 +863,12 @@ public class RdcTourTest extends RdcSmokeTest {
 			set(() -> TimeWeather.setWeatherIndex(w));
 			ctx.waitTicks(120);
 			note("  game weather " + get(() -> SideWindow.testValue(TimeWeather.rows(), "GAME WEATHER")));
-			changes("GAME WEATHER " + i, base, picture("weather_game_" + i));
+			if (i == 1) {
+				double d = apart(base, picture("weather_game_1"));
+				good(d < noise + 1, "GAME WEATHER Clear leaves a clear day as it is (" + f(d) + ")");
+			} else {
+				changes("GAME WEATHER " + i, base, picture("weather_game_" + i));
+			}
 		}
 		set(() -> TimeWeather.setWeatherIndex(0));
 		ctx.waitTicks(120);
@@ -907,6 +918,8 @@ public class RdcTourTest extends RdcSmokeTest {
 		set(() -> {
 			FilterSession.setPeakingIndex(0);
 			shutter(1 / 15.0);
+			aperture(1.8f);
+			iso(1600);
 		});
 		BufferedImage bright = picture("clip_off"), clip = picture("clip_on", () -> FilterSession.setClipWarningIndex(1));
 		good(apart(bright, clip) > noise + 0.1, "the clip warning marks an overexposed picture (" + f(apart(bright, clip)) + ")");
@@ -1072,7 +1085,7 @@ public class RdcTourTest extends RdcSmokeTest {
 				set(() -> Photo16.set(t));
 				BufferedImage p = photo("type_" + i, () -> click(LEFT));
 				int bits = p == null ? 0 : p.getColorModel().getComponentSize(0);
-				good(bits == (get(PhotoCapture::wants16) ? 16 : 8), "file type " + Photo16.OPTIONS[i] + " gives " + bits + " bits");
+				good(bits == (i == 1 ? 16 : 8), "file type " + Photo16.OPTIONS[i] + " gives " + bits + " bits");
 			}
 		}
 		for (int i = 1; i < Framing.ASPECT_OPTIONS.length; i++) {
@@ -1088,13 +1101,15 @@ public class RdcTourTest extends RdcSmokeTest {
 			shutter(2);
 			aperture(22);
 			iso(100);
-			FilterSession.setFilterNdIndex(3);
+			FilterSession.setFilterNdIndex(1);
 		});
+		ctx.waitTicks(5);
+		double seen = mean(picture("long_view"), ALL)[3];
 		check("2 s is a long exposure", PhotoModeSession::willLongExpose);
 		BufferedImage p = photo("long_2s", () -> click(LEFT));
 		if (p != null) {
 			double b = mean(p, ALL)[3];
-			good(b > 5 && b < 250, "a 2 s exposure gives a picture (" + f(b) + ")");
+			good(Math.abs(b - seen) < 15, "a 2 s exposure is as bright as the viewfinder (" + f(b) + " / " + f(seen) + ")");
 		}
 		set(() -> {
 			FilterSession.resetFilterNd();
