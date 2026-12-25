@@ -690,7 +690,7 @@ public class RdcTourTest extends RdcSmokeTest {
 		set(() -> {
 			FilterSession.setShootModeIndex(3);
 			aperture(8);
-			shutter(1 / 250.0);
+			shutter(1 / 60.0);
 			iso(200);
 		});
 		BufferedImage base = base("look_none");
