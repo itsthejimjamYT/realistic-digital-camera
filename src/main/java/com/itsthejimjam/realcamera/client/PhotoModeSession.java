@@ -913,7 +913,7 @@ public final class PhotoModeSession {
 	/** The line shown when the camera goes up ("walk to compose ...") is the game's own message: gone with the menus. */
 	static void clearHint() {
 		if (Minecraft.getInstance().player != null) {
-			overlay(Minecraft.getInstance().player, Component.empty());
+			overlay(Minecraft.getInstance().player, Component.literal(""));
 		}
 	}
 
