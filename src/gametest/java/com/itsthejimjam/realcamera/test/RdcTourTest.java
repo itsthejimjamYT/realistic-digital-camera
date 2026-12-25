@@ -926,15 +926,20 @@ public class RdcTourTest extends RdcSmokeTest {
 		});
 		BufferedImage bright = picture("clip_off"), clip = picture("clip_on", () -> FilterSession.setClipWarningIndex(1));
 		good(apart(bright, clip) > noise + 0.1, "the clip warning marks an overexposed picture (" + f(apart(bright, clip)) + ")");
-		set(() -> {
-			FilterSession.setClipWarningIndex(0);
-			shutter(1 / 250.0);
-		});
-		for (int i = 1; i < 3; i++) {
+		set(() -> FilterSession.setClipWarningIndex(0));
+		for (int i = 1; i < 3; i++) {   // (still overexposed: these pictures must not care)
 			int d = i;
-			changes("Show Depth " + FilterSession.SHOW_DEPTH[i], base, picture("depth_" + i, () -> FilterSession.showDepth = d));
+			BufferedImage p = picture("depth_" + i, () -> FilterSession.showDepth = d);
+			changes("Show Depth " + FilterSession.SHOW_DEPTH[i], base, p);
+			double front = mean(p, SUBJECT)[3], back = mean(p, BACK)[3];
+			good(Math.abs(front - back) > 20, "Show Depth " + FilterSession.SHOW_DEPTH[i] + " tells near from far (" + f(front) + " / " + f(back) + ")");
 		}
-		set(() -> FilterSession.showDepth = 0);
+		set(() -> {
+			FilterSession.showDepth = 0;
+			shutter(1 / 250.0);
+			aperture(8);
+			iso(200);
+		});
 		for (int i = 1; i < Framing.ASPECT_OPTIONS.length; i++) {
 			int a = i;
 			BufferedImage p = picture("aspect_" + i, () -> Framing.setAspectIndex(a));

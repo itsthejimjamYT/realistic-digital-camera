@@ -970,7 +970,7 @@ public final class FilterSession {
 	 */
 	public static void driveAutoExposure() {
 		boolean anyAuto = shootMode != SHOOT_M || autoIso;
-		if (!active || !anyAuto || PhotoCapture.wantsBigFrame() || !Histogram.meterReady()) {
+		if (!active || !anyAuto || showDepth != 0 || PhotoCapture.wantsBigFrame() || !Histogram.meterReady()) {   // (Show Depth has no light to meter)
 			return;
 		}
 		float reading = Histogram.meterStops();

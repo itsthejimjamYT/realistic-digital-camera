@@ -676,7 +676,7 @@ public final class Editor {
 						bloom ? bloomStrength / 100.0f : 0.0f, bloomSize / 100.0f)
 				.putVec4(bloomThreshold / 100.0f, ca ? caStrength / 100.0f : 0.0f, FULL.v[GRAIN] / 100.0f,
 						GRAIN_SIZE_VALUES[Mc.clamp(Math.round(FULL.v[GRAIN_SIZE]), 0, 8)])
-				.putVec4(FULL.v[GRAIN_ROUGH] / 100.0f, studio ? FULL.v[CLARITY] / 100.0f : 0.0f, fullPlain || !studio ? 0.0f : 1.0f, finished ? 1.0f : 0.0f)
+				.putVec4(FULL.v[GRAIN_ROUGH] / 100.0f, studio ? FULL.v[CLARITY] / 100.0f : 0.0f, fullPlain || !studio ? 0.0f : 1.0f, finished ? 1.0f : FilterSession.showDepth != 0 ? 2.0f : 0.0f)
 				.putVec4(px, py, pw, ph)
 				.putVec4(mc[0], mc[1], mc[2], mc[3])
 				.putVec4(mg[0], mg[1], mg[2], mg[3])

@@ -34,7 +34,7 @@ uniform sampler2D EditLutSampler;
 layout(std140) uniform EditConfig {
     vec4 E0;    // x edit mix (0 = "before")  y vignette -1..1  z bloom strength (0 = off)  w bloom size
     vec4 E1;    // x bloom threshold  y chromatic aberration (0 = off)  z grain 0..1  w grain size
-    vec4 E2;    // x grain roughness  y clarity -1..1  z 1 = the full-frame colour table is in use  w 1 = a saved photo (editing station): no camera response, no blur clean-up
+    vec4 E2;    // x grain roughness  y clarity -1..1  z 1 = the full-frame colour table is in use  w 2 = Show Depth, 1 = a saved photo (editing station): no camera response, no blur clean-up
     vec4 E3;    // the photo inside this picture: x0, y0 (from the top), width, height (0..1)
     vec4 EC;    // clarity of masks 1..4
     vec4 EG;    // grain of masks 1..4
@@ -223,6 +223,10 @@ void main() {
         c = acc / float(NS);
     } else {
         c = texture(InSampler, texCoord);
+    }
+    if (E2.w > 1.5) {   // Show Depth: a measuring picture, no exposure, film look or edit on it
+        fragColor = vec4(c.rgb, 1.0);
+        return;
     }
     bool finished = E2.w > 0.5;
     float amt = finished ? 0.0 : c.a;   // circle of confusion (0 = in focus)
