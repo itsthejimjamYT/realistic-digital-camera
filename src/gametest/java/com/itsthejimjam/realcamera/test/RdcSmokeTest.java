@@ -97,7 +97,9 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			shot("station_in_hand");
 			loaderParts(print);
 			trouble();
+			light("after the loader parts");
 			hang(print);
+			light("print hung");
 			beside(true);
 			server.runCommand("execute as @p at @p run tp @p ~40 ~ ~");
 			ctx.waitTicks(20);
@@ -105,8 +107,10 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			server.runCommand("execute as @p at @p run tp @p ~-40 ~ ~");
 			ctx.waitTicks(20);
 			bugs();
+			light("after bugs()");
 			standing(print);
 			album(print);
+			light("after the album");
 			fly();   // and leave the world with the drone in the air and time held
 			ctx.runOnClient(mc -> com.itsthejimjam.realcamera.client.Freeze.setWorldFrozen(true));
 			ctx.waitTicks(5);
@@ -127,6 +131,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 				}
 				ctx.waitTicks(5);
 				note("leaving " + i + (i % 2 == 0 ? ": drone, time held" : ": no camera"));
+				light("leaving " + i);
 			}
 		}
 		if (leaving > 0) {
@@ -146,6 +151,7 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			check("after leaving with time held: the next world runs", () -> !serverFrozen());
 			check("after rejoining: the print is on the wall with its picture, the other one stands as it did", () -> printsShown() == 2
 					&& standingPrint() != null && standingPrint().stand().turn() == 9);
+			light("rejoined");
 			checkPrintColour("print_rejoined");
 		} catch (Throwable t) {
 			note("WRONG FAILED: " + t);
@@ -720,6 +726,41 @@ public class RdcSmokeTest implements FabricClientGameTest {
 	}
 
 	/** The middle of the screen (the print) must show the photo's pink, not black. */
+	/** The game's light texture and what is bound where (a black world after rejoining, 1.21.4 NeoForge, 2026-12-25): WRONG when full light is dark. */
+	void light(String when) {
+		//? if >=1.21.2 && <1.21.5 {
+		/*String[] out = new String[1];
+		ctx.runOnClient(mc -> {
+			mc.gameRenderer.lightTexture().turnOnLightLayer();
+			int id = com.mojang.blaze3d.systems.RenderSystem.getShaderTexture(2);
+			int unit = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE);
+			org.lwjgl.opengl.GL13.glActiveTexture(org.lwjgl.opengl.GL13.GL_TEXTURE2);
+			int bound = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D);
+			int sampler = org.lwjgl.opengl.GL.getCapabilities().OpenGL33 || org.lwjgl.opengl.GL.getCapabilities().GL_ARB_sampler_objects
+					? org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL33.GL_SAMPLER_BINDING) : 0;
+			int pack = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER_BINDING);
+			org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER, 0);
+			org.lwjgl.opengl.GL11.glBindTexture(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, id);
+			float[] px = new float[16 * 16 * 4];
+			org.lwjgl.opengl.GL11.glGetTexImage(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, 0, org.lwjgl.opengl.GL11.GL_RGBA, org.lwjgl.opengl.GL11.GL_FLOAT, px);
+			int min = org.lwjgl.opengl.GL11.glGetTexParameteri(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER);
+			org.lwjgl.opengl.GL11.glBindTexture(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, bound);
+			org.lwjgl.opengl.GL15.glBindBuffer(org.lwjgl.opengl.GL21.GL_PIXEL_PACK_BUFFER, pack);
+			org.lwjgl.opengl.GL13.glActiveTexture(unit);
+			boolean dark = px[255 * 4] < 0.2f && px[255 * 4 + 1] < 0.2f;
+			out[0] = (dark ? "WRONG " : "ok    ") + when + ": light texture " + id + " dark corner " + px[0] + ", full light " + px[255 * 4] + " " + px[255 * 4 + 1] + " " + px[255 * 4 + 2]
+					+ ", only sky " + px[240 * 4] + "; slot 2 has " + bound + " sampler " + sampler + " filter " + min
+					+ "; blend " + org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND) + " " + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_SRC_RGB)
+					+ "/" + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL14.GL_BLEND_DST_RGB) + "; sky " + mc.level.getSkyDarken(1.0f) + " rain " + mc.level.getRainLevel(1.0f)
+					+ " thunder " + mc.level.getThunderLevel(1.0f) + " time " + mc.level.getDayTime() + " gamma " + mc.options.gamma().get();
+		});
+		if (out[0].startsWith("WRONG")) {
+			wrong++;
+		}
+		note(out[0]);
+		*///?}
+	}
+
 	void checkPrintColour(String name) {
 		checkPrintColour(name, false);
 	}
@@ -745,6 +786,10 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			boolean pink = green ? g > 60 && g > r * 1.5 && g > b * 1.5 : r > 60 && b > 50 && r > g * 1.6 && b > g * 1.3;
 			if (!pink) {
 				wrong++;
+				light(name);
+				ctx.waitTicks(40);
+				ctx.takeScreenshot(name + "_later");   // one bad frame, or does it stay?
+				light(name + ", 40 ticks later");
 			}
 			note((pink ? "ok    " : "WRONG ") + name + ": the print shows its photo (middle of the screen rgb " + r + " " + g + " " + b + ")");
 		} catch (Exception e) {
