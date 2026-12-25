@@ -195,7 +195,7 @@ Needs JDK 25.
 ./gradlew build
 ```
 
-The jar is written to `build/libs/`.
+One jar per loader and version is written to `versions/<version>-<loader>/build/libs/`.
 
 ## License
 

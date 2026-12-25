@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (Fabric, NeoForge and Forge: Minecraft 1.18.2 to 26.4)
 
 - **Standing prints**: right-click the top of a block with a print and it stands there, leaning back on a little leg.
   Right-click it to turn it (with Shift the other way).
@@ -62,7 +62,6 @@
 - An axe works on the Camera Workbench and Editing Station, a pickaxe on the tripod, and the recipe book shows the recipes.
 - Fixed: folder names and keys with letters like ö or Я showed as question marks in the camera's menu.
 - Fixed: the "walk to compose" line stayed on the screen for a few seconds after hiding the menus (H) or putting the camera down.
-- Fixed: no see-through preview of a print in the hand with Rubidium (Forge 1.18.2).
 - Fixed: Show Depth turned white with a bright exposure; exposure, recipes and edits no longer touch it.
 - Fixed: on 1.18.2 and 1.19.2 letter keys were shown in small letters.
 - Fixed: a film recipe turned down to 0% kept its grain and clarity.
