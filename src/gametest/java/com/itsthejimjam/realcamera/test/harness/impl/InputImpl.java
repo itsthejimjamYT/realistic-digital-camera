@@ -77,17 +77,17 @@ public final class InputImpl implements TestInput {
 
 	@Override
 	public void holdControl() {
-		holdKey(MAC ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL);
+		holdKey(com.itsthejimjam.realcamera.client.Input.game(MAC ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL));   // (26.3+ has its own key numbers)
 	}
 
 	@Override
 	public void holdShift() {
-		holdKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+		holdKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_LEFT_SHIFT));   // (26.3+ has its own key numbers)
 	}
 
 	@Override
 	public void holdAlt() {
-		holdKey(GLFW.GLFW_KEY_LEFT_ALT);
+		holdKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_LEFT_ALT));   // (26.3+ has its own key numbers)
 	}
 
 	@Override
@@ -120,17 +120,17 @@ public final class InputImpl implements TestInput {
 
 	@Override
 	public void releaseControl() {
-		releaseKey(MAC ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL);
+		releaseKey(com.itsthejimjam.realcamera.client.Input.game(MAC ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL));   // (26.3+ has its own key numbers)
 	}
 
 	@Override
 	public void releaseShift() {
-		releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+		releaseKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_LEFT_SHIFT));   // (26.3+ has its own key numbers)
 	}
 
 	@Override
 	public void releaseAlt() {
-		releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
+		releaseKey(com.itsthejimjam.realcamera.client.Input.game(GLFW.GLFW_KEY_LEFT_ALT));   // (26.3+ has its own key numbers)
 	}
 
 	@Override

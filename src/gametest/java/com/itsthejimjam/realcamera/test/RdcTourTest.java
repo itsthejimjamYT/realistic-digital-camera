@@ -43,7 +43,7 @@ import org.lwjgl.glfw.GLFW;
  */
 public class RdcTourTest extends RdcSmokeTest {
 	private static final int LEFT = GLFW.GLFW_MOUSE_BUTTON_LEFT, RIGHT = GLFW.GLFW_MOUSE_BUTTON_RIGHT, MIDDLE = GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
-	private static final double[] ALL = {0.02, 0.02, 0.98, 0.98}, SUBJECT = {0.44, 0.44, 0.56, 0.60}, BACK = {0.03, 0.30, 0.22, 0.60};
+	private static final double[] ALL = {0.02, 0.02, 0.98, 0.98}, SUBJECT = {0.44, 0.44, 0.56, 0.60}, BACK = {0.75, 0.05, 0.98, 0.45};   // (only books)
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
