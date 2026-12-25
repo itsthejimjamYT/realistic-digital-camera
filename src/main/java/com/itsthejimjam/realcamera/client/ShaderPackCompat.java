@@ -54,14 +54,22 @@ public final class ShaderPackCompat {
 			isReverseZ = null;
 		}
 		try {
-			Class<?> loader = Class.forName("net.irisshaders.iris.Iris");
+			// Iris / Oculus for 1.18.2 and 1.19.2 still have these under their old names
+			boolean old = false;
+			Class<?> loader;
+			try {
+				loader = Class.forName("net.irisshaders.iris.Iris");
+			} catch (ClassNotFoundException e) {
+				loader = Class.forName("net.coderbot.iris.Iris");
+				old = true;
+			}
 			getPipelineManager = loader.getMethod("getPipelineManager");
-			Class<?> pm = Class.forName("net.irisshaders.iris.pipeline.PipelineManager");
+			Class<?> pm = Class.forName(old ? "net.coderbot.iris.pipeline.PipelineManager" : "net.irisshaders.iris.pipeline.PipelineManager");
 			getPipelineNullable = pm.getMethod("getPipelineNullable");
-			pipelineClass = Class.forName("net.irisshaders.iris.pipeline.IrisRenderingPipeline");
+			pipelineClass = Class.forName(old ? "net.coderbot.iris.pipeline.newshader.NewWorldRenderingPipeline" : "net.irisshaders.iris.pipeline.IrisRenderingPipeline");
 			renderTargetsField = pipelineClass.getDeclaredField("renderTargets");
 			renderTargetsField.setAccessible(true);
-			Class<?> rt = Class.forName("net.irisshaders.iris.targets.RenderTargets");
+			Class<?> rt = Class.forName(old ? "net.coderbot.iris.rendertarget.RenderTargets" : "net.irisshaders.iris.targets.RenderTargets");
 			getDepthTexture = rt.getMethod("getDepthTexture");
 			getDepthTextureNoTranslucents = rt.getMethod("getDepthTextureNoTranslucents");
 			getDepthTextureNoHand = rt.getMethod("getDepthTextureNoHand");

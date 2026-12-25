@@ -1200,6 +1200,17 @@ public class RdcSmokeTest implements FabricClientGameTest {
 			BlockPos at = new BlockPos(net.minecraft.util.Mth.floor(e.getX() + 1), net.minecraft.util.Mth.floor(e.getY()), net.minecraft.util.Mth.floor(e.getZ() + 3));
 			note("  tripod place: " + mc.level.getBlockState(at) + ", block entity " + mc.level.getBlockEntity(at) + ", player " + e.position() + " yaw " + e.getYRot());
 		});
+		if (ctx.computeOnClient(mc -> com.itsthejimjam.realcamera.client.ShaderPackCompat.shaderPackActive())) {
+			check("the shader pack's own depth can be read", () -> {
+				var kind = com.itsthejimjam.realcamera.client.ShaderPackCompat.depthKind;
+				com.itsthejimjam.realcamera.client.ShaderPackCompat.depthKind = com.itsthejimjam.realcamera.client.ShaderPackCompat.DepthKind.NO_TRANSLUCENTS;
+				try {
+					return com.itsthejimjam.realcamera.client.ShaderPackCompat.sceneDepthTexture() != null;
+				} finally {
+					com.itsthejimjam.realcamera.client.ShaderPackCompat.depthKind = kind;
+				}
+			});
+		}
 		// Iris 1.6.11 + Sodium 0.4 (1.18.2, 1.19.2) show the first block entity of a chunk section, a vanilla chest too, only once
 		// the view moves (RDC_TRIPROBE pictures): the head turns a little between tries, as any player's does
 		for (int i = 0; i < 12; i++) {
