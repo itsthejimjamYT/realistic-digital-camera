@@ -15,7 +15,11 @@ val javaVersion = 17
 val mixinExtras = sc.properties.getOrNull("deps.mixinextras") ?: "0.5.4"   // Forge 47 has no MixinExtras of its own
 
 legacyForge {
-	version = "${sc.current.version}-${sc.properties["deps.forge"]}"
+	enable {
+		forgeVersion = "${sc.current.version}-${sc.properties["deps.forge"]}"
+		// Off by default on a build server (CI=true): 1.18.2 then keeps the obfuscated parameter names, all the same, and our Slots do not compile
+		isDisableRecompilation = false
+	}
 	mods {
 		register("realcamera") { sourceSet(sourceSets.main.get()) }
 	}

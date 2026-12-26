@@ -22,9 +22,10 @@ jobs:
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
-        run: ./gradlew build
+        # 36 builds download a lot (Minecraft, three loaders), and now and then a server does not answer: try again, what is there is kept
+        run: ./gradlew build || ./gradlew build || ./gradlew build
       - name: capture build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: Artifacts
-          path: build/libs/
+          path: versions/*/build/libs/*.jar
