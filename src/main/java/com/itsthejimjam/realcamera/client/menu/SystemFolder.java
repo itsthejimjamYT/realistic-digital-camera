@@ -2,12 +2,16 @@ package com.itsthejimjam.realcamera.client.menu;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Consumer;
 
 import com.itsthejimjam.realcamera.PhotoMode;
+import com.itsthejimjam.realcamera.client.Dialogs;
 import com.itsthejimjam.realcamera.client.Mc;
 import com.itsthejimjam.realcamera.client.McWorld;
 import com.itsthejimjam.realcamera.client.Toast;
@@ -15,59 +19,16 @@ import com.itsthejimjam.realcamera.client.Toast;
 import net.minecraft.client.Minecraft;
 
 /**
- * The system's own folder window (File Explorer's on Windows), in a program of its own. Inside the game it runs other programs'
- * shell add-ons there too, and one of them took the whole game down (2026-12-17, fault in SHELL32.dll): outside, the worst is
- * that nothing is picked. Where no such window can be opened, the game's own list of folders ({@link FolderPickScreen}).
+ * The system's own folder and file window. On Windows it is a program of its own ({@link FileWindow}, run with the Java and LWJGL the
+ * game runs on): inside the game it runs other programs' shell add-ons there too, and one of them took the whole game down
+ * (2026-12-17, fault in SHELL32.dll). Elsewhere LWJGL's own picker ({@link Dialogs}). Where no such window can be opened, the game's own
+ * list of folders ({@link FolderPickScreen}).
  */
 public final class SystemFolder {
 	/** The game tests switch it off: no window on the screen. */
 	public static boolean use = true;
+	private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
 	private static volatile boolean open;
-
-	/** ~ stands for a double quote (they do not survive a Windows command line); the folder comes in RDC_FOLDER. */
-	private static final String WINDOWS = """
-			$ErrorActionPreference = 'Stop'
-			[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
-			Add-Type -AssemblyName System.Windows.Forms
-			Add-Type -TypeDefinition ('
-			using System; using System.Runtime.InteropServices;
-			public static class RdcFolder {
-			[ComImport, Guid(~DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7~)] class Dialog { }
-			[ComImport, Guid(~43826D1E-E718-42EE-BC55-A1E261C37BFE~), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface Item {
-			void BindToHandler(); void GetParent(); void GetDisplayName(uint kind, [MarshalAs(UnmanagedType.LPWStr)] out string name); }
-			[ComImport, Guid(~42F85136-DB7E-439C-85F1-E4075D135FC8~), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface FileDialog {
-			[PreserveSig] int Show(IntPtr owner); void SetFileTypes(); void SetFileTypeIndex(); void GetFileTypeIndex(); void Advise(); void Unadvise();
-			void SetOptions(uint o); void GetOptions(out uint o); void SetDefaultFolder(Item i); void SetFolder(Item i); void GetFolder(out Item i);
-			void GetCurrentSelection(); void SetFileName(); void GetFileName(); void SetTitle([MarshalAs(UnmanagedType.LPWStr)] string t);
-			void SetOkButtonLabel(); void SetFileNameLabel(); void GetResult(out Item i); }
-			[DllImport(~shell32.dll~, CharSet = CharSet.Unicode, PreserveSig = false)] static extern void SHCreateItemFromParsingName(string path, IntPtr none, ref Guid id, [MarshalAs(UnmanagedType.Interface)] out Item item);
-			public static string Pick(IntPtr owner, string start) {
-			FileDialog d = (FileDialog) new Dialog(); uint o; d.GetOptions(out o); d.SetOptions(o | 0x20 | 0x40); d.SetTitle(~Save photos to~);
-			try { Guid id = typeof(Item).GUID; Item at; SHCreateItemFromParsingName(start, IntPtr.Zero, ref id, out at); d.SetFolder(at); } catch (Exception) { }
-			int r = d.Show(owner); if (r == unchecked((int) 0x800704C7)) return ~~; if (r != 0) Marshal.ThrowExceptionForHR(r);
-			Item got; d.GetResult(out got); string path; got.GetDisplayName(0x80058000, out path); return path; } }
-			'.Replace('~', [string][char]34))
-			$top = New-Object System.Windows.Forms.Form
-			$top.TopMost = $true; $top.ShowInTaskbar = $false; $top.FormBorderStyle = 'None'; $top.Opacity = 0; $top.StartPosition = 'CenterScreen'
-			$top.Size = New-Object System.Drawing.Size 1, 1
-			$top.Show(); $top.Activate()
-			[Console]::Write([RdcFolder]::Pick($top.Handle, $env:RDC_FOLDER))
-			""";
-
-	/** The same for one file, to open or to save as. */
-	private static final String WINDOWS_FILE = """
-			$ErrorActionPreference = 'Stop'
-			[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
-			Add-Type -AssemblyName System.Windows.Forms
-			[System.Windows.Forms.Application]::EnableVisualStyles()
-			$top = New-Object System.Windows.Forms.Form
-			$top.TopMost = $true; $top.ShowInTaskbar = $false; $top.FormBorderStyle = 'None'; $top.Opacity = 0; $top.StartPosition = 'CenterScreen'
-			$top.Size = New-Object System.Drawing.Size 1, 1
-			$d = New-Object ('System.Windows.Forms.' + $env:RDC_KIND + 'FileDialog')
-			$d.Title = $env:RDC_TITLE; $d.Filter = $env:RDC_FILTER; $d.InitialDirectory = $env:RDC_FOLDER; $d.FileName = $env:RDC_NAME
-			$top.Show(); $top.Activate()
-			if ($d.ShowDialog($top) -eq 'OK') { [Console]::Write($d.FileName) }
-			""";
 
 	private SystemFolder() {
 	}
@@ -80,34 +41,13 @@ public final class SystemFolder {
 		if (open) {
 			return;
 		}
-		File at = start.getAbsoluteFile().toPath().normalize().toFile();
-		File folder = save ? at.getParentFile() : at;
-		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-		List<String> command;
-		if (!use) {
+		if (!use || !WINDOWS) {
 			otherwise.run();
 			return;
-		} else if (os.startsWith("windows")) {
-			command = List.of("powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command", WINDOWS_FILE.replace("\r", ""));
-		} else if (os.contains("mac")) {
-			command = save ? List.of("osascript", "-e", "on run a", "-e",
-							"POSIX path of (choose file name with prompt (item 1 of a) default location (POSIX file (item 2 of a)) default name (item 3 of a))",
-							"-e", "end run", title, folder.getPath(), at.getName())
-					: List.of("osascript", "-e", "on run a", "-e",
-							"POSIX path of (choose file with prompt (item 1 of a) default location (POSIX file (item 2 of a)))",
-							"-e", "end run", title, folder.getPath());
-		} else {
-			var zenity = new java.util.ArrayList<>(List.of("zenity", "--file-selection", "--title=" + title,
-					"--filename=" + (save ? at.getPath() : folder.getPath() + File.separator),
-					"--file-filter=" + label + " | *." + String.join(" *.", ends)));
-			if (save) {
-				zenity.add("--save");
-				zenity.add("--confirm-overwrite");
-			}
-			command = zenity;
 		}
-		window(command, java.util.Map.of("RDC_FOLDER", folder.getPath(), "RDC_KIND", save ? "Save" : "Open", "RDC_TITLE", title,
-				"RDC_NAME", save ? at.getName() : "", "RDC_FILTER", label + "|*." + String.join(";*.", ends)), got, otherwise);
+		File at = start.getAbsoluteFile().toPath().normalize().toFile();
+		window(Map.of("FW_KIND", save ? "save" : "open", "FW_TITLE", title, "FW_FOLDER", (save ? at.getParentFile() : at).getPath(),
+				"FW_NAME", save ? at.getName() : "", "FW_LABEL", label, "FW_FILES", "*." + String.join(";*.", ends), "FW_END", ends[0]), got, otherwise);
 	}
 
 	/** {@code got} hears of the folder on the game's thread, and nothing when the window was closed. */
@@ -117,21 +57,24 @@ public final class SystemFolder {
 		}
 		File from = start.getAbsoluteFile().toPath().normalize().toFile();
 		from.mkdirs();
-		List<String> command = use ? command(System.getProperty("os.name", "").toLowerCase(Locale.ROOT), from) : null;
-		if (command == null) {
+		if (!use) {
 			inGame(from, got);
 			return;
 		}
 		Toast.show("Pick a folder in the window that opens");
-		window(command, java.util.Map.of("RDC_FOLDER", from.getPath()), got, () -> inGame(from, got));
+		if (WINDOWS) {
+			window(Map.of("FW_KIND", "folder", "FW_TITLE", "Save photos to", "FW_FOLDER", from.getPath()), got, () -> inGame(from, got));
+		} else {
+			Dialogs.folder("Save photos to", from, got, () -> inGame(from, got));
+		}
 	}
 
-	private static void window(List<String> command, java.util.Map<String, String> told, Consumer<File> got, Runnable otherwise) {
+	private static void window(Map<String, String> told, Consumer<File> got, Runnable otherwise) {
 		open = true;
 		Thread t = new Thread(() -> {
 			String path = null;   // "" = closed without picking
 			try {
-				path = run(command, told);
+				path = run(told);
 			} catch (IOException | RuntimeException e) {
 				PhotoMode.LOGGER.warn("[Photo Mode] the system's file window did not open", e);
 			} catch (InterruptedException e) {
@@ -155,29 +98,71 @@ public final class SystemFolder {
 		McWorld.setScreen(new FolderPickScreen(Mc.screen(), from, got));
 	}
 
-	private static List<String> command(String os, File from) {
-		if (os.startsWith("windows")) {
-			return List.of("powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command", WINDOWS.replace("\r", ""));
+	/** {@link FileWindow} with the game's Java; only the mod's jar (for that one class) and LWJGL are given to it. */
+	private static List<String> command() throws IOException {
+		File java = new File(System.getProperty("java.home"), "bin/javaw.exe");
+		if (!java.isFile()) {
+			throw new IOException("no " + java);
 		}
-		if (os.contains("mac")) {
-			return List.of("osascript", "-e", "on run a", "-e", "POSIX path of (choose folder with prompt \"Save photos to\" default location (POSIX file (item 1 of a)))",
-					"-e", "end run", from.getPath());
+		List<String> c = new ArrayList<>(List.of(java.getPath(), "-Xmx64m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1"));
+		// where the launcher put LWJGL's Windows files, if it did
+		for (String p : List.of("java.library.path", "org.lwjgl.librarypath", "org.lwjgl.system.SharedLibraryExtractPath")) {
+			String v = System.getProperty(p);
+			if (v != null && !v.isEmpty()) {
+				c.add("-D" + p + "=" + v);
+			}
 		}
-		return List.of("zenity", "--file-selection", "--directory", "--title=Save photos to", "--filename=" + from.getPath() + File.separator);
+		List<String> from = new ArrayList<>();
+		from.add(place(FileWindow.class));
+		for (String s : System.getProperty("java.class.path", "").split(File.pathSeparator)) {
+			String n = new File(s).getName();
+			if (n.matches("lwjgl-(\\d|natives-windows).*\\.jar")) {
+				from.add(new File(s).getAbsolutePath());
+			}
+		}
+		String lwjgl = place(org.lwjgl.system.JNI.class);
+		if (!from.contains(lwjgl)) {
+			from.add(lwjgl);
+		}
+		c.add("-cp");
+		c.add(String.join(File.pathSeparator, from));
+		c.add(FileWindow.class.getName());
+		return c;
+	}
+
+	/** The jar (or folder) a class came from. Forge and NeoForge write "union:/E:/mods/a.jar%23123!/", the rest "file:/E:/mods/a.jar". */
+	private static String place(Class<?> c) throws IOException {
+		String s;
+		try {
+			s = c.getProtectionDomain().getCodeSource().getLocation().toString();
+		} catch (RuntimeException e) {
+			throw new IOException("no place for " + c, e);
+		}
+		s = URLDecoder.decode(s.replace("+", "%2B"), StandardCharsets.UTF_8);
+		int end = s.lastIndexOf("!/");
+		s = (end < 0 ? s : s.substring(0, end)).replaceFirst("^(jar:|union:|file:)+/*", "");
+		File f = new File(s);
+		if (!f.exists()) {
+			f = new File(s.replaceFirst("#\\d+$", ""));
+		}
+		if (!f.exists()) {
+			throw new IOException(c.getSimpleName() + " is not at " + s);
+		}
+		return f.getAbsolutePath();
 	}
 
 	/** The picked path, "" when the window was closed; throws when there was no window. */
-	static String run(List<String> command, java.util.Map<String, String> told) throws IOException, InterruptedException {
-		ProcessBuilder b = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD);
+	public static String run(Map<String, String> told) throws IOException, InterruptedException {
+		ProcessBuilder b = new ProcessBuilder(command()).directory(new File(System.getProperty("java.io.tmpdir")))
+				.redirectError(ProcessBuilder.Redirect.DISCARD);
 		b.environment().putAll(told);
-		Process p = b.start();
-		p.getOutputStream().close();
+		Process p = b.start();   // its input stays open: when the game ends, so does the window
 		String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
 		int code = p.waitFor();
-		boolean windows = command.get(0).startsWith("powershell");
-		if (code != 0 && (windows || code != 1)) {   // osascript and zenity: 1 = closed
+		p.getOutputStream().close();
+		if (code != 0) {
 			throw new IOException("exit code " + code);
 		}
-		return code == 0 ? out : "";
+		return out;
 	}
 }

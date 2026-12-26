@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 (Fabric, NeoForge and Forge: Minecraft 1.18.2 to 26.4)
+
+- The system's own window for picking a folder, a recipe or a LUT is now opened with Minecraft's own Java. On Windows it was opened
+  with PowerShell before. It looks the same and comes up faster.
+- On macOS and Linux the same windows now come from the library the game itself uses.
+
 ## 1.2.0 (Fabric, NeoForge and Forge: Minecraft 1.18.2 to 26.4)
 
 - **Standing prints**: right-click the top of a block with a print and it stands there, leaning back on a little leg.

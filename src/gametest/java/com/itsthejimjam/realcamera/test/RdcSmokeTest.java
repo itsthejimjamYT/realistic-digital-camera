@@ -50,6 +50,11 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		}
 		ctx = context;
 		note("java " + System.getProperty("java.version") + " (" + System.getProperty("java.home") + ")");
+		if (System.getenv("RDC_FILES") != null) {   // only the file window, from the title screen
+			fileWindow();
+			note("done: " + (wrong == 0 ? "ALL OK" : wrong + " WRONG"));
+			return;
+		}
 		try {
 			context.runOnClient(mc -> org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit());
 			note("ok    every mixin target loaded and patched (audit)");
@@ -903,6 +908,35 @@ public class RdcSmokeTest implements FabricClientGameTest {
 		capture();
 		droneInTheWorld();
 		files();
+		fileWindow();
+	}
+
+	/** Windows' folder / open / save window, a program of its own: started from this install and set up, never shown. */
+	private void fileWindow() {
+		if (!System.getProperty("os.name", "").startsWith("Windows")) {
+			return;
+		}
+		java.io.File dir = new java.io.File("F\u00F6tos & \u5199\u771F").getAbsoluteFile();
+		dir.mkdirs();
+		for (String kind : new String[] {"folder-check", "open-check", "save-check"}) {
+			for (String mod : new String[] {"realcamera.client.menu.SystemFolder", "photomode.SystemWindow"}) {   // Photomode's, when it is there, is the same
+				if (mod.startsWith("photomode") && !com.itsthejimjam.realcamera.client.Loader.isModLoaded("photomode")) {
+					continue;
+				}
+				long began = System.nanoTime();
+				String got;
+				try {
+					got = (String) Class.forName("com.itsthejimjam." + mod).getMethod("run", java.util.Map.class).invoke(null, java.util.Map.of("FW_KIND", kind,
+							"FW_TITLE", "RDC test", "FW_FOLDER", dir.getPath(), "FW_NAME", "Look.pmrecipe", "FW_LABEL", "Recipe", "FW_FILES", "*.pmrecipe;*.cube", "FW_END", "pmrecipe"));
+				} catch (java.lang.reflect.InvocationTargetException e) {
+					got = String.valueOf(e.getCause());
+				} catch (Exception e) {
+					got = e.toString();
+				}
+				String g = got;
+				check("file window " + kind + " of " + mod + " in " + (System.nanoTime() - began) / 1_000_000 + " ms begins in " + g, () -> new java.io.File(g).equals(dir));
+			}
+		}
 	}
 
 	/** The player's own files with a mistake in them, and slider steps too small to see (found in Photomode). */

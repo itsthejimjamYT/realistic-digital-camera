@@ -16,9 +16,9 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 /**
  * The system's file pickers. The answer comes on the game's own thread; nothing comes when the picker was closed. In a program
- * of its own where that works ({@link com.itsthejimjam.realcamera.client.menu.SystemFolder}), else in the game's.
+ * of its own on Windows ({@link com.itsthejimjam.realcamera.client.menu.SystemFolder}), else in the game's.
  */
-final class Dialogs {
+public final class Dialogs {
 	private Dialogs() {
 	}
 
@@ -37,10 +37,11 @@ final class Dialogs {
 		//? if >=26.3 {
 		/*show(0, label, start, got, ends);
 		*///?} else {
-		try (MemoryStack stack = MemoryStack.stackPush()) {
-			answer(TinyFileDialogs.tinyfd_openFileDialog(title, start.getAbsolutePath() + File.separator,
-					patterns(stack, ends), label, false), got);
-		}
+		aside(() -> {
+			try (MemoryStack stack = MemoryStack.stackPush()) {
+				return TinyFileDialogs.tinyfd_openFileDialog(title, start.getAbsolutePath() + File.separator, patterns(stack, ends), label, false);
+			}
+		}, got, null);
 		//?}
 	}
 
@@ -48,18 +49,50 @@ final class Dialogs {
 		//? if >=26.3 {
 		/*show(1, label, start, got, ends);
 		*///?} else {
-		try (MemoryStack stack = MemoryStack.stackPush()) {
-			answer(TinyFileDialogs.tinyfd_saveFileDialog(title, start.getAbsolutePath(), patterns(stack, ends), label), got);
-		}
+		aside(() -> {
+			try (MemoryStack stack = MemoryStack.stackPush()) {
+				return TinyFileDialogs.tinyfd_saveFileDialog(title, start.getAbsolutePath(), patterns(stack, ends), label);
+			}
+		}, got, null);
 		//?}
 	}
 
-	static void folder(String title, File start, Consumer<File> got) {
+	/** Not for Windows. {@code otherwise}: no window came. */
+	public static void folder(String title, File start, Consumer<File> got, Runnable otherwise) {
 		//? if >=26.3 {
-		/*show(2, null, start, got);
+		/*noWindow = otherwise;
+		show(2, null, start, got);
 		*///?} else
-		answer(TinyFileDialogs.tinyfd_selectFolderDialog(title, start.getAbsolutePath()), got);
+		aside(() -> TinyFileDialogs.tinyfd_selectFolderDialog(title, start.getAbsolutePath()), got, otherwise);
 	}
+
+	//? if <26.3 {
+	private static boolean asking;
+
+	/** The picker waits for the answer: the game must not. */
+	private static void aside(java.util.function.Supplier<String> picker, Consumer<File> got, Runnable otherwise) {
+		if (asking) {
+			return;
+		}
+		asking = true;
+		Thread t = new Thread(() -> {
+			long began = System.nanoTime();
+			String path = picker.get();
+			// null both for "closed" and "there is no such window here"; nobody closes one within 0.3 s (our choice)
+			boolean none = path == null && System.nanoTime() - began < 300_000_000L;
+			Minecraft.getInstance().execute(() -> {
+				asking = false;
+				if (none && otherwise != null) {
+					otherwise.run();
+				} else {
+					answer(path, got);
+				}
+			});
+		}, "RDC file picker");
+		t.setDaemon(true);
+		t.start();
+	}
+	//?}
 
 	//? if >=26.3 {
 	/*// Kept until the next picker: SDL reads them while its picker is open, and calls back from its own thread.
@@ -67,6 +100,7 @@ final class Dialogs {
 	private static SDL_DialogFileFilter.Buffer filters;
 	private static java.nio.ByteBuffer label8, pattern8;
 	private static boolean shown;
+	private static Runnable noWindow;
 
 	private static void show(int kind, String label, File start, Consumer<File> got, String... ends) {
 		if (shown) {
@@ -87,8 +121,15 @@ final class Dialogs {
 				PhotoControls.LOGGER.warn("[Photo Mode] file picker failed");
 			}
 			String p = path;
+			boolean failed = files == 0L;
 			Minecraft.getInstance().execute(() -> {
 				shown = false;
+				Runnable otherwise = noWindow;
+				noWindow = null;
+				if (failed && otherwise != null) {
+					otherwise.run();
+					return;
+				}
 				answer(p, got);
 			});
 		});
